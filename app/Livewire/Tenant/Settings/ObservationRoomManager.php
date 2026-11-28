@@ -156,6 +156,6 @@ class ObservationRoomManager extends Component
 
         return view('livewire.tenant.settings.observation-room-manager', [
             'rooms' => $rooms,
-        ])->layout('layouts.app', ['title' => 'Observation Rooms']);
+        ])->layout('layouts.app-workspace', ['title' => 'Observation Rooms']);
     }
 }

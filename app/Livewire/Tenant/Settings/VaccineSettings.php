@@ -47,6 +47,6 @@ class VaccineSettings extends Component
         return view('livewire.tenant.settings.vaccine-settings', [
             'vaccines' => $vaccines,
             'doctors'  => $doctors,
-        ])->layout('layouts.app', ['title' => 'Vaccine Settings']);
+        ])->layout('layouts.app-workspace', ['title' => 'Vaccine Settings']);
     }
 }

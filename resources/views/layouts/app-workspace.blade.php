@@ -196,11 +196,6 @@
                         </svg>
                     </button>
                     <ul x-show="open && !collapsed" x-cloak class="mt-0.5 ml-6 border-l border-slate-700 pl-2 space-y-0.5">
-                        @php
-                            $wsSub    = 'flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none';
-                            $wsActive = 'text-sky-400 font-medium';
-                            $wsInact  = 'text-slate-500 hover:text-slate-200';
-                        @endphp
                         @foreach([
                             ['tenant.settings.index'     => 'General'],
                             ['tenant.settings.templates' => 'Templates'],
@@ -213,7 +208,7 @@
                             @endphp
                             <li>
                                 <a href="{{ route($sr) }}"
-                                   class="{{ $wsSub }} {{ $subActive ? $wsActive : $wsInact }}">
+                                   class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ $subActive ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                     {{ $sl }}
                                 </a>
                             </li>
@@ -221,27 +216,27 @@
                         @if($user?->hasPermission('services.view'))
                         <li>
                             <a href="{{ route('tenant.services.index') }}"
-                               class="{{ $wsSub }} {{ request()->routeIs('tenant.services.*') ? $wsActive : $wsInact }}">
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.services.*') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Services
                             </a>
                         </li>
                         @endif
                         <li>
                             <a href="{{ route('tenant.settings.observation-rooms') }}"
-                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.observation-rooms') ? $wsActive : $wsInact }}">
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.observation-rooms') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Obs. Rooms
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('tenant.settings.vaccines') }}"
-                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.vaccines') ? $wsActive : $wsInact }}">
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.vaccines') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Vaccines
                             </a>
                         </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"
-                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.integrations') ? $wsActive : $wsInact }}">
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.integrations') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Integrations
                             </a>
                         </li>
