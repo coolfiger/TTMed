@@ -111,7 +111,7 @@
                 @endphp
                 <li x-data="{ open: {{ $inSettings ? 'true' : 'false' }} }">
                     <button @click="open = !open"
-                            class="w-full flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium {{ $inSettings ? 'text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800' }}">
+                            class="w-full flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium focus:outline-none active:bg-slate-100 {{ $inSettings ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-800' }}">
                         <span>Settings</span>
                         <svg :class="open ? 'rotate-90' : ''" class="h-4 w-4 transition-transform duration-150" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
