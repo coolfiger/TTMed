@@ -14,7 +14,7 @@ class VaccineSettings extends Component
     public function mount(): void
     {
         $user = Auth::guard('tenant')->user();
-        if (!$user || !$user->hasPermission('settings.manage')) {
+        if (!$user || !$user->hasPermission('settings.view')) {
             abort(403);
         }
     }

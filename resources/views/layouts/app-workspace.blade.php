@@ -181,7 +181,7 @@
                 @endphp
                 <li x-data="{ open: {{ $inSettings ? 'true' : 'false' }} }">
                     <button @click="collapsed ? (collapsed = false) : (open = !open)"
-                            class="w-full flex items-center gap-2.5 rounded-md py-1.5 text-sm font-medium transition-colors
+                            class="w-full flex items-center gap-2.5 rounded-md py-1.5 text-sm font-medium transition-colors focus:outline-none
                                    {{ $inSettings
                                        ? 'bg-slate-800 text-white border-l-2 border-sky-400 px-2'
                                        : 'text-slate-400 hover:bg-slate-800 hover:text-white border-l-2 border-transparent px-2.5' }}"
@@ -196,11 +196,16 @@
                         </svg>
                     </button>
                     <ul x-show="open && !collapsed" x-cloak class="mt-0.5 ml-6 border-l border-slate-700 pl-2 space-y-0.5">
+                        @php
+                            $wsSub    = 'flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none';
+                            $wsActive = 'text-sky-400 font-medium';
+                            $wsInact  = 'text-slate-500 hover:text-slate-200';
+                        @endphp
                         @foreach([
-                            ['tenant.settings.index'        => 'General'],
-                            ['tenant.settings.templates'    => 'Templates'],
-                            ['tenant.users.index'           => 'Users'],
-                            ['tenant.branches.index'        => 'Branches'],
+                            ['tenant.settings.index'     => 'General'],
+                            ['tenant.settings.templates' => 'Templates'],
+                            ['tenant.users.index'        => 'Users'],
+                            ['tenant.branches.index'     => 'Branches'],
                         ] as $sub)
                             @php
                                 [$sr, $sl] = [array_key_first($sub), $sub[array_key_first($sub)]];
@@ -208,7 +213,7 @@
                             @endphp
                             <li>
                                 <a href="{{ route($sr) }}"
-                                   class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ $subActive ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                   class="{{ $wsSub }} {{ $subActive ? $wsActive : $wsInact }}">
                                     {{ $sl }}
                                 </a>
                             </li>
@@ -216,15 +221,27 @@
                         @if($user?->hasPermission('services.view'))
                         <li>
                             <a href="{{ route('tenant.services.index') }}"
-                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ request()->routeIs('tenant.services.*') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                               class="{{ $wsSub }} {{ request()->routeIs('tenant.services.*') ? $wsActive : $wsInact }}">
                                 Services
                             </a>
                         </li>
                         @endif
+                        <li>
+                            <a href="{{ route('tenant.settings.observation-rooms') }}"
+                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.observation-rooms') ? $wsActive : $wsInact }}">
+                                Obs. Rooms
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('tenant.settings.vaccines') }}"
+                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.vaccines') ? $wsActive : $wsInact }}">
+                                Vaccines
+                            </a>
+                        </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"
-                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ request()->routeIs('tenant.settings.integrations') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                               class="{{ $wsSub }} {{ request()->routeIs('tenant.settings.integrations') ? $wsActive : $wsInact }}">
                                 Integrations
                             </a>
                         </li>
