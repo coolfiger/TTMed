@@ -161,17 +161,17 @@
                                 Obs. Rooms
                             </a>
                         </li>
+                        <li>
+                            <a href="{{ route('tenant.settings.vaccines') }}"
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.vaccines') ? $subActive : $subInactive }}">
+                                Vaccines
+                            </a>
+                        </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"
                                class="{{ $subLink }} {{ request()->routeIs('tenant.settings.integrations') ? $subActive : $subInactive }}">
                                 Integrations
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('tenant.settings.vaccines') }}"
-                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.vaccines') ? $subActive : $subInactive }}">
-                                Vaccines
                             </a>
                         </li>
                         @endif
