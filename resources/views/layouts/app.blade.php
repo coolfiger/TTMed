@@ -118,54 +118,59 @@
                         </svg>
                     </button>
                     <ul x-show="open" x-cloak class="mt-0.5 ml-3 border-l border-slate-200 pl-2 space-y-0.5">
+                        @php
+                            $subLink = 'flex rounded-md px-3 py-1.5 text-sm focus:outline-none';
+                            $subActive = 'bg-blue-50 text-blue-700 font-medium';
+                            $subInactive = 'text-slate-500 hover:bg-slate-100 hover:text-slate-800';
+                        @endphp
                         <li>
                             <a href="{{ route('tenant.settings.index') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.index') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.index') ? $subActive : $subInactive }}">
                                 General
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('tenant.settings.templates') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.templates') || request()->routeIs('tenant.settings.templates.*') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.templates*') ? $subActive : $subInactive }}">
                                 Templates
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('tenant.users.index') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.users.*') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.users.*') ? $subActive : $subInactive }}">
                                 Users
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('tenant.branches.index') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.branches.*') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.branches.*') ? $subActive : $subInactive }}">
                                 Branches
                             </a>
                         </li>
                         @if($user?->hasPermission('services.view'))
                         <li>
                             <a href="{{ route('tenant.services.index') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.services.*') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.services.*') ? $subActive : $subInactive }}">
                                 Services
                             </a>
                         </li>
                         @endif
                         <li>
                             <a href="{{ route('tenant.settings.observation-rooms') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.observation-rooms') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.observation-rooms') ? $subActive : $subInactive }}">
                                 Obs. Rooms
                             </a>
                         </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.integrations') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.integrations') ? $subActive : $subInactive }}">
                                 Integrations
                             </a>
                         </li>
                         <li>
                             <a href="{{ route('tenant.settings.vaccines') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.vaccines') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                               class="{{ $subLink }} {{ request()->routeIs('tenant.settings.vaccines') ? $subActive : $subInactive }}">
                                 Vaccines
                             </a>
                         </li>
