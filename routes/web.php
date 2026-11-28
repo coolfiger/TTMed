@@ -179,10 +179,12 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
             Route::get('/settings', CentreSettings::class)->name('tenant.settings.index');
         });
         Route::middleware('permission:settings.manage')->group(function () {
-            Route::get('/settings/integrations',       IntegrationSettings::class)->name('tenant.settings.integrations');
-            Route::get('/settings/templates',          TemplateManager::class)->name('tenant.settings.templates');
-            Route::get('/settings/observation-rooms',  ObservationRoomManager::class)->name('tenant.settings.observation-rooms');
-            Route::get('/settings/vaccines',            VaccineSettings::class)->name('tenant.settings.vaccines');
+            Route::get('/settings/integrations', IntegrationSettings::class)->name('tenant.settings.integrations');
+            Route::get('/settings/templates',    TemplateManager::class)->name('tenant.settings.templates');
+            Route::get('/settings/vaccines',     VaccineSettings::class)->name('tenant.settings.vaccines');
+        });
+        Route::middleware('permission:settings.view')->group(function () {
+            Route::get('/settings/observation-rooms', ObservationRoomManager::class)->name('tenant.settings.observation-rooms');
         });
 
         // Staff management

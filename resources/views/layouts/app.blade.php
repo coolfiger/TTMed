@@ -150,17 +150,17 @@
                             </a>
                         </li>
                         @endif
+                        <li>
+                            <a href="{{ route('tenant.settings.observation-rooms') }}"
+                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.observation-rooms') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
+                                Obs. Rooms
+                            </a>
+                        </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"
                                class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.integrations') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
                                 Integrations
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('tenant.settings.observation-rooms') }}"
-                               class="flex rounded-md px-3 py-1.5 text-sm {{ request()->routeIs('tenant.settings.observation-rooms') ? 'bg-blue-50 text-blue-700 font-medium' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800' }}">
-                                Obs. Rooms
                             </a>
                         </li>
                         <li>
