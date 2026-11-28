@@ -52,6 +52,10 @@ class StaffForm extends Component
     public string $prescriptionFooter = '';
     public bool $availableForAppointments = true;
 
+    // Doctor modules
+    public bool $vaccineModuleEnabled   = false;
+    public bool $pediatricModuleEnabled = false;
+
     // Doctor operating hours
     public array $doctorHours = [];
 
@@ -87,7 +91,9 @@ class StaffForm extends Component
                 'emergencyContactPhone' => $this->staffProfile->emergency_contact_phone ?? '',
                 'branchId'      => $this->staffProfile->branch_id,
                 'staffActive'   => $this->staffProfile->is_active,
-                'isDoctor'      => $doctor !== null,
+                'isDoctor'               => $doctor !== null,
+                'vaccineModuleEnabled'   => (bool) $user->vaccine_module_enabled,
+                'pediatricModuleEnabled' => (bool) $user->pediatric_module_enabled,
             ]);
 
             if ($doctor) {
@@ -136,10 +142,12 @@ class StaffForm extends Component
 
         // 1. Create/update user account
         $userData = [
-            'name'      => $this->name,
-            'username'  => $this->username,
-            'email'     => $this->email ?: null,
-            'is_active' => $this->userActive,
+            'name'                     => $this->name,
+            'username'                 => $this->username,
+            'email'                    => $this->email ?: null,
+            'is_active'                => $this->userActive,
+            'vaccine_module_enabled'   => $this->isDoctor && $this->vaccineModuleEnabled,
+            'pediatric_module_enabled' => $this->isDoctor && $this->pediatricModuleEnabled,
         ];
 
         if ($this->password) {

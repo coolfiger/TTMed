@@ -14,16 +14,17 @@ class VitalSign extends Model
         'systolic_bp', 'diastolic_bp', 'pulse_rate', 'pulse_rhythm',
         'respiratory_rate', 'oxygen_saturation',
         'temperature', 'temperature_site',
-        'weight_kg', 'height_cm', 'bmi',
+        'weight_kg', 'height_cm', 'bmi', 'head_circumference_cm',
         'blood_glucose', 'blood_glucose_timing',
         'pain_score', 'notes', 'recorded_at',
     ];
 
     protected $casts = [
         'recorded_at'       => 'datetime',
-        'weight_kg'         => 'float',
-        'height_cm'         => 'float',
-        'bmi'               => 'float',
+        'weight_kg'              => 'float',
+        'height_cm'              => 'float',
+        'bmi'                    => 'float',
+        'head_circumference_cm'  => 'float',
         'temperature'       => 'float',
         'blood_glucose'     => 'float',
     ];

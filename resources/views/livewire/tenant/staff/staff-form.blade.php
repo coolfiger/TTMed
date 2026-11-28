@@ -1,4 +1,5 @@
-<div class="max-w-3xl space-y-6">
+<div class="overflow-y-auto h-full">
+<div class="max-w-3xl space-y-6 p-6">
     @if(session('message'))
         <div class="mb-4 rounded-md bg-green-50 p-4 text-sm text-green-800 ring-1 ring-green-200">{{ session('message') }}</div>
     @endif
@@ -156,6 +157,23 @@
                 </div>
 
                 <div class="col-span-2">
+                    <h4 class="text-sm font-medium text-slate-700 mb-3">Specialist Modules</h4>
+                    <p class="text-xs text-slate-500 mb-3">Enable modules to give this doctor access to specialised features on patient profiles.</p>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input wire:model="vaccineModuleEnabled" type="checkbox"
+                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-slate-700">Vaccine Module — track immunisation schedules on patient profiles</span>
+                        </label>
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input wire:model="pediatricModuleEnabled" type="checkbox"
+                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                            <span class="text-sm text-slate-700">Pediatric Module — WHO growth charts and pediatric assessments on patient profiles</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="col-span-2">
                     <h4 class="text-sm font-medium text-slate-700 mb-3">Consulting Hours</h4>
                     <div class="space-y-2">
                         @foreach($dayNames as $day => $dayName)
@@ -192,4 +210,5 @@
             </a>
         </div>
     </form>
+</div>
 </div>

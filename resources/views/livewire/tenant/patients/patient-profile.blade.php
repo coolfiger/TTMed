@@ -333,7 +333,8 @@
                         ['imaging',   'Imaging & Docs'],
                         ['history',   'Visit History'],
                     ],
-                    $vaccineModuleEnabled ? [['vaccines', 'Vaccines']] : []
+                    $vaccineModuleEnabled   ? [['vaccines',    'Vaccines']]   : [],
+                    $pediatricModuleEnabled ? [['pediatrics', 'Pediatrics']] : []
                 ) as [$key, $label])
                     <button wire:click="$set('activeTab', '{{ $key }}')"
                             class="px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition
@@ -1057,6 +1058,15 @@
                         'dob'         => $patient->date_of_birth?->toDateString(),
                         'encounterId' => null,
                     ], key('vaccines-'.$patient->id))
+                </div>
+            @endif
+
+            {{-- ── PEDIATRICS TAB ── --}}
+            @if($activeTab === 'pediatrics' && $pediatricModuleEnabled)
+                <div class="max-w-5xl">
+                    @livewire('tenant.patients.patient-pediatrics', [
+                        'patient' => $patient,
+                    ], key('pediatrics-'.$patient->id))
                 </div>
             @endif
 
