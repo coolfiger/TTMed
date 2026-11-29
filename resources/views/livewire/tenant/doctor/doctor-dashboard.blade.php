@@ -1226,8 +1226,70 @@
                             Save Measurement
                         </button>
                     </div>
+
+                    {{-- Developmental Milestones entry --}}
+                    <div class="border-t border-purple-100 pt-3 space-y-2">
+                        <p class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Developmental Milestones</p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Gross Motor</label>
+                                <textarea wire:model="milestoneGrossMotor" rows="2"
+                                          placeholder="e.g. Walking independently…"
+                                          class="w-full rounded-lg border border-slate-300 bg-white text-xs px-2 py-1.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Fine Motor</label>
+                                <textarea wire:model="milestoneFineMotor" rows="2"
+                                          placeholder="e.g. Stacking blocks, using spoon…"
+                                          class="w-full rounded-lg border border-slate-300 bg-white text-xs px-2 py-1.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Language & Communication</label>
+                                <textarea wire:model="milestoneLang" rows="2"
+                                          placeholder="e.g. 20 words, two-word phrases…"
+                                          class="w-full rounded-lg border border-slate-300 bg-white text-xs px-2 py-1.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-500 mb-1">Social & Emotional</label>
+                                <textarea wire:model="milestoneSocial" rows="2"
+                                          placeholder="e.g. Parallel play, responds to name…"
+                                          class="w-full rounded-lg border border-slate-300 bg-white text-xs px-2 py-1.5 focus:ring-2 focus:ring-indigo-400 focus:outline-none resize-none"></textarea>
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                            <input wire:model="milestoneConcerns" type="checkbox" class="rounded border-slate-300 text-amber-500">
+                            <span class="font-medium text-amber-700">Developmental concerns noted</span>
+                        </label>
+                        <div class="flex justify-end">
+                            <button wire:click="saveMilestone"
+                                    class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                                Save Milestones
+                            </button>
+                        </div>
+                    </div>
+
                     @else
                         <p class="text-xs text-slate-400 italic">Consultation is finalized — no further entries.</p>
+                    @endif
+
+                    {{-- Milestone history --}}
+                    @if(isset($pediatricMilestones) && $pediatricMilestones->isNotEmpty())
+                    <div class="mt-2 border-t border-purple-100 pt-2 space-y-1.5">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Milestone History</p>
+                        @foreach($pediatricMilestones->take(3) as $ms)
+                        <div class="rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-2 text-xs space-y-0.5">
+                            <div class="flex items-center justify-between mb-0.5">
+                                <span class="font-semibold text-indigo-700">{{ \Carbon\Carbon::parse($ms->recorded_at)->format('d M Y') }}</span>
+                                @if($ms->age_months)<span class="text-indigo-400">{{ $ms->age_months }}m old</span>@endif
+                            </div>
+                            @if($ms->gross_motor)<p class="text-slate-600"><span class="text-slate-400">GM:</span> {{ $ms->gross_motor }}</p>@endif
+                            @if($ms->fine_motor)<p class="text-slate-600"><span class="text-slate-400">FM:</span> {{ $ms->fine_motor }}</p>@endif
+                            @if($ms->language_communication)<p class="text-slate-600"><span class="text-slate-400">Lang:</span> {{ $ms->language_communication }}</p>@endif
+                            @if($ms->social_emotional)<p class="text-slate-600"><span class="text-slate-400">Social:</span> {{ $ms->social_emotional }}</p>@endif
+                            @if($ms->developmental_concerns)<p class="text-xs font-semibold text-amber-600 mt-0.5">⚠ Developmental concerns noted</p>@endif
+                        </div>
+                        @endforeach
+                    </div>
                     @endif
 
                     {{-- History for this encounter --}}
@@ -2028,8 +2090,18 @@
         @if($pediatricModuleEnabled && $activePatient?->date_of_birth)
         @php
             $dob = \Carbon\Carbon::parse($activePatient->date_of_birth);
+            $pedChartData = $pediatricMeasurements->map(fn($m) => [
+                'age_months' => (int) $dob->diffInMonths(\Carbon\Carbon::parse($m->recorded_at)),
+                'weight_kg'  => $m->weight_kg  ? (float) $m->weight_kg  : null,
+                'height_cm'  => $m->height_cm  ? (float) $m->height_cm  : null,
+                'head_circ'  => $m->head_circumference_cm ? (float) $m->head_circumference_cm : null,
+                'bmi'        => $m->bmi ? (float) $m->bmi : null,
+                'date'       => \Carbon\Carbon::parse($m->recorded_at)->format('d M Y'),
+            ])->values()->toArray();
+            $patientGender = strtolower(str_replace(['M', 'F', 'm', 'f'], ['male', 'female', 'male', 'female'], $activePatient->gender ?? 'male'));
         @endphp
-        <div class="border-b border-slate-100" x-data="{ openPed: true }">
+        <div class="border-b border-slate-100"
+             x-data="pedGrowthPanel({ measurements: @js($pedChartData), gender: '{{ $patientGender }}' })">
             <button class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition"
                     @click="openPed = !openPed">
                 <span class="text-xs font-semibold text-violet-700 uppercase tracking-wide">
@@ -2067,11 +2139,80 @@
                         </div>
                     </div>
                     @endforeach
-                    <p class="text-xs text-slate-400 mt-1">Full growth chart → patient profile Pediatrics tab</p>
                 </div>
+                {{-- Growth chart button --}}
+                <button @click="openChart('weight')"
+                        class="mt-2 w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-violet-300 bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                    </svg>
+                    View Growth Chart (WHO)
+                </button>
                 @endif
             </div>
         </div>
+
+        {{-- ── Growth Chart Lightbox ── --}}
+        <div x-show="showChart"
+             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+             class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+             style="display:none"
+             @keydown.escape.window="closeChart()">
+            <div class="absolute inset-0 bg-black/50" @click="closeChart()"></div>
+            <div class="relative z-10 bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 flex-shrink-0">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Growth Chart</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">WHO Child Growth Standards 2006 — P3 / P50 (Median) / P97 percentile bands</p>
+                    </div>
+                    <button @click="closeChart()" class="text-slate-400 hover:text-slate-600 p-1 rounded">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Controls --}}
+                <div class="px-6 py-3 border-b border-slate-100 flex flex-wrap items-center gap-3 flex-shrink-0">
+                    <div class="flex gap-1 bg-slate-100 rounded-lg p-1">
+                        <button @click="gender='male'; renderChart()"
+                                :class="gender==='male' ? 'bg-white shadow text-blue-700' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">Male</button>
+                        <button @click="gender='female'; renderChart()"
+                                :class="gender==='female' ? 'bg-white shadow text-pink-600' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">Female</button>
+                    </div>
+                    <div class="flex gap-1 bg-slate-100 rounded-lg p-1">
+                        <button @click="chartType='weight'; renderChart()"
+                                :class="chartType==='weight' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">Weight</button>
+                        <button @click="chartType='height'; renderChart()"
+                                :class="chartType==='height' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">Height</button>
+                        <button @click="chartType='head'; renderChart()"
+                                :class="chartType==='head' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">Head Circ</button>
+                        <button @click="chartType='bmi'; renderChart()"
+                                :class="chartType==='bmi' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
+                                class="px-3 py-1 rounded-md text-xs font-medium transition">BMI</button>
+                    </div>
+                </div>
+
+                {{-- Chart canvas --}}
+                <div class="flex-1 px-6 py-4 min-h-0" style="height:420px" wire:ignore>
+                    <canvas id="pedGrowthChart"></canvas>
+                </div>
+
+                {{-- Percentile status --}}
+                <div class="px-6 py-3 border-t border-slate-100 bg-slate-50 flex-shrink-0">
+                    <p class="text-xs text-slate-600" x-html="percentileStatus || 'No patient data plotted yet for this chart type.'"></p>
+                </div>
+            </div>
+        </div>
+
         @endif
 
         <div class="h-4 flex-shrink-0"></div>
@@ -2184,4 +2325,172 @@
 
 
 </div>{{-- end root Livewire div --}}
+
+@once
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" integrity="sha512-ZwR1/gSZM3ai6vCdI+LVF1zSq/5HznD3ZSTk7kajkaj4D292NLuduDCO1c/NT8Id+jE58KYLKT7hXnbtryGmMg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+@endonce
+
+<script>
+window.pedGrowthPanel = function(config) {
+    return {
+        openPed: true,
+        showChart: false,
+        chartType: 'weight',
+        gender: config.gender || 'male',
+        measurements: config.measurements || [],
+        chartInstance: null,
+        percentileStatus: '',
+
+        openChart(type) {
+            this.chartType = type || 'weight';
+            this.showChart = true;
+            this.$nextTick(() => this.renderChart());
+        },
+
+        closeChart() {
+            this.showChart = false;
+            if (this.chartInstance) { this.chartInstance.destroy(); this.chartInstance = null; }
+        },
+
+        renderChart() {
+            const canvas = document.getElementById('pedGrowthChart');
+            if (!canvas || typeof Chart === 'undefined') return;
+            if (this.chartInstance) { this.chartInstance.destroy(); this.chartInstance = null; }
+
+            const { ages, p3, p50, p97, label, unit, maxAge } = this.getWHOData(this.chartType, this.gender);
+
+            const patientPoints = this.measurements
+                .filter(m => { const v = this.getValue(m); return v !== null && m.age_months <= maxAge; })
+                .map(m => ({ x: m.age_months, y: this.getValue(m), date: m.date }))
+                .sort((a, b) => a.x - b.x);
+
+            if (patientPoints.length > 0) {
+                const latest = patientPoints[patientPoints.length - 1];
+                const ni = ages.reduce((best, age, i) => Math.abs(age - latest.x) < Math.abs(ages[best] - latest.x) ? i : best, 0);
+                const v = latest.y, p3v = p3[ni], p50v = p50[ni], p97v = p97[ni];
+                let band = '';
+                if      (v < p3v)  band = '<span style="color:#dc2626;font-weight:600">Below P3 — clinical review recommended</span>';
+                else if (v < p50v) band = '<span style="color:#16a34a">P3–P50 (below median — normal range)</span>';
+                else if (v <= p97v)band = '<span style="color:#16a34a">P50–P97 (above median — normal range)</span>';
+                else               band = '<span style="color:#d97706;font-weight:600">Above P97 — clinical review recommended</span>';
+                this.percentileStatus = `Latest: ${v} ${unit} at age ${latest.x}m (${latest.date}) &mdash; ${band}`;
+            } else {
+                this.percentileStatus = 'No patient data available for this chart type.';
+            }
+
+            this.chartInstance = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        { label: 'P97', data: ages.map((a,i) => ({x:a, y:p97[i]})), borderColor:'rgba(251,146,60,0.8)', borderWidth:1, borderDash:[5,3], pointRadius:0, fill:'+2', backgroundColor:'rgba(167,243,208,0.18)' },
+                        { label: 'Median (P50)', data: ages.map((a,i) => ({x:a, y:p50[i]})), borderColor:'rgba(22,163,74,0.9)', borderWidth:1.5, pointRadius:0, fill:false },
+                        { label: 'P3', data: ages.map((a,i) => ({x:a, y:p3[i]})), borderColor:'rgba(251,146,60,0.8)', borderWidth:1, borderDash:[5,3], pointRadius:0, fill:false },
+                        { label: 'Patient', data: patientPoints, borderColor:'#3b82f6', backgroundColor:'#3b82f6', borderWidth:2, pointRadius:5, pointHoverRadius:7, fill:false },
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode:'index', intersect:false },
+                    scales: {
+                        x: { type:'linear', min:0, max:maxAge, title:{ display:true, text:'Age (months)', font:{size:11} }, ticks:{ stepSize:6, font:{size:10} } },
+                        y: { title:{ display:true, text:`${label} (${unit})`, font:{size:11} }, ticks:{ font:{size:10} } }
+                    },
+                    plugins: {
+                        legend: { position:'top', labels:{ font:{size:10}, boxWidth:16, padding:10 } },
+                        tooltip: {
+                            callbacks: {
+                                title: items => 'Age: ' + items[0].parsed.x + ' months',
+                                label: ctx => ctx.dataset.label === 'Patient'
+                                    ? `Patient: ${ctx.parsed.y} ${unit}`
+                                    : `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)} ${unit}`
+                            }
+                        }
+                    }
+                }
+            });
+        },
+
+        getValue(m) {
+            if (this.chartType === 'weight') return m.weight_kg;
+            if (this.chartType === 'height') return m.height_cm;
+            if (this.chartType === 'head')   return m.head_circ;
+            if (this.chartType === 'bmi')    return m.bmi;
+            return null;
+        },
+
+        getWHOData(type, gender) {
+            const m = gender !== 'female';
+            const a60 = [0,1,2,3,4,5,6,7,8,9,10,11,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60];
+            const a36 = [0,1,2,3,4,5,6,7,8,9,10,11,12,15,18,21,24,27,30,33,36];
+
+            if (type === 'weight') {
+                const d = {
+                    male: {
+                        p3:  [2.5,3.4,4.3,5.0,5.6,6.0,6.4,6.7,6.9,7.1,7.4,7.6,7.7,8.1,8.4,8.9,9.7,10.1,10.5,10.9,11.3,11.7,12.2,12.6,13.1,13.5,14.0,14.4,14.8],
+                        p50: [3.3,4.5,5.6,6.4,7.0,7.5,7.9,8.3,8.6,8.9,9.2,9.4,9.6,10.1,10.6,11.3,12.2,12.8,13.3,13.8,14.3,14.9,15.5,16.1,16.7,17.4,17.9,18.5,19.1],
+                        p97: [4.4,5.8,7.1,8.0,8.7,9.3,9.8,10.3,10.7,11.0,11.4,11.7,11.9,12.6,13.2,14.1,15.3,16.1,16.8,17.5,18.2,19.0,19.8,20.7,21.5,22.4,23.2,24.1,24.9]
+                    },
+                    female: {
+                        p3:  [2.4,3.2,3.9,4.5,5.0,5.4,5.7,5.9,6.1,6.3,6.5,6.7,7.0,7.6,7.9,8.2,8.7,9.1,9.4,9.8,10.2,10.5,10.9,11.3,11.6,12.1,12.5,12.9,13.3],
+                        p50: [3.2,4.2,5.1,5.8,6.4,6.9,7.3,7.6,7.9,8.2,8.5,8.7,9.0,9.6,10.2,10.7,11.3,11.8,12.3,12.8,13.3,13.8,14.3,14.8,15.4,16.0,16.6,17.2,17.7],
+                        p97: [4.2,5.4,6.6,7.5,8.2,8.8,9.3,9.8,10.2,10.6,11.0,11.3,11.7,12.6,13.5,14.2,15.1,15.8,16.5,17.2,18.0,18.7,19.4,20.2,21.0,21.8,22.6,23.5,24.4]
+                    }
+                };
+                return { ages:a60, ...d[m?'male':'female'], label:'Weight', unit:'kg', maxAge:60 };
+            }
+
+            if (type === 'height') {
+                const d = {
+                    male: {
+                        p3:  [46.1,50.8,54.4,57.3,59.7,61.7,63.3,64.8,66.2,67.5,68.7,69.9,71.0,73.6,76.0,78.4,81.7,83.9,86.3,88.6,89.9,92.4,94.8,97.0,99.0,101.0,102.9,104.7,106.4],
+                        p50: [49.9,54.7,58.4,61.4,63.9,65.9,67.6,69.2,70.6,72.0,73.3,74.5,75.7,78.6,81.3,84.1,87.1,89.6,92.1,94.5,96.1,98.7,101.3,103.8,106.0,108.1,110.1,112.0,113.9],
+                        p97: [53.7,58.6,62.4,65.5,68.0,70.1,71.9,73.7,75.2,76.7,78.1,79.4,80.5,83.9,86.7,89.9,92.6,95.4,98.1,100.6,102.4,105.1,107.9,110.5,112.9,115.2,117.4,119.5,121.5]
+                    },
+                    female: {
+                        p3:  [45.4,49.8,53.0,55.6,57.8,59.6,61.2,62.7,64.0,65.3,66.5,67.7,68.9,72.0,75.2,77.5,80.0,82.5,85.0,87.3,88.7,90.9,93.1,95.1,97.1,99.0,100.9,102.7,104.4],
+                        p50: [49.1,53.7,57.1,59.8,62.1,64.0,65.7,67.3,68.7,70.1,71.5,72.8,74.0,77.5,80.7,83.4,85.7,88.5,91.1,93.6,95.1,97.5,99.9,102.2,104.3,106.5,108.6,110.6,112.4],
+                        p97: [52.9,57.6,61.1,64.1,66.4,68.5,70.3,72.0,73.5,75.0,76.5,77.9,79.2,83.0,86.3,89.2,91.4,94.7,97.5,100.2,101.5,104.2,106.7,109.3,111.6,114.0,116.4,118.6,120.5]
+                    }
+                };
+                return { ages:a60, ...d[m?'male':'female'], label:'Height/Length', unit:'cm', maxAge:60 };
+            }
+
+            if (type === 'head') {
+                const d = {
+                    male: {
+                        p3:  [32.1,35.1,36.8,38.1,39.1,40.1,40.9,41.5,42.1,42.6,43.0,43.4,43.7,44.4,45.0,45.5,45.9,46.3,46.6,46.9,47.1],
+                        p50: [34.5,37.3,39.1,40.5,41.6,42.6,43.3,44.0,44.6,45.1,45.6,46.0,46.3,47.0,47.6,48.1,48.6,49.0,49.3,49.6,49.9],
+                        p97: [36.9,39.6,41.5,42.9,44.0,45.0,45.8,46.5,47.1,47.7,48.1,48.5,48.9,49.5,50.2,50.7,51.2,51.6,52.0,52.3,52.6]
+                    },
+                    female: {
+                        p3:  [31.5,34.2,35.8,37.1,38.1,39.0,39.7,40.3,40.8,41.3,41.7,42.0,42.3,43.0,43.6,44.0,44.4,44.8,45.1,45.4,45.6],
+                        p50: [33.9,36.5,38.3,39.5,40.6,41.5,42.2,42.8,43.4,43.8,44.2,44.6,44.9,45.6,46.2,46.7,47.1,47.4,47.8,48.1,48.4],
+                        p97: [36.2,38.7,40.7,41.9,42.9,43.9,44.6,45.3,45.8,46.3,46.7,47.1,47.5,48.2,48.9,49.3,49.8,50.1,50.5,50.8,51.1]
+                    }
+                };
+                return { ages:a36, ...d[m?'male':'female'], label:'Head Circumference', unit:'cm', maxAge:36 };
+            }
+
+            if (type === 'bmi') {
+                const d = {
+                    male: {
+                        p3:  [10.2,11.3,12.0,12.5,13.0,13.3,13.6,13.7,13.9,14.0,14.1,14.1,14.2,14.0,13.9,13.8,13.7,13.5,13.5,13.5,13.5,13.4,13.4,13.4,13.3,13.3,13.3,13.3,13.3],
+                        p50: [13.4,14.9,15.6,15.9,15.8,15.7,15.7,15.6,15.6,15.5,15.5,15.5,15.4,15.2,15.1,15.0,15.0,15.0,15.0,15.1,15.2,15.3,15.4,15.5,15.5,15.6,15.6,15.7,15.7],
+                        p97: [16.3,18.4,19.4,19.6,19.4,19.3,19.2,19.1,19.0,18.9,18.8,18.7,18.5,18.3,18.2,18.1,18.1,18.0,18.0,18.0,18.1,18.2,18.3,18.4,18.4,18.5,18.5,18.6,18.6]
+                    },
+                    female: {
+                        p3:  [10.1,11.1,11.9,12.4,12.7,13.0,13.2,13.3,13.4,13.5,13.5,13.6,13.6,13.4,13.3,13.2,13.0,12.9,12.9,12.9,12.8,12.8,12.8,12.8,12.8,12.8,12.8,12.8,12.8],
+                        p50: [13.3,14.6,15.4,15.7,15.7,15.6,15.6,15.5,15.5,15.5,15.5,15.4,15.4,15.2,15.1,15.0,14.9,14.9,14.9,15.0,15.1,15.2,15.3,15.4,15.5,15.6,15.7,15.8,15.9],
+                        p97: [16.1,18.1,19.1,19.3,19.2,19.0,18.9,18.8,18.7,18.7,18.6,18.5,18.4,18.2,18.0,17.9,17.9,17.9,17.9,18.0,18.1,18.2,18.3,18.5,18.6,18.8,18.9,19.0,19.2]
+                    }
+                };
+                return { ages:a60, ...d[m?'male':'female'], label:'BMI', unit:'kg/m²', maxAge:60 };
+            }
+
+            return { ages:a60, p3:[], p50:[], p97:[], label:'', unit:'', maxAge:60 };
+        }
+    };
+};
+</script>
 

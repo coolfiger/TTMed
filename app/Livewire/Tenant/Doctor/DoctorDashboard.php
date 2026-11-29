@@ -21,6 +21,7 @@ use App\Models\Tenant\PatientFamilyHistory;
 use App\Models\Tenant\PatientVaccination;
 use App\Models\Tenant\VaccineCatalog;
 use App\Models\Tenant\VaccineDoseDefinition;
+use App\Models\Tenant\PediatricMilestone;
 use App\Models\Tenant\PatientMedication;
 use App\Models\Tenant\Prescription;
 use App\Models\Tenant\ObservationOrder;
@@ -154,6 +155,13 @@ class DoctorDashboard extends Component
     public string $pedHeight     = '';
     public string $pedHeadCirc   = '';
     public string $pedNotes      = '';
+
+    // ── Developmental milestones ──────────────────────────────────────────────
+    public string $milestoneGrossMotor = '';
+    public string $milestoneFineMotor  = '';
+    public string $milestoneLang       = '';
+    public string $milestoneSocial     = '';
+    public bool   $milestoneConcerns   = false;
 
     public string $obsTreatmentNotes    = '';
     public ?int   $obsRoomId            = null;
@@ -1389,6 +1397,48 @@ class DoctorDashboard extends Component
         $this->dispatch('measurement-saved');
     }
 
+    // ── Developmental milestone entry ─────────────────────────────────────────
+
+    public function saveMilestone(): void
+    {
+        $this->checkPermission('encounters.view');
+
+        if (!$this->activePatientId || !$this->activeEncounterId) {
+            $this->errorMessage = 'No active patient or encounter.';
+            return;
+        }
+
+        if (!$this->milestoneGrossMotor && !$this->milestoneFineMotor
+            && !$this->milestoneLang && !$this->milestoneSocial && !$this->milestoneConcerns) {
+            $this->errorMessage = 'Enter at least one milestone observation.';
+            return;
+        }
+
+        $patient  = Patient::on('tenant')->find($this->activePatientId, ['date_of_birth']);
+        $ageMonths = $patient?->date_of_birth
+            ? (int) \Carbon\Carbon::parse($patient->date_of_birth)->diffInMonths(now())
+            : null;
+
+        PediatricMilestone::on('tenant')->create([
+            'patient_id'              => $this->activePatientId,
+            'encounter_id'            => $this->activeEncounterId,
+            'recorded_by'             => Auth::guard('tenant')->id(),
+            'age_months'              => $ageMonths,
+            'gross_motor'             => $this->milestoneGrossMotor  ?: null,
+            'fine_motor'              => $this->milestoneFineMotor   ?: null,
+            'language_communication'  => $this->milestoneLang        ?: null,
+            'social_emotional'        => $this->milestoneSocial      ?: null,
+            'developmental_concerns'  => $this->milestoneConcerns,
+            'recorded_at'             => now(),
+        ]);
+
+        $this->milestoneGrossMotor = '';
+        $this->milestoneFineMotor  = '';
+        $this->milestoneLang       = '';
+        $this->milestoneSocial     = '';
+        $this->milestoneConcerns   = false;
+    }
+
     public function cancelObservationModal(): void
     {
         $this->showObservationModal = false;
@@ -1649,8 +1699,16 @@ class DoctorDashboard extends Component
                 ->where('patient_id', $this->activePatientId)
                 ->where(fn ($q) => $q->whereNotNull('weight_kg')->orWhereNotNull('height_cm'))
                 ->orderByDesc('recorded_at')
+                ->limit(10)
+                ->get(['recorded_at', 'weight_kg', 'height_cm', 'head_circumference_cm', 'bmi'])
+            : collect();
+
+        $pediatricMilestones = ($this->activePatientId && $pediatricModuleEnabled)
+            ? PediatricMilestone::on('tenant')
+                ->where('patient_id', $this->activePatientId)
+                ->orderByDesc('recorded_at')
                 ->limit(5)
-                ->get(['recorded_at', 'weight_kg', 'height_cm', 'head_circumference_cm'])
+                ->get()
             : collect();
 
         $activePatient = $this->activePatientId
@@ -1686,6 +1744,7 @@ class DoctorDashboard extends Component
             'patientVaccinations'     => $patientVaccinations,
             'pediatricModuleEnabled'  => $pediatricModuleEnabled,
             'pediatricMeasurements'   => $pediatricMeasurements,
+            'pediatricMilestones'     => $pediatricMilestones,
             'activePatient'           => $activePatient,
         ])->layout('layouts.app-workspace');
     }
