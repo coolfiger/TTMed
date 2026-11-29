@@ -288,5 +288,36 @@
         </div>
 
     </form>
+
+    {{-- ── Deactivate / Reactivate (edit mode only) ── --}}
+    @if($staffProfile)
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-slate-800 px-5 py-3">
+            <h3 class="text-xs font-semibold text-slate-300 uppercase tracking-wider">Account Status</h3>
+        </div>
+        <div class="p-5 flex items-center justify-between gap-4">
+            @if($staffProfile->is_active)
+            <div>
+                <p class="text-sm font-medium text-slate-700">Deactivate this staff member</p>
+                <p class="text-xs text-slate-400 mt-0.5">Removes login access and hides them from active lists. All records and history are kept.</p>
+            </div>
+            <button wire:click="deactivate"
+                wire:confirm="Deactivate {{ $staffProfile->first_name }} {{ $staffProfile->last_name }}? They will lose login access but all their records will be retained."
+                class="flex-shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700 hover:bg-amber-100 transition-colors">
+                Deactivate
+            </button>
+            @else
+            <div>
+                <p class="text-sm font-medium text-slate-700">This staff member is currently <span class="text-amber-600 font-semibold">inactive</span></p>
+                <p class="text-xs text-slate-400 mt-0.5">Reactivating restores login access and returns them to active lists.</p>
+            </div>
+            <button wire:click="reactivate"
+                class="flex-shrink-0 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors">
+                Reactivate
+            </button>
+            @endif
+        </div>
+    </div>
+    @endif
 </div>
 </div>

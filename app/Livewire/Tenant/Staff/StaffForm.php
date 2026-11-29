@@ -214,7 +214,46 @@ class StaffForm extends Component
         );
 
         session()->flash('message', 'Staff member saved.');
-        $this->redirect(route('tenant.staff.index'));
+        $this->redirectRoute('tenant.staff.index', navigate: true);
+    }
+
+    public function deactivate(): void
+    {
+        if (!$this->staffProfile) return;
+
+        $user = $this->staffProfile->user;
+
+        // Revoke login access and mark both records inactive — never hard-delete
+        $user->update(['is_active' => false]);
+        $this->staffProfile->update(['is_active' => false]);
+
+        app(\App\Services\AuditService::class)->log(
+            auth()->guard('tenant')->id(),
+            'staff.deactivated',
+            'StaffProfile',
+            $this->staffProfile->id
+        );
+
+        session()->flash('message', 'Staff member deactivated. Their records are retained.');
+        $this->redirectRoute('tenant.staff.index', navigate: true);
+    }
+
+    public function reactivate(): void
+    {
+        if (!$this->staffProfile) return;
+
+        $this->staffProfile->user->update(['is_active' => true]);
+        $this->staffProfile->update(['is_active' => true]);
+
+        app(\App\Services\AuditService::class)->log(
+            auth()->guard('tenant')->id(),
+            'staff.reactivated',
+            'StaffProfile',
+            $this->staffProfile->id
+        );
+
+        session()->flash('message', 'Staff member reactivated.');
+        $this->redirectRoute('tenant.staff.index', navigate: true);
     }
 
     private function handleFileUpload(Doctor $doctor): void
