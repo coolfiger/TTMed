@@ -2176,24 +2176,24 @@
                 {{-- Controls --}}
                 <div class="px-6 py-3 border-b border-slate-100 flex flex-wrap items-center gap-3 flex-shrink-0">
                     <div class="flex gap-1 bg-slate-100 rounded-lg p-1">
-                        <button @click="gender='male'; renderChart()"
+                        <button @click="gender='male'; loadChartJs(()=>renderChart())"
                                 :class="gender==='male' ? 'bg-white shadow text-blue-700' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">Male</button>
-                        <button @click="gender='female'; renderChart()"
+                        <button @click="gender='female'; loadChartJs(()=>renderChart())"
                                 :class="gender==='female' ? 'bg-white shadow text-pink-600' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">Female</button>
                     </div>
                     <div class="flex gap-1 bg-slate-100 rounded-lg p-1">
-                        <button @click="chartType='weight'; renderChart()"
+                        <button @click="chartType='weight'; loadChartJs(()=>renderChart())"
                                 :class="chartType==='weight' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">Weight</button>
-                        <button @click="chartType='height'; renderChart()"
+                        <button @click="chartType='height'; loadChartJs(()=>renderChart())"
                                 :class="chartType==='height' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">Height</button>
-                        <button @click="chartType='head'; renderChart()"
+                        <button @click="chartType='head'; loadChartJs(()=>renderChart())"
                                 :class="chartType==='head' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">Head Circ</button>
-                        <button @click="chartType='bmi'; renderChart()"
+                        <button @click="chartType='bmi'; loadChartJs(()=>renderChart())"
                                 :class="chartType==='bmi' ? 'bg-white shadow text-slate-800' : 'text-slate-500 hover:text-slate-700'"
                                 class="px-3 py-1 rounded-md text-xs font-medium transition">BMI</button>
                     </div>
@@ -2326,7 +2326,7 @@
 </div>{{-- end root Livewire div --}}
 
 @once
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js" integrity="sha512-ZwR1/gSZM3ai6vCdI+LVF1zSq/5HznD3ZSTk7kajkaj4D292NLuduDCO1c/NT8Id+jE58KYLKT7hXnbtryGmMg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 @endonce
 
 <script>
@@ -2340,10 +2340,18 @@ window.pedGrowthPanel = function(config) {
         chartInstance: null,
         percentileStatus: '',
 
+        loadChartJs(cb) {
+            if (typeof Chart !== 'undefined') { cb(); return; }
+            const s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js';
+            s.onload = cb;
+            document.head.appendChild(s);
+        },
+
         openChart(type) {
             this.chartType = type || 'weight';
             this.showChart = true;
-            this.$nextTick(() => this.renderChart());
+            this.$nextTick(() => this.loadChartJs(() => setTimeout(() => this.renderChart(), 50)));
         },
 
         closeChart() {
