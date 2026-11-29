@@ -30,21 +30,26 @@
 
     {{-- wire:ignore: Livewire never re-renders this block. Alpine + Chart.js own it entirely. --}}
     <div wire:ignore
-         x-data="pedProfileChart(@js($measurements->toArray()), '{{ $sex }}')">
+         x-data="pedProfileChart(@js($measurements->toArray()), '{{ $sex }}', {{ $ageInMonths ?? 'null' }})">
 
-        <div class="flex items-center justify-end gap-2 mb-3">
-            <span class="text-xs text-slate-500">Chart:</span>
-            <select x-model="chartType" @change="draw()"
-                class="text-xs rounded-md border border-slate-300 px-2 py-1 focus:outline-none focus:border-blue-500">
-                <option value="weight">Weight-for-Age</option>
-                <option value="height">Height-for-Age</option>
-                <option value="head">Head Circumference-for-Age</option>
-            </select>
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <p class="text-xs text-slate-500">CDC standard: WHO curves 0–2 years, CDC 2000 curves 2–20 years. Lines show the 5th–95th percentiles.</p>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs text-slate-500">Chart:</span>
+                <select x-model="chartType" @change="draw()"
+                    class="text-xs rounded-md border border-slate-300 px-2 py-1 focus:outline-none focus:border-blue-500">
+                    <option value="weight">Weight-for-age</option>
+                    <option value="height">Length/Height-for-age</option>
+                    <option value="head">Head circumference-for-age</option>
+                    <option value="bmi">BMI-for-age (2 y+)</option>
+                </select>
+            </div>
         </div>
 
-        <div class="rounded-lg border border-slate-200 bg-white p-4" style="position:relative;height:380px">
-            <canvas id="pedProfileGrowthChart"></canvas>
+        <div class="rounded-lg border border-slate-200 bg-white p-4" style="position:relative;height:400px">
+            <canvas x-ref="canvas"></canvas>
         </div>
+        <p class="text-xs text-slate-600 mt-2" x-html="summary"></p>
 
     </div>
 

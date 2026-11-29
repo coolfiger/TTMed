@@ -242,7 +242,7 @@
                         <input wire:model="pediatricModuleEnabled" type="checkbox"
                             class="rounded border-blue-300 text-blue-600 focus:ring-blue-500">
                         <span class="text-sm text-slate-700 font-medium">Pediatric Module</span>
-                        <span class="text-xs text-slate-500">— WHO growth charts and pediatric assessments</span>
+                        <span class="text-xs text-slate-500">— CDC growth charts and pediatric assessments</span>
                     </label>
                 </div>
 
