@@ -2,6 +2,8 @@
 
 use App\Exceptions\TenantInactiveException;
 use App\Exceptions\TenantNotFoundException;
+use App\Tenancy\TenantContext;
+use Illuminate\Auth\AuthenticationException;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureTenantActive;
 use App\Http\Middleware\ResolveTenant;
@@ -57,6 +59,21 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // When a tenant session expires on a full-page request, redirect to the
+        // correct login page instead of letting Laravel fall through to a 500.
+        // Livewire XHR requests get a 401 JSON response so the front-end can
+        // redirect the user cleanly via the session-warning modal.
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if ($request->expectsJson() || $request->header('X-Livewire')) {
+                return response()->json(['message' => 'Session expired.', 'redirect' => null], 401);
+            }
+
+            // Redirect tenant users to tenant login, platform users to platform login.
+            $hasTenant = app(TenantContext::class)->get() !== null;
+            return redirect()->route($hasTenant ? 'tenant.login' : 'platform.login')
+                ->with('error', 'Your session has expired. Please log in again.');
+        });
 
         $exceptions->render(function (TenantNotFoundException $e, Request $request) {
             return response()->view('errors.tenant-not-found', [], 404);

@@ -129,6 +129,9 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
 
         Route::get('/change-password', TenantChangePassword::class)->name('tenant.password.change');
 
+        // Session keep-alive ping — returns 204, just touching the session is enough
+        Route::get('/session/ping', fn () => response('', 204))->name('tenant.session.ping');
+
         Route::get('/logout', function () {
             auth()->guard('tenant')->logout();
             session()->forget(['tenant_id', 'tenant_uuid']);
