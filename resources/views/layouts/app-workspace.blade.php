@@ -450,7 +450,7 @@ function navSidebar() {
 })();
 </script>
 
-<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
+@include('partials.growth-chart-scripts')
 @livewireScripts
 </body>
 </html>
