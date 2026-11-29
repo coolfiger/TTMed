@@ -290,6 +290,159 @@ function navSidebar() {
 </script>
 
 @stack('body-scripts')
+
+{{-- ── Session timeout warning ───────────────────────────────────────────── --}}
+<div id="session-modal"
+     class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-900/70 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200 p-6 mx-4">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <div>
+                <p class="text-sm font-semibold text-slate-800">Your session is expiring</p>
+                <p class="text-xs text-slate-500 mt-0.5">You will be logged out in <span id="session-countdown" class="font-semibold text-amber-600"></span>.</p>
+            </div>
+        </div>
+        <p class="text-xs text-slate-500 mb-5">Any unsaved work will be lost. Click <strong>Stay logged in</strong> to continue your session.</p>
+        <div class="flex gap-3">
+            <button id="session-stay"
+                class="flex-1 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
+                Stay logged in
+            </button>
+            <a href="{{ route('tenant.logout') }}"
+               class="flex-1 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 text-center transition-colors">
+                Log out
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    // Session lifetime from server config (minutes → ms)
+    const SESSION_MS   = {{ config('session.lifetime', 120) }} * 60 * 1000;
+    const WARN_BEFORE  = 5 * 60 * 1000;   // show warning 5 min before expiry
+    const PING_URL     = '{{ route('tenant.session.ping') }}';
+    const LOGOUT_URL   = '{{ route('tenant.logout') }}';
+
+    const modal      = document.getElementById('session-modal');
+    const countdownEl = document.getElementById('session-countdown');
+    const stayBtn    = document.getElementById('session-stay');
+
+    let lastActivity  = Date.now();
+    let warnTimer     = null;
+    let countdownInt  = null;
+    let modalShown    = false;
+
+    // Track any user activity
+    ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll'].forEach(ev => {
+        document.addEventListener(ev, () => {
+            if (!modalShown) lastActivity = Date.now();
+        }, { passive: true });
+    });
+
+    function fmt(ms) {
+        const s = Math.ceil(ms / 1000);
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return m > 0 ? `${m}m ${r < 10 ? '0' : ''}${r}s` : `${r}s`;
+    }
+
+    function showModal(expiresAt) {
+        modalShown = true;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        countdownInt = setInterval(() => {
+            const left = expiresAt - Date.now();
+            if (left <= 0) {
+                clearInterval(countdownInt);
+                window.location.href = LOGOUT_URL;
+                return;
+            }
+            countdownEl.textContent = fmt(left);
+        }, 500);
+        countdownEl.textContent = fmt(expiresAt - Date.now());
+    }
+
+    function hideModal() {
+        modalShown = false;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        clearInterval(countdownInt);
+    }
+
+    function scheduleWarning() {
+        clearTimeout(warnTimer);
+        const idle    = Date.now() - lastActivity;
+        const timeLeft = SESSION_MS - idle;
+        const delay    = timeLeft - WARN_BEFORE;
+
+        if (delay <= 0) {
+            // Already past warning threshold
+            showModal(lastActivity + SESSION_MS);
+        } else {
+            warnTimer = setTimeout(() => {
+                showModal(lastActivity + SESSION_MS);
+            }, delay);
+        }
+    }
+
+    stayBtn.addEventListener('click', () => {
+        fetch(PING_URL, { credentials: 'same-origin' }).then(() => {
+            lastActivity = Date.now();
+            hideModal();
+            scheduleWarning();
+        }).catch(() => {
+            // If ping fails the session is gone — go to login
+            window.location.href = LOGOUT_URL;
+        });
+    });
+
+    // Restart schedule after each Livewire navigation
+    document.addEventListener('livewire:navigated', () => {
+        lastActivity = Date.now();
+        hideModal();
+        scheduleWarning();
+    });
+
+    // Kick off
+    scheduleWarning();
+
+    // ── Livewire 401 intercept ──────────────────────────────────────────────
+    // When the session dies between user actions, the next Livewire request
+    // returns 401. Intercept it and redirect to login immediately.
+    document.addEventListener('livewire:request-failed', e => {
+        if (e.detail && e.detail.status === 401) {
+            window.location.href = LOGOUT_URL;
+        }
+    });
+
+    // Livewire v3 uses a request hook for direct interception
+    if (window.Livewire) {
+        Livewire.hook('request', ({ respond }) => {
+            respond(({ status }) => {
+                if (status === 401) window.location.href = LOGOUT_URL;
+            });
+        });
+    } else {
+        document.addEventListener('livewire:initialized', () => {
+            if (window.Livewire) {
+                Livewire.hook('request', ({ respond }) => {
+                    respond(({ status }) => {
+                        if (status === 401) window.location.href = LOGOUT_URL;
+                    });
+                });
+            }
+        });
+    }
+})();
+</script>
+
 @livewireScripts
 </body>
 </html>
