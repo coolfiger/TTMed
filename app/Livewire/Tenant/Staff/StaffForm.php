@@ -64,12 +64,12 @@ class StaffForm extends Component
     public $stampUpload = null;
     public $prescriptionLogoUpload = null;
 
-    public function mount(?int $id = null): void
+    public function mount(?int $staff = null): void
     {
         $this->initDoctorHours();
 
-        if ($id) {
-            $this->staffProfile = StaffProfile::with(['user.roles', 'doctor.operatingHours'])->findOrFail($id);
+        if ($staff) {
+            $this->staffProfile = StaffProfile::with(['user.roles', 'doctor.operatingHours'])->findOrFail($staff);
             $user = $this->staffProfile->user;
             $doctor = $this->staffProfile->doctor;
 
