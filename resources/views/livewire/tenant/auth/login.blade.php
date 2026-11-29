@@ -1,6 +1,12 @@
 <div>
     <h2 class="text-lg font-semibold text-slate-800 mb-6">Sign in to your account</h2>
 
+    @if(session('error'))
+        <div class="mb-4 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+            {{ session('error') }}
+        </div>
+    @endif
+
     @if(!$showMfa)
     <form wire:submit="authenticate" class="space-y-5">
         <div>
