@@ -78,10 +78,17 @@
 
 </div>
 
-@push('body-scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script>
 (function() {
+    // Load Chart.js if not already present, then run
+    function withChart(cb) {
+        if (typeof Chart !== 'undefined') { cb(); return; }
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js';
+        s.onload = cb;
+        document.head.appendChild(s);
+    }
+
     // WHO Child Growth Standards reference percentiles (boys & girls, 0–19 years)
     // Values at key month markers: [month, p3, p10, p50, p90, p97]
     const WHO = {
@@ -246,13 +253,10 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', buildChart);
-    document.addEventListener('livewire:navigated', buildChart);
+    // Run immediately once Chart.js is available
+    withChart(buildChart);
 
-    // Redraw when Livewire updates the component (chartType changes)
-    document.addEventListener('livewire:updated', () => {
-        setTimeout(buildChart, 50);
-    });
+    // Redraw when Livewire morphs the DOM (e.g. chartType dropdown changes)
+    document.addEventListener('livewire:morphed', () => withChart(() => setTimeout(buildChart, 30)));
 })();
 </script>
-@endpush
