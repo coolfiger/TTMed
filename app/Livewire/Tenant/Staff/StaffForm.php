@@ -56,6 +56,8 @@ class StaffForm extends Component
     // Doctor modules
     public bool $vaccineModuleEnabled   = false;
     public bool $pediatricModuleEnabled = false;
+    /** @var string[] keys of App\\Specialties modules enabled for this doctor */
+    public array $specialtyModules = [];
 
     // Doctor operating hours
     public array $doctorHours = [];
@@ -95,6 +97,7 @@ class StaffForm extends Component
                 'isDoctor'               => $doctor !== null,
                 'vaccineModuleEnabled'   => (bool) $user->vaccine_module_enabled,
                 'pediatricModuleEnabled' => (bool) $user->pediatric_module_enabled,
+                'specialtyModules'       => array_values((array) ($user->specialty_modules ?? [])),
             ]);
 
             if ($doctor) {
@@ -115,6 +118,18 @@ class StaffForm extends Component
                     ];
                 }
             }
+        }
+    }
+
+    /** Choosing a specialty ticks its module (the doctor can still untick it). */
+    public function updatedSpecialty(string $value): void
+    {
+        $module = \App\Specialties\SpecialtyRegistry::forSpecialtyName($value);
+        if ($module && !in_array($module->key(), $this->specialtyModules, true)) {
+            $this->specialtyModules[] = $module->key();
+        }
+        if (mb_strtolower(trim($value)) === 'paediatrics') {
+            $this->pediatricModuleEnabled = true;
         }
     }
 
@@ -149,6 +164,10 @@ class StaffForm extends Component
             'is_active'                => $this->userActive,
             'vaccine_module_enabled'   => $this->isDoctor && $this->vaccineModuleEnabled,
             'pediatric_module_enabled' => $this->isDoctor && $this->pediatricModuleEnabled,
+            // Only known module keys are stored; non-doctors get none.
+            'specialty_modules'        => $this->isDoctor
+                ? array_values(array_intersect($this->specialtyModules, array_keys(\App\Specialties\SpecialtyRegistry::all())))
+                : [],
         ];
 
         if ($this->password) {

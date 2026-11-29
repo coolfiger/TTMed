@@ -1743,6 +1743,8 @@ class DoctorDashboard extends Component
             'vaccineCatalog'          => $vaccineCatalog,
             'patientVaccinations'     => $patientVaccinations,
             'pediatricModuleEnabled'  => $pediatricModuleEnabled,
+            'specialtyModules'        => \App\Specialties\SpecialtyRegistry::forUser($currentUser),
+            'canViewSpecialty'        => \App\Specialties\SpecialtyRegistry::canView($currentUser),
             'pediatricMeasurements'   => $pediatricMeasurements,
             'pediatricMilestones'     => $pediatricMilestones,
             'activePatient'           => $activePatient,

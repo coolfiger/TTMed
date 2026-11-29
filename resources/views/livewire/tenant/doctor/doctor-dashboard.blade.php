@@ -1184,6 +1184,28 @@
                 </div>
             </div>
 
+            {{-- ── Specialty modules (one panel per module enabled for this doctor) ── --}}
+            @if($activePatientId && $activeEncounterId)
+                @foreach($specialtyModules as $spModule)
+                <div class="bg-white rounded-xl border border-indigo-200 overflow-hidden" x-data="{ open: false }" wire:key="sp-consult-wrap-{{ $spModule->key() }}">
+                    <div class="px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex items-center justify-between cursor-pointer" @click="open = !open">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">{{ $spModule->name() }}</p>
+                        <svg class="w-3.5 h-3.5 text-indigo-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                    <div x-show="open" class="p-4">
+                        @livewire('tenant.specialty.specialty-panel', [
+                            'patientId'   => $activePatientId,
+                            'moduleKey'   => $spModule->key(),
+                            'encounterId' => $activeEncounterId,
+                            'mode'        => 'consult',
+                        ], key('sp-consult-'.$activeEncounterId.'-'.$spModule->key()))
+                    </div>
+                </div>
+                @endforeach
+            @endif
+
             {{-- ── Pediatric Assessment (pediatric-module doctors only) ── --}}
             @if($pediatricModuleEnabled)
             <div class="bg-white rounded-xl border border-purple-200 overflow-hidden" x-data="{ openPedEntry: false }">
@@ -2212,6 +2234,14 @@
         </div>
         </div>{{-- end pedGrowthPanel x-data scope --}}
 
+        @endif
+
+        {{-- Specialty records (all modules) with attending doctor --}}
+        @if($activePatientId && $canViewSpecialty)
+            @livewire('tenant.specialty.specialty-history', [
+                'patientId' => $activePatientId,
+                'mode'      => 'context',
+            ], key('sp-context-'.$activePatientId))
         @endif
 
         <div class="h-4 flex-shrink-0"></div>

@@ -29,6 +29,7 @@ class User extends Authenticatable
         'mfa_enabled',
         'vaccine_module_enabled',
         'pediatric_module_enabled',
+        'specialty_modules',
     ];
 
     protected $hidden = [
@@ -43,6 +44,7 @@ class User extends Authenticatable
         'mfa_enabled'           => 'boolean',
         'vaccine_module_enabled'   => 'boolean',
         'pediatric_module_enabled' => 'boolean',
+        'specialty_modules'        => 'array',
         'last_login_at'       => 'datetime',
         'password_changed_at' => 'datetime',
         'locked_until'        => 'datetime',

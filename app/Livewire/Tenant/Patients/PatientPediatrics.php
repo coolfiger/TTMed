@@ -18,7 +18,7 @@ class PatientPediatrics extends Component
     public function render(): \Illuminate\View\View
     {
         $dob          = $this->patient->date_of_birth;
-        $sex          = strtolower($this->patient->gender ?? '') === 'female' ? 'F' : 'M';
+        $sex          = str_starts_with(strtolower($this->patient->gender ?? ''), 'f') ? 'F' : 'M';
         $ageInMonths  = $dob ? (int) $dob->diffInMonths(now()) : null;
 
         $rows = VitalSign::on('tenant')

@@ -533,9 +533,16 @@ class PatientProfile extends Component
         // open then shows growth charts and pediatric assessments.
         $pediatricModuleEnabled = (bool) $currentUser?->pediatric_module_enabled;
 
+        // Specialty modules: a tab per module enabled for this doctor, plus a read-only
+        // "Specialty Records" tab whenever the patient has records from any module.
+        $canViewSpecialty   = \App\Specialties\SpecialtyRegistry::canView($currentUser);
+        $specialtyTabs      = $canViewSpecialty ? \App\Specialties\SpecialtyRegistry::forUser($currentUser) : [];
+        $hasSpecialtyRecords = $canViewSpecialty && \App\Models\Tenant\SpecialtyRecord::on('tenant')
+            ->where('patient_id', $this->patient->id)->exists();
+
         return view('livewire.tenant.patients.patient-profile', compact(
             'encounters', 'imagingOrders', 'documents', 'branches', 'doctors', 'insurers',
-            'vaccineModuleEnabled', 'pediatricModuleEnabled'
+            'vaccineModuleEnabled', 'pediatricModuleEnabled', 'specialtyTabs', 'hasSpecialtyRecords'
         ))->layout('layouts.app-workspace');
     }
 

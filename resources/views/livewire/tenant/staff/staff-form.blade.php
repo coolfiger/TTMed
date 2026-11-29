@@ -173,7 +173,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Specialty</label>
-                    <select wire:model="specialty"
+                    <select wire:model.live="specialty"
                         class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
                         <option value="">— Select specialty —</option>
                         @foreach($specialties as $sp)
@@ -244,6 +244,19 @@
                         <span class="text-sm text-slate-700 font-medium">Pediatric Module</span>
                         <span class="text-xs text-slate-500">— CDC growth charts and pediatric assessments</span>
                     </label>
+                    <div class="pt-2 mt-1 border-t border-blue-100">
+                        <p class="text-xs font-semibold text-blue-700 mb-1.5">Specialty modules</p>
+                        <p class="text-xs text-blue-600 mb-2">Each adds a tab to the patient file and a panel to the consultation screen. Records appear in the patient context with the attending doctor.</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
+                            @foreach(\App\Specialties\SpecialtyRegistry::all() as $mod)
+                                <label class="flex items-start gap-2 cursor-pointer" title="{{ $mod->description() }}">
+                                    <input wire:model="specialtyModules" type="checkbox" value="{{ $mod->key() }}"
+                                        class="mt-0.5 rounded border-blue-300 text-blue-600 focus:ring-blue-500">
+                                    <span class="text-sm text-slate-700">{{ $mod->name() }}</span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
 
                 {{-- Consulting Hours --}}

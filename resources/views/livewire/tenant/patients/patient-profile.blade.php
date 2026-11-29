@@ -334,7 +334,9 @@
                         ['history',   'Visit History'],
                     ],
                     $vaccineModuleEnabled   ? [['vaccines',    'Vaccines']]   : [],
-                    $pediatricModuleEnabled ? [['pediatrics', 'Pediatrics']] : []
+                    $pediatricModuleEnabled ? [['pediatrics', 'Pediatrics']] : [],
+                    array_map(fn ($m) => ['sp:' . $m->key(), $m->name()], array_values($specialtyTabs)),
+                    $hasSpecialtyRecords ? [['specialty-records', 'Specialty Records']] : []
                 ) as [$key, $label])
                     <button wire:click="$set('activeTab', '{{ $key }}')"
                             class="px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition
@@ -1067,6 +1069,27 @@
                     @livewire('tenant.patients.patient-pediatrics', [
                         'patient' => $patient,
                     ], key('pediatrics-'.$patient->id))
+                </div>
+            @endif
+
+            {{-- ── SPECIALTY MODULE TABS (one per module enabled for this doctor) ── --}}
+            @if(str_starts_with($activeTab, 'sp:') && isset($specialtyTabs[substr($activeTab, 3)]))
+                <div class="max-w-6xl">
+                    @livewire('tenant.specialty.specialty-panel', [
+                        'patientId' => $patient->id,
+                        'moduleKey' => substr($activeTab, 3),
+                        'mode'      => 'tab',
+                    ], key('sp-tab-'.$patient->id.'-'.substr($activeTab, 3)))
+                </div>
+            @endif
+
+            {{-- ── SPECIALTY RECORDS (all modules, read-only) ── --}}
+            @if($activeTab === 'specialty-records' && $hasSpecialtyRecords)
+                <div class="max-w-5xl">
+                    @livewire('tenant.specialty.specialty-history', [
+                        'patientId' => $patient->id,
+                        'mode'      => 'profile',
+                    ], key('sp-history-'.$patient->id))
                 </div>
             @endif
 
