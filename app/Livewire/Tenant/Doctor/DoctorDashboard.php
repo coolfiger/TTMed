@@ -15,8 +15,12 @@ use App\Models\Tenant\FollowUp;
 use App\Models\Tenant\NursingAssessment;
 use App\Models\Tenant\NursingProcedure;
 use App\Models\Tenant\PatientAllergy;
+use App\Models\Tenant\Patient;
 use App\Models\Tenant\PatientDocument;
 use App\Models\Tenant\PatientFamilyHistory;
+use App\Models\Tenant\PatientVaccination;
+use App\Models\Tenant\VaccineCatalog;
+use App\Models\Tenant\VaccineDoseDefinition;
 use App\Models\Tenant\PatientMedication;
 use App\Models\Tenant\Prescription;
 use App\Models\Tenant\ObservationOrder;
@@ -138,6 +142,12 @@ class DoctorDashboard extends Component
     // -------------------------------------------------------------------------
     public bool   $showObservationModal = false;
     public string $obsReason            = '';
+
+    // Vaccine administration
+    public string $vaxCatalogId  = '';
+    public string $vaxDoseDefId  = '';
+    public string $vaxSite       = '';
+    public string $vaxBatch      = '';
     public string $obsTreatmentNotes    = '';
     public ?int   $obsRoomId            = null;
     public array  $obsAvailableRooms    = [];
@@ -1259,6 +1269,74 @@ class DoctorDashboard extends Component
         }
     }
 
+    // ── Vaccine administration ────────────────────────────────────────────────
+
+    public function administerVaccineNow(): void
+    {
+        $this->checkPermission('encounters.view');
+
+        $this->validate([
+            'vaxCatalogId' => 'required|integer',
+            'vaxDoseDefId' => 'required|integer',
+        ]);
+
+        $def = VaccineDoseDefinition::on('tenant')
+            ->where('id', $this->vaxDoseDefId)
+            ->where('vaccine_catalog_id', $this->vaxCatalogId)
+            ->firstOrFail();
+
+        $user = Auth::guard('tenant')->user();
+
+        PatientVaccination::on('tenant')->create([
+            'patient_id'               => $this->activePatientId,
+            'vaccine_catalog_id'       => $this->vaxCatalogId,
+            'vaccine_dose_definition_id' => $this->vaxDoseDefId,
+            'dose_number'              => $def->dose_number,
+            'encounter_id'             => $this->activeEncounterId,
+            'branch_id'                => $this->branchId,
+            'administered_by'          => $user->id,
+            'administered_on'          => now()->toDateString(),
+            'site'                     => $this->vaxSite ?: null,
+            'lot_number'               => $this->vaxBatch ?: null,
+        ]);
+
+        $this->vaxCatalogId = '';
+        $this->vaxDoseDefId = '';
+        $this->vaxSite      = '';
+        $this->vaxBatch     = '';
+        $this->successMessage = 'Vaccine recorded.';
+    }
+
+    public function dispatchForVaccination(): void
+    {
+        if (!$this->vaxCatalogId) {
+            $this->errorMessage = 'Select a vaccine first.';
+            return;
+        }
+
+        $vaccine = VaccineCatalog::on('tenant')->find($this->vaxCatalogId);
+        $def     = $this->vaxDoseDefId
+            ? VaccineDoseDefinition::on('tenant')->find($this->vaxDoseDefId)
+            : null;
+
+        $label = $vaccine?->name ?? 'Vaccine';
+        if ($def) $label .= ' — ' . $def->dose_label;
+
+        $this->obsReason         = "Vaccine administration: {$label}";
+        $this->obsTreatmentNotes = '';
+        $this->obsRoomId         = null;
+        $this->obsAvailableRooms = ObservationRoom::on('tenant')
+            ->where('branch_id', $this->branchId)
+            ->where('is_active', true)
+            ->where('status', ObservationRoom::STATUS_VACANT)
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'notes' => $r->notes])
+            ->toArray();
+
+        $this->showObservationModal = true;
+    }
+
     public function cancelObservationModal(): void
     {
         $this->showObservationModal = false;
@@ -1495,6 +1573,38 @@ class DoctorDashboard extends Component
             }
         }
 
+        // ── Vaccine context & pediatric data ─────────────────────────────────
+        $currentUser            = Auth::guard('tenant')->user();
+        $pediatricModuleEnabled = (bool) $currentUser?->pediatric_module_enabled;
+
+        $vaccineCatalog      = VaccineCatalog::on('tenant')
+            ->where('is_active', true)
+            ->with('doseDefinitions')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $patientVaccinations = $this->activePatientId
+            ? PatientVaccination::on('tenant')
+                ->where('patient_id', $this->activePatientId)
+                ->with(['vaccine', 'doseDefinition'])
+                ->orderBy('administered_on')
+                ->get()
+            : collect();
+
+        $pediatricMeasurements = ($this->activePatientId && $pediatricModuleEnabled)
+            ? VitalSign::on('tenant')
+                ->where('patient_id', $this->activePatientId)
+                ->where(fn ($q) => $q->whereNotNull('weight_kg')->orWhereNotNull('height_cm'))
+                ->orderByDesc('recorded_at')
+                ->limit(5)
+                ->get(['recorded_at', 'weight_kg', 'height_cm', 'head_circumference_cm'])
+            : collect();
+
+        $activePatient = $this->activePatientId
+            ? Patient::on('tenant')->find($this->activePatientId, ['id', 'date_of_birth', 'gender'])
+            : null;
+
         $savedFollowUp = $this->activeEncounterId
             ? FollowUp::on('tenant')
                 ->where('encounter_id', $this->activeEncounterId)
@@ -1517,9 +1627,14 @@ class DoctorDashboard extends Component
             'doctorProcedures'   => $doctorProcedures,
             'encounterDocuments' => $encounterDocuments,
             'familyHistories'    => $familyHistories,
-            'savedFollowUp'      => $savedFollowUp,
-            'bloodGlucoseUnit'   => $bloodGlucoseUnit,
-            'activeObservation'  => $activeObservation,
+            'savedFollowUp'           => $savedFollowUp,
+            'bloodGlucoseUnit'        => $bloodGlucoseUnit,
+            'activeObservation'       => $activeObservation,
+            'vaccineCatalog'          => $vaccineCatalog,
+            'patientVaccinations'     => $patientVaccinations,
+            'pediatricModuleEnabled'  => $pediatricModuleEnabled,
+            'pediatricMeasurements'   => $pediatricMeasurements,
+            'activePatient'           => $activePatient,
         ])->layout('layouts.app-workspace');
     }
 

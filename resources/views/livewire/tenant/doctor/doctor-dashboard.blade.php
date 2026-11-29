@@ -1120,6 +1120,70 @@
                 </div>
             </div>
 
+            {{-- ── Administer Vaccine ── --}}
+            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden" x-data="{ open: false }">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between cursor-pointer"
+                     @click="open = !open">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-teal-700">Administer Vaccine</p>
+                    <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+                <div x-show="open" class="p-4 space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Vaccine</label>
+                            <select wire:model.live="vaxCatalogId"
+                                class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                                <option value="">— Select —</option>
+                                @foreach($vaccineCatalog as $vc)
+                                    <option value="{{ $vc->id }}">{{ $vc->short_name ?? $vc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Dose</label>
+                            <select wire:model="vaxDoseDefId"
+                                class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                                <option value="">— Select —</option>
+                                @if($vaxCatalogId)
+                                    @foreach($vaccineCatalog->find($vaxCatalogId)?->doseDefinitions ?? [] as $dd)
+                                        <option value="{{ $dd->id }}">{{ $dd->dose_label }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Site <span class="text-slate-400">(optional)</span></label>
+                            <select wire:model="vaxSite"
+                                class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                                <option value="">— Select —</option>
+                                <option value="Left arm">Left arm</option>
+                                <option value="Right arm">Right arm</option>
+                                <option value="Left thigh">Left thigh</option>
+                                <option value="Right thigh">Right thigh</option>
+                                <option value="Oral">Oral</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Lot # <span class="text-slate-400">(optional)</span></label>
+                            <input wire:model="vaxBatch" type="text" placeholder="Batch / lot number"
+                                class="block w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-900 focus:ring-2 focus:ring-teal-500 focus:outline-none">
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                        <button wire:click="administerVaccineNow"
+                            class="flex-1 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Record — Doctor administers
+                        </button>
+                        <button wire:click="dispatchForVaccination"
+                            class="flex-1 border border-teal-300 text-teal-700 hover:bg-teal-50 text-xs font-semibold px-3 py-2 rounded-lg transition">
+                            Send to nurse (observation)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             {{-- Bottom spacer --}}
             <div class="h-4"></div>
         </div>
@@ -1135,7 +1199,7 @@
          id="panel-context"
          x-data="{
              open: {
-                 allergies: {{ count($allergies) > 0 ? 'true' : 'true' }},
+                 allergies: true,
                  meds: {{ count($medications) > 0 ? 'true' : 'false' }},
                  history: true,
                  labs: false,
@@ -1833,6 +1897,106 @@
                     </div>
                 </div>
                 @endforeach
+            </div>
+        </div>
+        @endif
+
+        {{-- Vaccines ── always shown ── --}}
+        @php
+            $givenVaxIds = $patientVaccinations->pluck('vaccine_dose_definition_id')->toArray();
+        @endphp
+        <div class="border-b border-slate-100" x-data="{ openVax: true }">
+            <button class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition"
+                    @click="openVax = !openVax">
+                <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">
+                    Vaccines
+                    @php
+                        $givenCount = $patientVaccinations->count();
+                        $totalDoses = $vaccineCatalog->sum(fn($v) => $v->doseDefinitions->count());
+                    @endphp
+                    <span class="normal-case font-normal text-slate-400">({{ $givenCount }}/{{ $totalDoses }} doses)</span>
+                </span>
+                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="openVax ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <div x-show="openVax" class="px-4 pb-3 space-y-2">
+                @foreach($vaccineCatalog as $vc)
+                @php
+                    $givenDoses = $patientVaccinations->where('vaccine_catalog_id', $vc->id)->keyBy('dose_number');
+                @endphp
+                <div class="text-xs">
+                    <p class="font-semibold text-slate-700 mb-1">{{ $vc->short_name ?? $vc->name }}</p>
+                    <div class="space-y-0.5 pl-2">
+                        @foreach($vc->doseDefinitions as $dd)
+                        @php $given = $givenDoses->get($dd->dose_number); @endphp
+                        <div class="flex items-center gap-2">
+                            @if($given)
+                                <span class="text-emerald-500 flex-shrink-0">✓</span>
+                                <span class="text-slate-600">{{ $dd->dose_label }}</span>
+                                <span class="text-slate-400 ml-auto">{{ \Carbon\Carbon::parse($given->administered_on)->format('d M Y') }}</span>
+                            @else
+                                <span class="text-slate-300 flex-shrink-0">○</span>
+                                <span class="text-slate-400">{{ $dd->dose_label }}</span>
+                                <span class="text-xs text-amber-500 ml-auto">Due</span>
+                            @endif
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endforeach
+                @if($vaccineCatalog->isEmpty())
+                    <p class="text-xs text-slate-400 italic">No vaccines configured. Add them under Settings → Vaccines.</p>
+                @endif
+            </div>
+        </div>
+
+        {{-- Pediatrics ── only for pediatric-module doctors ── --}}
+        @if($pediatricModuleEnabled && $activePatient?->date_of_birth)
+        @php
+            $dob = \Carbon\Carbon::parse($activePatient->date_of_birth);
+        @endphp
+        <div class="border-b border-slate-100" x-data="{ openPed: true }">
+            <button class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition"
+                    @click="openPed = !openPed">
+                <span class="text-xs font-semibold text-violet-700 uppercase tracking-wide">
+                    Pediatrics
+                    <span class="normal-case font-normal text-slate-400">{{ $dob->diffInMonths(now()) }}m old</span>
+                </span>
+                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="openPed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </button>
+            <div x-show="openPed" class="px-4 pb-3">
+                @if($pediatricMeasurements->isEmpty())
+                    <p class="text-xs text-slate-400 italic">No growth measurements recorded yet. Nurse records weight/height during assessment.</p>
+                @else
+                <div class="space-y-1.5">
+                    @foreach($pediatricMeasurements as $m)
+                    @php
+                        $ageM = $dob->diffInMonths(\Carbon\Carbon::parse($m->recorded_at));
+                    @endphp
+                    <div class="rounded bg-violet-50 border border-violet-100 px-2.5 py-2 text-xs">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="font-semibold text-violet-800">{{ \Carbon\Carbon::parse($m->recorded_at)->format('d M Y') }}</span>
+                            <span class="text-violet-500">{{ $ageM }}m</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-x-2 text-slate-600">
+                            @if($m->weight_kg)
+                                <div><span class="text-slate-400">Wt</span> {{ $m->weight_kg }}kg</div>
+                            @endif
+                            @if($m->height_cm)
+                                <div><span class="text-slate-400">Ht</span> {{ $m->height_cm }}cm</div>
+                            @endif
+                            @if($m->head_circumference_cm)
+                                <div><span class="text-slate-400">HC</span> {{ $m->head_circumference_cm }}cm</div>
+                            @endif
+                        </div>
+                    </div>
+                    @endforeach
+                    <p class="text-xs text-slate-400 mt-1">Full growth chart → patient profile Pediatrics tab</p>
+                </div>
+                @endif
             </div>
         </div>
         @endif
