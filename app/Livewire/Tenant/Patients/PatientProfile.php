@@ -523,10 +523,15 @@ class PatientProfile extends Component
         $doctors   = Doctor::on('tenant')->with('staffProfile')->get();
         $insurers  = InsuranceProvider::on('tenant')->where('is_active', true)->orderBy('name')->get();
 
-        // Show module tabs if any doctor in this clinic has the module enabled.
-        // The flag is a clinic-level feature toggle, not a per-viewer access gate.
-        $vaccineModuleEnabled   = \App\Models\Tenant\User::where('vaccine_module_enabled', true)->exists();
-        $pediatricModuleEnabled = \App\Models\Tenant\User::where('pediatric_module_enabled', true)->exists();
+        $currentUser = Auth::guard('tenant')->user();
+
+        // Vaccines: always shown — receptionist enters from physical card, all staff view.
+        $vaccineModuleEnabled = true;
+
+        // Pediatrics: shown only when the logged-in doctor has the module enabled.
+        // A pediatrician enables it once on their staff profile; every patient they
+        // open then shows growth charts and pediatric assessments.
+        $pediatricModuleEnabled = (bool) $currentUser?->pediatric_module_enabled;
 
         return view('livewire.tenant.patients.patient-profile', compact(
             'encounters', 'imagingOrders', 'documents', 'branches', 'doctors', 'insurers',
