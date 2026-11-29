@@ -6,6 +6,7 @@ use App\Models\Tenant\Branch;
 use App\Models\Tenant\Doctor;
 use App\Models\Tenant\DoctorOperatingHour;
 use App\Models\Tenant\Role;
+use App\Models\Tenant\Specialty;
 use App\Models\Tenant\StaffProfile;
 use App\Models\Tenant\User;
 use App\Services\AuditService;
@@ -264,9 +265,10 @@ class StaffForm extends Component
     public function render(): \Illuminate\View\View
     {
         return view('livewire.tenant.staff.staff-form', [
-            'roles'    => Role::orderBy('name')->get(),
-            'branches' => Branch::where('is_active', true)->orderBy('name')->get(),
-            'dayNames' => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+            'roles'       => Role::orderBy('name')->get(),
+            'branches'    => Branch::where('is_active', true)->orderBy('name')->get(),
+            'specialties' => Specialty::active()->orderBy('name')->get(),
+            'dayNames'    => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
         ]);
     }
 }

@@ -233,6 +233,12 @@
                                 Vaccines
                             </a>
                         </li>
+                        <li>
+                            <a href="{{ route('tenant.settings.specialties') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.specialties') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Specialties
+                            </a>
+                        </li>
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.integrations') }}"

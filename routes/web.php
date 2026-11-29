@@ -20,6 +20,7 @@ use App\Livewire\Tenant\Settings\IntegrationSettings;
 use App\Livewire\Tenant\Settings\TemplateManager;
 use App\Livewire\Tenant\Settings\ObservationRoomManager;
 use App\Livewire\Tenant\Settings\VaccineSettings;
+use App\Livewire\Tenant\Settings\SpecialtySettings;
 use App\Livewire\Tenant\Imaging\ImagingWorkqueue;
 use App\Livewire\Tenant\Documents\DocumentTracker;
 use App\Http\Controllers\Tenant\BrandingLogoController;
@@ -188,6 +189,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::middleware('permission:settings.view')->group(function () {
             Route::get('/settings/observation-rooms', ObservationRoomManager::class)->name('tenant.settings.observation-rooms');
             Route::get('/settings/vaccines',          VaccineSettings::class)->name('tenant.settings.vaccines');
+            Route::get('/settings/specialties',       SpecialtySettings::class)->name('tenant.settings.specialties');
         });
 
         // Staff management

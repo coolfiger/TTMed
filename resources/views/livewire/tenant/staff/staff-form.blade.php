@@ -173,8 +173,13 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Specialty</label>
-                    <input wire:model="specialty" type="text"
+                    <select wire:model="specialty"
                         class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500">
+                        <option value="">— Select specialty —</option>
+                        @foreach($specialties as $sp)
+                            <option value="{{ $sp->name }}">{{ $sp->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-600 mb-1">Qualifications</label>
