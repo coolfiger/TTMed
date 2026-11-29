@@ -208,7 +208,6 @@
     </div>
 </div>
 
-@livewireScripts
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
 <script>
 window.pedProfileChart = function(measurements, sex) {
@@ -272,5 +271,6 @@ window.pedProfileChart = function(measurements, sex) {
     };
 };
 </script>
+@livewireScripts
 </body>
 </html>
