@@ -2098,7 +2098,7 @@
                 'bmi'        => $m->bmi ? (float) $m->bmi : null,
                 'date'       => \Carbon\Carbon::parse($m->recorded_at)->format('d M Y'),
             ])->values()->toArray();
-            $patientGender = strtolower(str_replace(['M', 'F', 'm', 'f'], ['male', 'female', 'male', 'female'], $activePatient->gender ?? 'male'));
+            $patientGender = str_starts_with(strtolower($activePatient->gender ?? ''), 'f') ? 'female' : 'male';
         @endphp
         <div class="border-b border-slate-100"
              x-data="pedGrowthPanel({ measurements: @js($pedChartData), gender: '{{ $patientGender }}' })">
@@ -2327,19 +2327,20 @@
 
 <script>
 window.pedGrowthPanel = function(config) {
+    // Chart instance must live outside Alpine's reactive proxy, or Chart.js breaks on redraw.
+    let chart = null;
     return {
         openPed: true,
         showChart: false,
         chartType: 'weight',
         gender: config.gender || 'male',
         measurements: config.measurements || [],
-        chartInstance: null,
         percentileStatus: '',
 
         loadChartJs(cb) {
             if (typeof Chart !== 'undefined') { cb(); return; }
             const s = document.createElement('script');
-            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js';
+            s.src = '{{ asset('vendor/chartjs/chart.umd.min.js') }}';
             s.onload = cb;
             document.head.appendChild(s);
         },
@@ -2352,13 +2353,13 @@ window.pedGrowthPanel = function(config) {
 
         closeChart() {
             this.showChart = false;
-            if (this.chartInstance) { this.chartInstance.destroy(); this.chartInstance = null; }
+            if (chart) { chart.destroy(); chart = null; }
         },
 
         renderChart() {
             const canvas = document.getElementById('pedGrowthChart');
             if (!canvas || typeof Chart === 'undefined') return;
-            if (this.chartInstance) { this.chartInstance.destroy(); this.chartInstance = null; }
+            if (chart) { chart.destroy(); chart = null; }
 
             const { ages, p3, p50, p97, label, unit, maxAge } = this.getWHOData(this.chartType, this.gender);
 
@@ -2381,7 +2382,7 @@ window.pedGrowthPanel = function(config) {
                 this.percentileStatus = 'No patient data available for this chart type.';
             }
 
-            this.chartInstance = new Chart(canvas, {
+            chart = new Chart(canvas, {
                 type: 'line',
                 data: {
                     datasets: [

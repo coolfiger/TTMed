@@ -30,8 +30,7 @@
 
     {{-- wire:ignore: Livewire never re-renders this block. Alpine + Chart.js own it entirely. --}}
     <div wire:ignore
-         x-data="pedProfileChart(@js($measurements->toArray()), '{{ $sex }}')"
-         x-init="$nextTick(() => draw())">
+         x-data="pedProfileChart(@js($measurements->toArray()), '{{ $sex }}')">
 
         <div class="flex items-center justify-end gap-2 mb-3">
             <span class="text-xs text-slate-500">Chart:</span>

@@ -208,7 +208,7 @@
     </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
 <script>
 window.pedProfileChart = function(measurements, sex) {
     const WHO = {
@@ -225,12 +225,13 @@ window.pedProfileChart = function(measurements, sex) {
             F: [[0,31.7,32.5,33.9,35.3,36.1],[1,34.3,35.1,36.5,37.9,38.7],[2,36.0,36.8,38.3,39.7,40.5],[3,37.1,38.0,39.5,40.9,41.7],[4,38.1,38.9,40.4,41.8,42.6],[5,38.8,39.6,41.2,42.6,43.4],[6,39.5,40.4,41.9,43.3,44.0],[9,41.0,41.9,43.4,44.8,45.5],[12,42.0,42.9,44.3,45.7,46.5],[18,43.3,44.2,45.6,47.0,47.8],[24,44.3,45.2,46.6,48.0,48.8],[36,45.5,46.4,47.7,49.0,49.8],[48,46.4,47.3,48.6,49.9,50.7],[60,47.0,47.9,49.2,50.5,51.3]]
         }
     };
+    // Chart instance must live outside Alpine's reactive proxy, or Chart.js breaks on redraw.
+    var chart = null;
     return {
         measurements: measurements,
         sex: sex,
         chartType: 'weight',
-        chartInstance: null,
-        init() { this.draw(); },
+        init() { this.$nextTick(function(){ this.draw(); }.bind(this)); },
         draw() {
             var self = this;
             var type = self.chartType;
@@ -245,8 +246,8 @@ window.pedProfileChart = function(measurements, sex) {
                        + ' — WHO 2006 (' + (self.sex === 'F' ? 'Girls' : 'Boys') + ')';
             var canvas = document.getElementById('pedProfileGrowthChart');
             if (!canvas) return;
-            if (self.chartInstance) { self.chartInstance.destroy(); self.chartInstance = null; }
-            self.chartInstance = new Chart(canvas, {
+            if (chart) { chart.destroy(); chart = null; }
+            chart = new Chart(canvas, {
                 type: 'line',
                 data: { datasets: [
                     { label:'3rd',   data: ref.map(function(r){ return {x:r[0],y:r[1]}; }), borderColor:'#cbd5e1', borderDash:[4,3], borderWidth:1, pointRadius:0, tension:0.3 },
