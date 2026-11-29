@@ -148,6 +148,13 @@ class DoctorDashboard extends Component
     public string $vaxDoseDefId  = '';
     public string $vaxSite       = '';
     public string $vaxBatch      = '';
+
+    // ── Pediatric measurements (doctor entry during consultation) ─────────────
+    public string $pedWeight     = '';
+    public string $pedHeight     = '';
+    public string $pedHeadCirc   = '';
+    public string $pedNotes      = '';
+
     public string $obsTreatmentNotes    = '';
     public ?int   $obsRoomId            = null;
     public array  $obsAvailableRooms    = [];
@@ -1335,6 +1342,51 @@ class DoctorDashboard extends Component
             ->toArray();
 
         $this->showObservationModal = true;
+    }
+
+    // ── Pediatric measurement entry ───────────────────────────────────────────
+
+    public function savePediatricMeasurement(): void
+    {
+        $this->checkPermission('encounters.view');
+
+        if (!$this->activePatientId || !$this->activeEncounterId) {
+            $this->errorMessage = 'No active patient or encounter.';
+            return;
+        }
+
+        $this->validate([
+            'pedWeight'   => 'nullable|numeric|min:0.1|max:300',
+            'pedHeight'   => 'nullable|numeric|min:1|max:300',
+            'pedHeadCirc' => 'nullable|numeric|min:1|max:100',
+        ], [
+            'pedWeight.numeric'   => 'Weight must be a number.',
+            'pedHeight.numeric'   => 'Height must be a number.',
+            'pedHeadCirc.numeric' => 'Head circumference must be a number.',
+        ]);
+
+        if (!$this->pedWeight && !$this->pedHeight && !$this->pedHeadCirc) {
+            $this->errorMessage = 'Enter at least one measurement.';
+            return;
+        }
+
+        VitalSign::on('tenant')->create([
+            'patient_id'             => $this->activePatientId,
+            'encounter_id'           => $this->activeEncounterId,
+            'recorded_by'            => Auth::guard('tenant')->id(),
+            'weight_kg'              => $this->pedWeight   ?: null,
+            'height_cm'              => $this->pedHeight   ?: null,
+            'head_circumference_cm'  => $this->pedHeadCirc ?: null,
+            'notes'                  => $this->pedNotes    ?: null,
+            'recorded_at'            => now(),
+        ]);
+
+        $this->pedWeight   = '';
+        $this->pedHeight   = '';
+        $this->pedHeadCirc = '';
+        $this->pedNotes    = '';
+
+        $this->dispatch('measurement-saved');
     }
 
     public function cancelObservationModal(): void

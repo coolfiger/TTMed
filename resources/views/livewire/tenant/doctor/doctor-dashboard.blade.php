@@ -1184,6 +1184,79 @@
                 </div>
             </div>
 
+            {{-- ── Pediatric Assessment (pediatric-module doctors only) ── --}}
+            @if($pediatricModuleEnabled)
+            <div class="bg-white rounded-xl border border-purple-200 overflow-hidden" x-data="{ openPedEntry: false }">
+                <div class="px-4 py-2.5 bg-purple-50 border-b border-purple-200 flex items-center justify-between cursor-pointer"
+                     @click="openPedEntry = !openPedEntry">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Pediatric Assessment</p>
+                    <svg class="w-3.5 h-3.5 text-purple-400 transition-transform" :class="openPedEntry ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </div>
+                <div x-show="openPedEntry" class="p-4 space-y-3">
+
+                    {{-- Entry form --}}
+                    @if(!$noteIsFinalized)
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Weight (kg)</label>
+                            <input wire:model="pedWeight" type="number" step="0.1" min="0" placeholder="e.g. 12.5"
+                                   class="w-full rounded-lg border border-slate-300 bg-white text-sm px-2 py-1.5 focus:ring-2 focus:ring-purple-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Height (cm)</label>
+                            <input wire:model="pedHeight" type="number" step="0.1" min="0" placeholder="e.g. 90.0"
+                                   class="w-full rounded-lg border border-slate-300 bg-white text-sm px-2 py-1.5 focus:ring-2 focus:ring-purple-400 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">Head circ. (cm)</label>
+                            <input wire:model="pedHeadCirc" type="number" step="0.1" min="0" placeholder="e.g. 48.0"
+                                   class="w-full rounded-lg border border-slate-300 bg-white text-sm px-2 py-1.5 focus:ring-2 focus:ring-purple-400 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-500 mb-1">Clinical notes (optional)</label>
+                        <textarea wire:model="pedNotes" rows="2" placeholder="Developmental milestones, concerns…"
+                                  class="w-full rounded-lg border border-slate-300 bg-white text-sm px-2 py-1.5 focus:ring-2 focus:ring-purple-400 focus:outline-none resize-none"></textarea>
+                    </div>
+                    <div class="flex justify-end">
+                        <button wire:click="savePediatricMeasurement"
+                                class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+                            Save Measurement
+                        </button>
+                    </div>
+                    @else
+                        <p class="text-xs text-slate-400 italic">Consultation is finalized — no further entries.</p>
+                    @endif
+
+                    {{-- History for this encounter --}}
+                    @if($pediatricMeasurements->isNotEmpty())
+                    @php $dob = $activePatient?->date_of_birth ? \Carbon\Carbon::parse($activePatient->date_of_birth) : null; @endphp
+                    <div class="mt-3 border-t border-purple-100 pt-3 space-y-1.5">
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Growth History</p>
+                        @foreach($pediatricMeasurements as $m)
+                        @php
+                            $ageLabel = $dob ? ($dob->diffInMonths(\Carbon\Carbon::parse($m->recorded_at)) . ' mo') : '—';
+                            $bmiStr   = $m->bmi ? number_format($m->bmi, 1) . ' BMI' : null;
+                        @endphp
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-purple-50 last:border-0">
+                            <span class="text-slate-500">{{ \Carbon\Carbon::parse($m->recorded_at)->format('d M Y') }} <span class="text-purple-400">({{ $ageLabel }})</span></span>
+                            <span class="text-slate-700 font-medium">
+                                {{ $m->weight_kg ? $m->weight_kg . ' kg' : '—' }}
+                                {{ $m->height_cm ? '/ ' . $m->height_cm . ' cm' : '' }}
+                                {{ $m->head_circumference_cm ? '/ HC ' . $m->head_circumference_cm . ' cm' : '' }}
+                                {{ $bmiStr ? '/ ' . $bmiStr : '' }}
+                            </span>
+                        </div>
+                        @endforeach
+                    </div>
+                    @endif
+
+                </div>
+            </div>
+            @endif {{-- pediatricModuleEnabled --}}
+
             {{-- Bottom spacer --}}
             <div class="h-4"></div>
         </div>
