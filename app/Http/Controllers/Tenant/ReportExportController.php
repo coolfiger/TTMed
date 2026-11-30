@@ -3,56 +3,31 @@
 namespace App\Http\Controllers\Tenant;
 
 use App\Http\Controllers\Controller;
-use App\Services\ReportService;
+use App\Reports\ReportRegistry;
+use App\Services\ReportRunner;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 
+/**
+ * CSV download of a report. Requires the report's own permission plus reports.export.
+ * Runs inside the current centre's tenant context only (ResolveTenant middleware).
+ */
 class ReportExportController extends Controller
 {
-    public function __construct(private readonly ReportService $reportService) {}
-
-    public function __invoke(Request $request, string $report)
+    public function __invoke(Request $request, ReportRunner $runner, string $report)
     {
-        if (!auth()->guard('tenant')->user()?->hasPermission('reports.export')) {
-            abort(403);
-        }
+        $def = ReportRegistry::find($report) ?? abort(404);
+        $user = auth()->guard('tenant')->user();
+        $runner->authorize($user, $def, true);
 
-        $from     = Carbon::parse($request->input('from', now()->startOfMonth()));
-        $to       = Carbon::parse($request->input('to', now()));
-        $branchId = $request->integer('branch_id') ?: null;
+        $filters = $runner->filters($request->only(['from', 'to', 'branch_id', 'doctor_id']), $def);
+        $result  = $runner->run($user, $def, $filters, 'exported');
+        $csv     = $runner->csv($def, $result, $filters, $user);
+        $name    = $def->key() . ($def->usesDateRange() ? '_' . $filters->from->toDateString() . '_to_' . $filters->to->toDateString() : '_' . now()->toDateString()) . '.csv';
 
-        [$csv, $filename] = match ($report) {
-            'financial' => [
-                $this->reportService->financialSummaryCsv(
-                    $this->reportService->financialSummary($from, $to, $branchId)
-                ),
-                "financial-summary-{$from->toDateString()}-to-{$to->toDateString()}.csv",
-            ],
-            'aging' => [
-                $this->reportService->invoiceAgingCsv(
-                    $this->reportService->invoiceAging($branchId)['rows']
-                ),
-                "invoice-aging-" . now()->toDateString() . ".csv",
-            ],
-            'appointments' => [
-                $this->reportService->appointmentVolumeCsv(
-                    $this->reportService->appointmentVolume($from, $to, $branchId)
-                ),
-                "appointments-{$from->toDateString()}-to-{$to->toDateString()}.csv",
-            ],
-            'inventory' => [
-                $this->reportService->inventoryStatusCsv(
-                    $this->reportService->inventoryStatus($from, $to, $branchId)
-                ),
-                "inventory-low-stock-" . now()->toDateString() . ".csv",
-            ],
-            default => abort(404),
-        };
-
-        return response()->streamDownload(
-            fn () => print($csv),
-            $filename,
-            ['Content-Type' => 'text/csv'],
-        );
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+            'Cache-Control'       => 'no-store, private',
+        ]);
     }
 }

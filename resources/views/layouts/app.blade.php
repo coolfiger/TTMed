@@ -90,7 +90,7 @@
                     <x-nav-item route="tenant.billing.shifts" label="Cash Management" />
                 @endif
 
-                @if($user?->hasPermission('reports.operational'))
+                @if($user?->hasAnyPermission(['reports.operational', 'reports.financial', 'reports.clinical']))
                     <x-nav-item route="tenant.reports.index" label="Reports" />
                 @endif
 

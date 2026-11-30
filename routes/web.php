@@ -57,7 +57,8 @@ use App\Livewire\Tenant\Appointments\FollowUpDashboard;
 use App\Livewire\Tenant\Lab\LabOrderForm;
 use App\Livewire\Tenant\Lab\LabResultsViewer;
 use App\Livewire\Tenant\Inventory\InventoryManager;
-use App\Livewire\Tenant\Reports\ReportDashboard;
+use App\Livewire\Tenant\Reports\ReportCentre;
+use App\Http\Controllers\Tenant\ReportPrintController;
 use App\Http\Controllers\Tenant\ReportExportController;
 use App\Http\Controllers\Tenant\BackupDownloadController;
 use App\Http\Controllers\Tenant\QueueScreenController;
@@ -302,12 +303,15 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
                 ->name('tenant.inventory.index');
         });
 
-        // Reports
-        Route::middleware('permission:reports.operational')->group(function () {
-            Route::get('/reports', ReportDashboard::class)->name('tenant.reports.index');
-        });
-        Route::middleware('permission:reports.export')->group(function () {
-            Route::get('/reports/export/{report}', ReportExportController::class)->name('tenant.reports.export');
+        // Reports — each report checks its own permission (reports.financial / .operational /
+        // .clinical) in ReportRunner; exporting also needs reports.export. All reports read only
+        // the current centre's database.
+        Route::get('/reports', ReportCentre::class)->name('tenant.reports.index');
+        Route::get('/reports/{report}/print', ReportPrintController::class)
+            ->where('report', '[a-z_]+')->middleware('throttle:30,1')->name('tenant.reports.print');
+        Route::middleware(['permission:reports.export', 'throttle:20,1'])->group(function () {
+            Route::get('/reports/{report}/export', ReportExportController::class)
+                ->where('report', '[a-z_]+')->name('tenant.reports.export');
         });
 
         // Backup download — permission enforced inside the controller
