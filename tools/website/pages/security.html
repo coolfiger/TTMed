@@ -1,0 +1,53 @@
+---
+title: Security & privacy — TTMed
+description: How TTMed protects patient information: a separate database per centre, role-based access, two-factor sign-in, signed and amendment-only records, audit trails, protected documents and scheduled backups.
+nav: security
+---
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Security &amp; privacy</span>
+    <h1>Patient records deserve more than a password and a promise.</h1>
+    <p class="lead">TTMed was designed so that one centre's information can never reach another, staff see only what their role needs, and nothing in a finalised medical or financial record changes without leaving a trace.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="grid g3">
+      <div class="card"><div class="icon teal">{{icon:building}}</div><h3>A separate database for every centre</h3><p>Your centre's patients, visits, documents and invoices are stored in their own database, not in a shared table alongside other centres' data. Every request is checked against your centre before any data is read.</p></div>
+      <div class="card"><div class="icon teal">{{icon:users}}</div><h3>Role-based access</h3><p>Create roles for reception, nursing, doctors, cashiers and managers, and decide exactly what each can view, create, edit or finalise. Permissions are enforced on the server, not just hidden in the screen.</p></div>
+      <div class="card"><div class="icon teal">{{icon:key}}</div><h3>Two-factor sign-in</h3><p>Staff can protect their accounts with an authenticator app. Sessions time out automatically after inactivity, with a warning before they do.</p></div>
+      <div class="card"><div class="icon teal">{{icon:signature}}</div><h3>Signed records stay signed</h3><p>Finalised consultation notes and signed specialty records can't be edited quietly. Corrections are made as amendments with a reason, and the original is kept. Each signed record carries a fingerprint that reveals any change made outside the system.</p></div>
+      <div class="card"><div class="icon teal">{{icon:audit}}</div><h3>Audit trail</h3><p>Changes to records, signatures and amendments are logged with the user, the time and the action. Opening a patient document is logged too.</p></div>
+      <div class="card"><div class="icon teal">{{icon:lock}}</div><h3>Protected documents</h3><p>Medical files are never available through public web links. Every download is checked against the signed-in user's permissions.</p></div>
+      <div class="card"><div class="icon teal">{{icon:card}}</div><h3>Protected financial records</h3><p>Finalised invoices can't be silently modified. Cancellations are recorded with who cancelled them and why.</p></div>
+      <div class="card"><div class="icon teal">{{icon:shield}}</div><h3>Limited administrator access</h3><p>TTMed's own platform administrators don't receive automatic access to your patients' medical records.</p></div>
+      <div class="card"><div class="icon teal">{{icon:backup}}</div><h3>Scheduled backups</h3><p>Each centre's database is backed up on the schedule it chooses, so a bad day doesn't become a lost year of records.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Data Protection Act, 2011</span>
+      <h2>Designed with sensitive personal information in mind.</h2>
+    </div>
+    <div>
+      <p class="lead">Trinidad and Tobago's Data Protection Act, 2011 classes information about a person's physical or mental health as sensitive personal information.</p>
+      <p class="muted">TTMed's design reflects that: access limited to staff with a clinical or administrative need, records kept separate for each centre, and changes traceable to the person who made them. Your centre remains responsible for how it uses patient information, and we're happy to walk your team through how TTMed supports your own privacy policies.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="section-head center">
+      <span class="eyebrow">Encrypted in transit</span>
+      <h2>Secure connections, every time.</h2>
+      <p>Every page in TTMed is served over HTTPS with modern TLS. Each centre signs in at its own address, for example <code>yourcentre.ttmed.app</code>.</p>
+    </div>
+  </div>
+</section>
+
+{{cta}}

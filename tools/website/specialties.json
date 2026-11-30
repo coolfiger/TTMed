@@ -1,0 +1,548 @@
+{
+    "anaesthesiology": {
+        "name": "Anaesthesiology",
+        "desc": "Pre-anaesthetic assessment (ASA, airway, STOP-BANG, RCRI), anaesthetic record, PACU discharge (Aldrete) and pain reviews.",
+        "forms": [
+            "Pre-anaesthetic assessment",
+            "Anaesthetic record summary",
+            "PACU discharge (modified Aldrete)",
+            "Acute pain service review"
+        ],
+        "charts": []
+    },
+    "cardiology": {
+        "name": "Cardiology",
+        "desc": "Cardiac assessment (NYHA\/CCS), ECG with QTc, echocardiography, CHA₂DS₂-VASc \/ HAS-BLED and heart-failure reviews.",
+        "forms": [
+            "Cardiac assessment",
+            "12-lead ECG",
+            "Echocardiogram",
+            "AF stroke & bleeding risk",
+            "Heart failure review"
+        ],
+        "charts": [
+            "LVEF",
+            "Heart failure weight",
+            "NT-proBNP",
+            "QTc (Bazett)",
+            "Blood pressure"
+        ]
+    },
+    "community_medicine": {
+        "name": "Community Medicine",
+        "desc": "Notifiable disease reports, contact tracing, household & social determinants assessments, home visits and health education.",
+        "forms": [
+            "Notifiable disease report",
+            "Contact tracing",
+            "Household & social determinants assessment",
+            "Community home visit",
+            "Health education session"
+        ],
+        "charts": []
+    },
+    "dermatology": {
+        "name": "Dermatology",
+        "desc": "Skin lesion mapping with ABCDE \/ dermoscopy, PASI and EASI severity scoring, acne grading and procedures.",
+        "forms": [
+            "Skin lesion record",
+            "PASI (psoriasis)",
+            "EASI (eczema)",
+            "Acne assessment",
+            "Dermatological procedure"
+        ],
+        "charts": [
+            "PASI",
+            "EASI",
+            "Acne lesion counts"
+        ]
+    },
+    "ent": {
+        "name": "Ear, Nose & Throat (ENT)",
+        "desc": "ENT examination, audiograms with charted thresholds, tympanometry, nasal endoscopy and ENT procedures.",
+        "forms": [
+            "ENT examination",
+            "Pure-tone audiogram",
+            "Tympanometry",
+            "Nasal \/ flexible endoscopy",
+            "ENT procedure"
+        ],
+        "charts": [
+            "Audiogram (air conduction) — latest & previous",
+            "Pure-tone average (0.5–4 kHz)"
+        ]
+    },
+    "emergency": {
+        "name": "Emergency Medicine",
+        "desc": "Triage with NEWS2, ABCDE primary survey, sepsis (qSOFA), Wells scores, ED procedures and disposition.",
+        "forms": [
+            "Triage",
+            "Primary survey (ABCDE)",
+            "Sepsis screen (qSOFA)",
+            "Wells scores (DVT \/ PE)",
+            "ED procedure",
+            "ED disposition"
+        ],
+        "charts": [
+            "NEWS2 at triage"
+        ]
+    },
+    "endocrinology": {
+        "name": "Endocrinology",
+        "desc": "Diabetes reviews with CGM metrics, insulin titration, thyroid and TI-RADS nodules, osteoporosis and obesity management.",
+        "forms": [
+            "Diabetes review",
+            "Insulin titration log",
+            "Thyroid review",
+            "Osteoporosis assessment",
+            "Weight management"
+        ],
+        "charts": [
+            "HbA1c",
+            "CGM time in range",
+            "Basal insulin vs fasting glucose",
+            "TSH & free T4",
+            "Weight"
+        ]
+    },
+    "family_medicine": {
+        "name": "Family Medicine",
+        "desc": "Well-person exams, family function (Family APGAR), IPV screening (HITS), genogram and home visits.",
+        "forms": [
+            "Well-person examination",
+            "Family APGAR",
+            "HITS intimate partner violence screen",
+            "Family & social assessment (genogram)",
+            "Home visit"
+        ],
+        "charts": [
+            "Family APGAR",
+            "Blood pressure"
+        ]
+    },
+    "gastroenterology": {
+        "name": "Gastroenterology",
+        "desc": "Endoscopy reports with bowel-prep and polyp detail, Child–Pugh & MELD liver scoring, and IBD activity indices.",
+        "forms": [
+            "Endoscopy report",
+            "Liver assessment (Child–Pugh \/ MELD)",
+            "Crohn's activity (Harvey–Bradshaw)",
+            "Ulcerative colitis activity (partial Mayo)"
+        ],
+        "charts": [
+            "MELD & Child–Pugh",
+            "Harvey–Bradshaw Index",
+            "Partial Mayo score",
+            "Faecal calprotectin"
+        ]
+    },
+    "general_practice": {
+        "name": "General Practice",
+        "desc": "Chronic disease reviews, preventive health checks, alcohol and mood screening, minor procedures.",
+        "forms": [
+            "Chronic disease review",
+            "Preventive health check",
+            "AUDIT-C alcohol screen",
+            "PHQ-2 \/ GAD-2 screen",
+            "Minor procedure"
+        ],
+        "charts": [
+            "Blood pressure",
+            "HbA1c",
+            "Weight & BMI",
+            "AUDIT-C score"
+        ]
+    },
+    "general_surgery": {
+        "name": "General Surgery",
+        "desc": "Surgical assessment, Alvarado score, pre-op safety checklist, operative notes and post-op wound reviews (Clavien–Dindo).",
+        "forms": [
+            "Surgical assessment",
+            "Alvarado score (appendicitis)",
+            "Pre-operative checklist",
+            "Operative note",
+            "Post-operative \/ wound review"
+        ],
+        "charts": [
+            "Post-operative pain"
+        ]
+    },
+    "geriatrics": {
+        "name": "Geriatrics",
+        "desc": "Comprehensive geriatric assessment: ADL\/IADL, Clinical Frailty Scale, Mini-Cog, 4AT delirium, falls with orthostatic BP and medicines review.",
+        "forms": [
+            "Function & frailty (ADL \/ IADL \/ CFS)",
+            "Cognition & delirium (Mini-Cog \/ 4AT)",
+            "Falls risk assessment",
+            "Medicines review (older adult)"
+        ],
+        "charts": [
+            "Clinical Frailty Scale",
+            "ADL & IADL",
+            "Mini-Cog",
+            "Timed Up and Go"
+        ]
+    },
+    "haematology": {
+        "name": "Haematology",
+        "desc": "FBC and iron reviews, warfarin INR clinic with target band, transfusion records and sickle cell disease care.",
+        "forms": [
+            "Blood count & iron review",
+            "Anticoagulation (INR) clinic",
+            "Transfusion record",
+            "Sickle cell disease review"
+        ],
+        "charts": [
+            "INR",
+            "Haemoglobin",
+            "Platelets & neutrophils",
+            "Sickle cell — Hb & HbF"
+        ]
+    },
+    "infectious_diseases": {
+        "name": "Infectious Diseases",
+        "desc": "HIV care with CD4 & viral load trends, TB treatment card, hepatitis B\/C and antimicrobial stewardship reviews.",
+        "forms": [
+            "HIV care visit",
+            "TB treatment card",
+            "Viral hepatitis review",
+            "Culture & antimicrobial review"
+        ],
+        "charts": [
+            "CD4 count",
+            "HIV viral load (log₁₀)",
+            "Weight on TB treatment",
+            "ALT (hepatitis)"
+        ]
+    },
+    "internal_medicine": {
+        "name": "Internal Medicine",
+        "desc": "Problem-oriented reviews, medication reconciliation, Charlson comorbidity index and NEWS2 observations.",
+        "forms": [
+            "Problem-oriented review",
+            "Medication reconciliation",
+            "Charlson Comorbidity Index",
+            "Observations (NEWS2)"
+        ],
+        "charts": [
+            "NEWS2",
+            "Blood pressure",
+            "Creatinine"
+        ]
+    },
+    "neonatology": {
+        "name": "Neonatology",
+        "desc": "Newborn assessment with Apgar and CCHD screen, bilirubin vs age-in-hours chart, weight change from birth and NICU daily reviews.",
+        "forms": [
+            "Newborn assessment",
+            "Neonatal jaundice (bilirubin)",
+            "Weight & feeding",
+            "NICU daily review"
+        ],
+        "charts": [
+            "Bilirubin vs age in hours",
+            "Weight",
+            "% change from birth weight"
+        ]
+    },
+    "nephrology": {
+        "name": "Nephrology",
+        "desc": "CKD reviews with CKD-EPI 2021 eGFR and KDIGO staging, dialysis sessions (URR), vascular access and transplant follow-up.",
+        "forms": [
+            "CKD review",
+            "Haemodialysis session",
+            "Vascular access assessment",
+            "Kidney transplant review"
+        ],
+        "charts": [
+            "eGFR (CKD-EPI 2021)",
+            "Albuminuria (uACR)",
+            "Potassium & haemoglobin",
+            "Urea reduction ratio",
+            "Transplant creatinine & tacrolimus"
+        ]
+    },
+    "neurology": {
+        "name": "Neurology",
+        "desc": "Neurological examination, NIH Stroke Scale, modified Rankin, epilepsy and headache reviews.",
+        "forms": [
+            "Neurological examination",
+            "NIH Stroke Scale",
+            "Modified Rankin Scale",
+            "Epilepsy review",
+            "Headache review"
+        ],
+        "charts": [
+            "NIHSS",
+            "Modified Rankin Scale",
+            "Seizure frequency (per month)",
+            "Headache burden"
+        ]
+    },
+    "obgyn": {
+        "name": "Obstetrics & Gynaecology",
+        "desc": "Antenatal booking and visits, obstetric and pelvic ultrasound (TA\/TV), contraception and LARC, cervical screening, procedures and postnatal checks.",
+        "forms": [
+            "Obstetric & gynaecological history",
+            "Antenatal booking",
+            "Antenatal visit",
+            "Obstetric ultrasound",
+            "Pelvic (gynaecological) ultrasound",
+            "Contraception & LARC",
+            "Cervical screening & colposcopy",
+            "Gynaecological procedure",
+            "Postnatal check"
+        ],
+        "charts": [
+            "Symphysis-fundal height vs gestation",
+            "Blood pressure in pregnancy",
+            "Weight in pregnancy",
+            "Estimated fetal weight",
+            "Endometrial thickness",
+            "Dominant follicle tracking"
+        ]
+    },
+    "occupational_medicine": {
+        "name": "Occupational Medicine",
+        "desc": "Fitness-for-work assessments, workplace injury records, health surveillance (noise, spirometry, lead) and return-to-work plans.",
+        "forms": [
+            "Fitness for work assessment",
+            "Workplace injury \/ illness",
+            "Health surveillance",
+            "Return-to-work plan"
+        ],
+        "charts": [
+            "Surveillance audiometry (4 kHz)",
+            "Surveillance FEV1",
+            "Blood lead"
+        ]
+    },
+    "oncology": {
+        "name": "Oncology",
+        "desc": "Cancer staging (TNM), ECOG, chemotherapy cycles with BSA and CTCAE toxicity, RECIST response and symptom reviews.",
+        "forms": [
+            "Cancer diagnosis & staging",
+            "Systemic therapy cycle",
+            "Response assessment (RECIST 1.1)",
+            "Symptom review (ESAS)"
+        ],
+        "charts": [
+            "Sum of target lesion diameters",
+            "Weight during treatment",
+            "ECOG performance status",
+            "ESAS total"
+        ]
+    },
+    "ophthalmology": {
+        "name": "Ophthalmology",
+        "desc": "Eye examination per eye (VA, IOP, slit lamp, fundus), refraction, diabetic retinopathy grading and glaucoma monitoring.",
+        "forms": [
+            "Eye examination",
+            "Refraction",
+            "Diabetic retinopathy grading",
+            "Glaucoma review"
+        ],
+        "charts": [
+            "Intraocular pressure (exam)",
+            "Intraocular pressure (glaucoma clinic)",
+            "Best-corrected VA (logMAR — lower is better)",
+            "Visual field mean deviation",
+            "Cup-to-disc ratio",
+            "RNFL thickness"
+        ]
+    },
+    "oral_maxillofacial": {
+        "name": "Oral & Maxillofacial Surgery",
+        "desc": "Oral and TMJ examination, FDI dental charting, oral lesions, maxillofacial trauma and extraction\/procedure records.",
+        "forms": [
+            "Oral & TMJ examination",
+            "Dental chart (FDI)",
+            "Oral mucosal lesion",
+            "Maxillofacial trauma",
+            "Extraction \/ oral surgery procedure"
+        ],
+        "charts": [
+            "Inter-incisal mouth opening"
+        ]
+    },
+    "orthopaedics": {
+        "name": "Orthopaedic Surgery",
+        "desc": "Joint examination with range of motion, fracture records and clinic follow-up, injections, arthroplasty reviews and operative notes.",
+        "forms": [
+            "Musculoskeletal examination",
+            "Fracture record",
+            "Fracture clinic follow-up",
+            "Joint \/ soft-tissue injection",
+            "Arthroplasty review",
+            "Operative note"
+        ],
+        "charts": [
+            "Pain score",
+            "Flexion range (exam)",
+            "Arthroplasty knee\/hip flexion"
+        ]
+    },
+    "paediatrics": {
+        "name": "Paediatrics",
+        "desc": "Well-child visits, febrile child traffic-light assessment, developmental screening and paediatric asthma — alongside the CDC growth chart module.",
+        "forms": [
+            "Well-child visit",
+            "Febrile child (traffic light)",
+            "Developmental screen",
+            "Paediatric asthma review"
+        ],
+        "charts": []
+    },
+    "pathology": {
+        "name": "Pathology",
+        "desc": "Histopathology reports with synoptic elements, cervical and thyroid cytology (Bethesda), frozen sections and critical result notification.",
+        "forms": [
+            "Histopathology report",
+            "Cytology report",
+            "Frozen section"
+        ],
+        "charts": []
+    },
+    "rehabilitation": {
+        "name": "Physical Medicine & Rehabilitation",
+        "desc": "Barthel Index, rehabilitation goals, TUG \/ 10-m walk \/ Berg balance outcomes and spasticity grading.",
+        "forms": [
+            "Barthel Index",
+            "Rehabilitation goals & progress",
+            "Mobility & balance outcomes",
+            "Spasticity (Modified Ashworth)"
+        ],
+        "charts": [
+            "Barthel Index",
+            "Timed Up and Go",
+            "Gait speed",
+            "Berg Balance"
+        ]
+    },
+    "plastics": {
+        "name": "Plastic & Reconstructive Surgery",
+        "desc": "Wound measurement and healing trend, burns (%TBSA, Parkland), flap\/graft monitoring, scar scoring and operative notes.",
+        "forms": [
+            "Wound assessment",
+            "Burns assessment",
+            "Flap \/ graft monitoring",
+            "Scar assessment (Vancouver)",
+            "Operative note"
+        ],
+        "charts": [
+            "Wound area",
+            "Vancouver Scar Scale"
+        ]
+    },
+    "psychiatry": {
+        "name": "Psychiatry",
+        "desc": "Psychiatric assessment & mental state exam, suicide risk (C-SSRS), PHQ-9, GAD-7, AUDIT and physical health monitoring.",
+        "forms": [
+            "Psychiatric assessment & MSE",
+            "Suicide risk screen (C-SSRS)",
+            "PHQ-9 depression",
+            "GAD-7 anxiety",
+            "AUDIT (alcohol)",
+            "Physical health & drug monitoring"
+        ],
+        "charts": [
+            "PHQ-9",
+            "GAD-7",
+            "AUDIT",
+            "Weight (metabolic monitoring)",
+            "Lithium level"
+        ]
+    },
+    "pulmonology": {
+        "name": "Pulmonology",
+        "desc": "Spirometry with GOLD grading, COPD (mMRC\/CAT\/GOLD group), GINA asthma control, 6-minute walk and sleep-apnoea screening.",
+        "forms": [
+            "Spirometry",
+            "COPD assessment (GOLD)",
+            "Asthma control (GINA)",
+            "6-minute walk test",
+            "Sleep apnoea screening"
+        ],
+        "charts": [
+            "FEV1 & FVC",
+            "FEV1\/FVC ratio",
+            "CAT score",
+            "6-minute walk distance"
+        ]
+    },
+    "radiology": {
+        "name": "Radiology",
+        "desc": "Structured imaging reports with RADS categories, critical result communication, contrast reactions and radiation dose records.",
+        "forms": [
+            "Structured imaging report",
+            "Contrast reaction",
+            "Radiation dose record"
+        ],
+        "charts": [
+            "Cumulative effective dose per study"
+        ]
+    },
+    "rheumatology": {
+        "name": "Rheumatology",
+        "desc": "RA disease activity (DAS28-ESR, CDAI), BASDAI, gout treat-to-target and DMARD monitoring.",
+        "forms": [
+            "RA disease activity (DAS28 \/ CDAI)",
+            "BASDAI (axial SpA)",
+            "Gout review",
+            "DMARD monitoring"
+        ],
+        "charts": [
+            "DAS28-ESR",
+            "CDAI",
+            "BASDAI",
+            "Serum urate"
+        ]
+    },
+    "sports_medicine": {
+        "name": "Sports Medicine",
+        "desc": "Pre-participation screening (AHA 14-element), injury records, concussion symptom tracking and graduated return-to-sport.",
+        "forms": [
+            "Pre-participation evaluation",
+            "Sports injury record",
+            "Concussion symptom evaluation",
+            "Graduated return to sport"
+        ],
+        "charts": [
+            "Concussion symptom severity",
+            "Return-to-sport stage"
+        ]
+    },
+    "urology": {
+        "name": "Urology",
+        "desc": "IPSS symptom scoring, uroflowmetry and residuals, PSA trend with PSA density, stones, cystoscopy and continence.",
+        "forms": [
+            "IPSS (prostate symptoms)",
+            "Uroflowmetry & bladder scan",
+            "PSA & prostate assessment",
+            "Urinary stone record",
+            "Cystoscopy",
+            "Continence assessment"
+        ],
+        "charts": [
+            "IPSS",
+            "PSA",
+            "Qmax & residual"
+        ]
+    },
+    "vascular": {
+        "name": "Vascular Surgery",
+        "desc": "ABPI, Rutherford PAD class, CEAP venous assessment, diabetic foot (Wagner), AAA surveillance and ulcer measurement.",
+        "forms": [
+            "Ankle-brachial pressure index",
+            "Peripheral arterial disease assessment",
+            "Venous assessment (CEAP)",
+            "Diabetic foot assessment",
+            "AAA surveillance",
+            "Leg \/ foot ulcer measurement"
+        ],
+        "charts": [
+            "ABPI",
+            "AAA diameter",
+            "Ulcer area"
+        ]
+    }
+}
