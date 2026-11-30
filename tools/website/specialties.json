@@ -12,7 +12,7 @@
     },
     "cardiology": {
         "name": "Cardiology",
-        "desc": "Cardiac assessment (NYHA\/CCS), ECG with QTc, echocardiography, CHA₂DS₂-VASc \/ HAS-BLED and heart-failure reviews.",
+        "desc": "Cardiac assessment (NYHA/CCS), ECG with QTc, echocardiography, CHA₂DS₂-VASc / HAS-BLED and heart-failure reviews.",
         "forms": [
             "Cardiac assessment",
             "12-lead ECG",
@@ -42,7 +42,7 @@
     },
     "dermatology": {
         "name": "Dermatology",
-        "desc": "Skin lesion mapping with ABCDE \/ dermoscopy, PASI and EASI severity scoring, acne grading and procedures.",
+        "desc": "Skin lesion mapping with ABCDE / dermoscopy, PASI and EASI severity scoring, acne grading and procedures.",
         "forms": [
             "Skin lesion record",
             "PASI (psoriasis)",
@@ -63,7 +63,7 @@
             "ENT examination",
             "Pure-tone audiogram",
             "Tympanometry",
-            "Nasal \/ flexible endoscopy",
+            "Nasal / flexible endoscopy",
             "ENT procedure"
         ],
         "charts": [
@@ -78,7 +78,7 @@
             "Triage",
             "Primary survey (ABCDE)",
             "Sepsis screen (qSOFA)",
-            "Wells scores (DVT \/ PE)",
+            "Wells scores (DVT / PE)",
             "ED procedure",
             "ED disposition"
         ],
@@ -124,7 +124,7 @@
         "desc": "Endoscopy reports with bowel-prep and polyp detail, Child–Pugh & MELD liver scoring, and IBD activity indices.",
         "forms": [
             "Endoscopy report",
-            "Liver assessment (Child–Pugh \/ MELD)",
+            "Liver assessment (Child–Pugh / MELD)",
             "Crohn's activity (Harvey–Bradshaw)",
             "Ulcerative colitis activity (partial Mayo)"
         ],
@@ -142,7 +142,7 @@
             "Chronic disease review",
             "Preventive health check",
             "AUDIT-C alcohol screen",
-            "PHQ-2 \/ GAD-2 screen",
+            "PHQ-2 / GAD-2 screen",
             "Minor procedure"
         ],
         "charts": [
@@ -160,7 +160,7 @@
             "Alvarado score (appendicitis)",
             "Pre-operative checklist",
             "Operative note",
-            "Post-operative \/ wound review"
+            "Post-operative / wound review"
         ],
         "charts": [
             "Post-operative pain"
@@ -168,10 +168,10 @@
     },
     "geriatrics": {
         "name": "Geriatrics",
-        "desc": "Comprehensive geriatric assessment: ADL\/IADL, Clinical Frailty Scale, Mini-Cog, 4AT delirium, falls with orthostatic BP and medicines review.",
+        "desc": "Comprehensive geriatric assessment: ADL/IADL, Clinical Frailty Scale, Mini-Cog, 4AT delirium, falls with orthostatic BP and medicines review.",
         "forms": [
-            "Function & frailty (ADL \/ IADL \/ CFS)",
-            "Cognition & delirium (Mini-Cog \/ 4AT)",
+            "Function & frailty (ADL / IADL / CFS)",
+            "Cognition & delirium (Mini-Cog / 4AT)",
             "Falls risk assessment",
             "Medicines review (older adult)"
         ],
@@ -200,7 +200,7 @@
     },
     "infectious_diseases": {
         "name": "Infectious Diseases",
-        "desc": "HIV care with CD4 & viral load trends, TB treatment card, hepatitis B\/C and antimicrobial stewardship reviews.",
+        "desc": "HIV care with CD4 & viral load trends, TB treatment card, hepatitis B/C and antimicrobial stewardship reviews.",
         "forms": [
             "HIV care visit",
             "TB treatment card",
@@ -280,7 +280,7 @@
     },
     "obgyn": {
         "name": "Obstetrics & Gynaecology",
-        "desc": "Antenatal booking and visits, obstetric and pelvic ultrasound (TA\/TV), contraception and LARC, cervical screening, procedures and postnatal checks.",
+        "desc": "Antenatal booking and visits, obstetric and pelvic ultrasound (TA/TV), contraception and LARC, cervical screening, procedures and postnatal checks.",
         "forms": [
             "Obstetric & gynaecological history",
             "Antenatal booking",
@@ -306,7 +306,7 @@
         "desc": "Fitness-for-work assessments, workplace injury records, health surveillance (noise, spirometry, lead) and return-to-work plans.",
         "forms": [
             "Fitness for work assessment",
-            "Workplace injury \/ illness",
+            "Workplace injury / illness",
             "Health surveillance",
             "Return-to-work plan"
         ],
@@ -352,13 +352,13 @@
     },
     "oral_maxillofacial": {
         "name": "Oral & Maxillofacial Surgery",
-        "desc": "Oral and TMJ examination, FDI dental charting, oral lesions, maxillofacial trauma and extraction\/procedure records.",
+        "desc": "Oral and TMJ examination, FDI dental charting, oral lesions, maxillofacial trauma and extraction/procedure records.",
         "forms": [
             "Oral & TMJ examination",
             "Dental chart (FDI)",
             "Oral mucosal lesion",
             "Maxillofacial trauma",
-            "Extraction \/ oral surgery procedure"
+            "Extraction / oral surgery procedure"
         ],
         "charts": [
             "Inter-incisal mouth opening"
@@ -371,18 +371,18 @@
             "Musculoskeletal examination",
             "Fracture record",
             "Fracture clinic follow-up",
-            "Joint \/ soft-tissue injection",
+            "Joint / soft-tissue injection",
             "Arthroplasty review",
             "Operative note"
         ],
         "charts": [
             "Pain score",
             "Flexion range (exam)",
-            "Arthroplasty knee\/hip flexion"
+            "Arthroplasty knee/hip flexion"
         ]
     },
     "paediatrics": {
-        "name": "Paediatrics",
+        "name": "Paediatric Assessments",
         "desc": "Well-child visits, febrile child traffic-light assessment, developmental screening and paediatric asthma — alongside the CDC growth chart module.",
         "forms": [
             "Well-child visit",
@@ -404,7 +404,7 @@
     },
     "rehabilitation": {
         "name": "Physical Medicine & Rehabilitation",
-        "desc": "Barthel Index, rehabilitation goals, TUG \/ 10-m walk \/ Berg balance outcomes and spasticity grading.",
+        "desc": "Barthel Index, rehabilitation goals, TUG / 10-m walk / Berg balance outcomes and spasticity grading.",
         "forms": [
             "Barthel Index",
             "Rehabilitation goals & progress",
@@ -420,11 +420,11 @@
     },
     "plastics": {
         "name": "Plastic & Reconstructive Surgery",
-        "desc": "Wound measurement and healing trend, burns (%TBSA, Parkland), flap\/graft monitoring, scar scoring and operative notes.",
+        "desc": "Wound measurement and healing trend, burns (%TBSA, Parkland), flap/graft monitoring, scar scoring and operative notes.",
         "forms": [
             "Wound assessment",
             "Burns assessment",
-            "Flap \/ graft monitoring",
+            "Flap / graft monitoring",
             "Scar assessment (Vancouver)",
             "Operative note"
         ],
@@ -454,7 +454,7 @@
     },
     "pulmonology": {
         "name": "Pulmonology",
-        "desc": "Spirometry with GOLD grading, COPD (mMRC\/CAT\/GOLD group), GINA asthma control, 6-minute walk and sleep-apnoea screening.",
+        "desc": "Spirometry with GOLD grading, COPD (mMRC/CAT/GOLD group), GINA asthma control, 6-minute walk and sleep-apnoea screening.",
         "forms": [
             "Spirometry",
             "COPD assessment (GOLD)",
@@ -464,7 +464,7 @@
         ],
         "charts": [
             "FEV1 & FVC",
-            "FEV1\/FVC ratio",
+            "FEV1/FVC ratio",
             "CAT score",
             "6-minute walk distance"
         ]
@@ -485,7 +485,7 @@
         "name": "Rheumatology",
         "desc": "RA disease activity (DAS28-ESR, CDAI), BASDAI, gout treat-to-target and DMARD monitoring.",
         "forms": [
-            "RA disease activity (DAS28 \/ CDAI)",
+            "RA disease activity (DAS28 / CDAI)",
             "BASDAI (axial SpA)",
             "Gout review",
             "DMARD monitoring"
@@ -537,7 +537,7 @@
             "Venous assessment (CEAP)",
             "Diabetic foot assessment",
             "AAA surveillance",
-            "Leg \/ foot ulcer measurement"
+            "Leg / foot ulcer measurement"
         ],
         "charts": [
             "ABPI",

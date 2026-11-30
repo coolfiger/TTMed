@@ -10,18 +10,18 @@ use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {
-    private string $db = 'tenant';
-    private array $branchIds = [];
-    private array $userIds   = [];
-    private array $doctorIds = [];
-    private array $patientIds = [];
-    private array $serviceIds = [];
-    private array $insuranceIds = [];
-    private array $encounterIds = [];
+    protected string $db = 'tenant';
+    protected array $branchIds = [];
+    protected array $userIds   = [];
+    protected array $doctorIds = [];
+    protected array $patientIds = [];
+    protected array $serviceIds = [];
+    protected array $insuranceIds = [];
+    protected array $encounterIds = [];
 
     public function run(): void
     {
-        $this->command->info('Seeding demo data for Shiva Medical Centre…');
+        $this->command->info('Seeding demo data for ' . $this->centreLabel() . '…');
 
         $this->truncate();
         $this->seedBranches();
@@ -39,10 +39,34 @@ class DemoDataSeeder extends Seeder
         $this->command->info('Done.');
     }
 
-    private function truncate(): void
+    protected function truncate(): void
     {
         DB::connection($this->db)->getSchemaBuilder()->disableForeignKeyConstraints();
-        foreach ([
+        foreach ($this->resetTables() as $table) {
+            DB::connection($this->db)->table($table)->truncate();
+        }
+        DB::connection($this->db)->getSchemaBuilder()->enableForeignKeyConstraints();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Branches
+    // ─────────────────────────────────────────────────────────────────────────
+    // ── Centre profile (override in a subclass to seed a different centre) ──
+
+    protected function centreLabel(): string
+    {
+        return 'Shiva Medical Centre';
+    }
+
+    protected function patientPrefix(): string
+    {
+        return 'SHV';
+    }
+
+    /** Tables cleared before seeding. */
+    protected function resetTables(): array
+    {
+        return [
             'appointments','follow_ups','imaging_reports','imaging_studies','imaging_orders',
             'lab_results','lab_result_attachments','lab_order_items','lab_orders',
             'payments','invoice_items','invoices','cashier_shifts',
@@ -59,18 +83,18 @@ class DemoDataSeeder extends Seeder
             'invoice_number_sequences','payment_reference_sequences',
             'prescription_number_sequences','appointment_number_sequences',
             'lab_order_number_sequences','imaging_order_number_sequences',
-        ] as $table) {
-            DB::connection($this->db)->table($table)->truncate();
-        }
-        DB::connection($this->db)->getSchemaBuilder()->enableForeignKeyConstraints();
+        ];
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Branches
-    // ─────────────────────────────────────────────────────────────────────────
-    private function seedBranches(): void
+    protected function password(): string
     {
-        $branches = [
+        return 'Demo1234!';
+    }
+
+    /** Branches keyed by an internal key ('MAIN', 'NORTH') used throughout the seeder. */
+    protected function branches(): array
+    {
+        return [
             [
                 'key'      => 'MAIN',
                 'name'     => 'Shiva Main — Port of Spain',
@@ -92,6 +116,31 @@ class DemoDataSeeder extends Seeder
                 'is_main'  => false,
             ],
         ];
+    }
+
+    /**
+     * Staff keyed by an internal alias used throughout the seeder (e.g. 'rsharma' = the lead GP / admin).
+     * [name, username, email, role_slug, title, first, last, specialty, is_doctor, branch_key]
+     */
+    protected function staff(): array
+    {
+        return [
+            'rsharma'    => ['Dr. Ramesh Sharma',    'rsharma',   'rsharma@shivamed.tt',   'tenant.admin',          'Dr.',  'Ramesh',   'Sharma',   'General Practice',    true,  'MAIN'],
+            'pramlogan'  => ['Dr. Priya Ramlogan',   'pramlogan', 'pramlogan@shivamed.tt', 'tenant.doctor',         'Dr.',  'Priya',    'Ramlogan', 'Internal Medicine',   true,  'MAIN'],
+            'kali'       => ['Dr. Kevin Ali',        'kali',      'kali@shivamed.tt',      'tenant.specialist',     'Dr.',  'Kevin',    'Ali',      'Cardiology',          true,  'NORTH'],
+            'sbaptiste'  => ['Dr. Sandra Baptiste',  'sbaptiste', 'sbaptiste@shivamed.tt', 'tenant.doctor',         'Dr.',  'Sandra',   'Baptiste', 'General Practice',    true,  'NORTH'],
+            'ksingh'     => ['Nurse Kamini Singh',   'ksingh',    'ksingh@shivamed.tt',    'tenant.nurse',          'Ms.',  'Kamini',   'Singh',    null,                  false, 'MAIN'],
+            'mthomas'    => ['Nurse Marcus Thomas',  'mthomas',   'mthomas@shivamed.tt',   'tenant.nurse',          'Mr.',  'Marcus',   'Thomas',   null,                  false, 'NORTH'],
+            'amohammed'  => ['Aisha Mohammed',       'amohammed', 'amohammed@shivamed.tt', 'tenant.receptionist',   'Ms.',  'Aisha',    'Mohammed', null,                  false, 'MAIN'],
+            'chernandez' => ['Carlos Hernandez',     'chernandez','chernandez@shivamed.tt','tenant.receptionist',   'Mr.',  'Carlos',   'Hernandez',null,                  false, 'NORTH'],
+            'tgomez'     => ['Tricia Gomez',         'tgomez',    'tgomez@shivamed.tt',    'tenant.cashier',        'Ms.',  'Tricia',   'Gomez',    null,                  false, 'MAIN'],
+            'dcharles'   => ['Derek Charles',        'dcharles',  'dcharles@shivamed.tt',  'tenant.accountant',     'Mr.',  'Derek',    'Charles',  null,                  false, 'MAIN'],
+        ];
+    }
+
+    protected function seedBranches(): void
+    {
+        $branches = $this->branches();
 
         foreach ($branches as $b) {
             $key = $b['key'];
@@ -119,7 +168,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Insurance
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedInsuranceProviders(): void
+    protected function seedInsuranceProviders(): void
     {
         $providers = [
             ['name' => 'Sagicor Life', 'code' => 'SAG', 'phone' => '868-625-3200', 'is_active' => true],
@@ -139,7 +188,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Service catalogue
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedServiceCatalogue(): void
+    protected function seedServiceCatalogue(): void
     {
         $catId = fn(string $code) => DB::connection($this->db)
             ->table('service_categories')->where('code', $code)->value('id');
@@ -201,33 +250,17 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Users / Staff
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedUsers(): void
+    protected function seedUsers(): void
     {
-        $mainBranch  = $this->branchIds['MAIN'];
-        $northBranch = $this->branchIds['NORTH'];
-
-        $staff = [
-            // [name, username, email, role_slug, title, first, last, specialty]
-            ['Dr. Ramesh Sharma',    'rsharma',   'rsharma@shivamed.tt',   'tenant.admin',          'Dr.',  'Ramesh',   'Sharma',   'General Practice',    true,  $mainBranch],
-            ['Dr. Priya Ramlogan',   'pramlogan', 'pramlogan@shivamed.tt', 'tenant.doctor',         'Dr.',  'Priya',    'Ramlogan', 'Internal Medicine',   true,  $mainBranch],
-            ['Dr. Kevin Ali',        'kali',      'kali@shivamed.tt',      'tenant.specialist',     'Dr.',  'Kevin',    'Ali',      'Cardiology',          true,  $northBranch],
-            ['Dr. Sandra Baptiste',  'sbaptiste', 'sbaptiste@shivamed.tt', 'tenant.doctor',         'Dr.',  'Sandra',   'Baptiste', 'General Practice',    true,  $northBranch],
-            ['Nurse Kamini Singh',   'ksingh',    'ksingh@shivamed.tt',    'tenant.nurse',          'Ms.',  'Kamini',   'Singh',    null,                  false, $mainBranch],
-            ['Nurse Marcus Thomas',  'mthomas',   'mthomas@shivamed.tt',   'tenant.nurse',          'Mr.',  'Marcus',   'Thomas',   null,                  false, $northBranch],
-            ['Aisha Mohammed',       'amohammed', 'amohammed@shivamed.tt', 'tenant.receptionist',   'Ms.',  'Aisha',    'Mohammed', null,                  false, $mainBranch],
-            ['Carlos Hernandez',     'chernandez','chernandez@shivamed.tt','tenant.receptionist',   'Mr.',  'Carlos',   'Hernandez',null,                  false, $northBranch],
-            ['Tricia Gomez',         'tgomez',    'tgomez@shivamed.tt',    'tenant.cashier',        'Ms.',  'Tricia',   'Gomez',    null,                  false, $mainBranch],
-            ['Derek Charles',        'dcharles',  'dcharles@shivamed.tt',  'tenant.accountant',     'Mr.',  'Derek',    'Charles',  null,                  false, $mainBranch],
-        ];
-
-        foreach ($staff as [$name, $username, $email, $roleSlug, $title, $first, $last, $specialty, $isDoctor, $branchId]) {
+        foreach ($this->staff() as $alias => [$name, $username, $email, $roleSlug, $title, $first, $last, $specialty, $isDoctor, $branchKey]) {
+            $branchId = $this->branchIds[$branchKey];
             $userId = DB::connection($this->db)->table('users')->insertGetId([
                 'uuid'                => Str::uuid(),
                 'branch_id'           => $branchId,
                 'username'            => $username,
                 'email'               => $email,
                 'name'                => $name,
-                'password'            => Hash::make('Demo1234!'),
+                'password'            => Hash::make($this->password()),
                 'is_active'           => true,
                 'must_change_password'=> false,
                 'created_at'          => now(),
@@ -252,7 +285,7 @@ class DemoDataSeeder extends Seeder
                 'updated_at' => now(),
             ]);
 
-            $this->userIds[$username] = $userId;
+            $this->userIds[$alias] = $userId;
 
             if ($isDoctor) {
                 $doctorId = DB::connection($this->db)->table('doctors')->insertGetId([
@@ -263,7 +296,7 @@ class DemoDataSeeder extends Seeder
                     'created_at'                => now(),
                     'updated_at'                => now(),
                 ]);
-                $this->doctorIds[$username] = $doctorId;
+                $this->doctorIds[$alias] = $doctorId;
 
                 // Mon–Fri 08:00–16:00 schedule
                 foreach (range(1, 5) as $day) {
@@ -305,7 +338,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Patients (20 realistic TT patients)
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedPatients(): void
+    protected function seedPatients(): void
     {
         $patients = [
             // first, last, gender, dob, blood, national_id, phone, email, insurance_code, address, occupation, conditions, allergies, meds
@@ -337,7 +370,7 @@ class DemoDataSeeder extends Seeder
         $drSharmId      = $this->doctorIds['rsharma'];
 
         foreach ($patients as $i => [$first, $last, $gender, $dob, $blood, $nid, $phone, $email, $insCode, $address, $occupation, $conditions, $allergies, $meds]) {
-            $num = 'SHV-' . str_pad($i + 1, 5, '0', STR_PAD_LEFT);
+            $num = $this->patientPrefix() . '-' . str_pad($i + 1, 5, '0', STR_PAD_LEFT);
             $branch = ($i % 2 === 0) ? $mainBranch : $northBranch;
             $insId  = $insCode ? ($this->insuranceIds[$insCode] ?? null) : null;
 
@@ -426,7 +459,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Inventory
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedInventory(): void
+    protected function seedInventory(): void
     {
         $catId = DB::connection($this->db)->table('inventory_categories')->insertGetId([
             'name' => 'Consumables', 'code' => 'CONS', 'is_active' => true, 'sort_order' => 1,
@@ -490,7 +523,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Cashier shift
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedCashierShift(): void
+    protected function seedCashierShift(): void
     {
         DB::connection($this->db)->table('cashier_shifts')->insert([
             'branch_id'       => $this->branchIds['MAIN'],
@@ -506,7 +539,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Encounters — full clinical workflows
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedEncounters(): void
+    protected function seedEncounters(): void
     {
         $receptionUser = $this->userIds['amohammed'];
         $nurseUser     = $this->userIds['ksingh'];
@@ -951,7 +984,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Today's live queue — patients in various stages right now
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedTodaysQueue(): void
+    protected function seedTodaysQueue(): void
     {
         $receptionUser = $this->userIds['amohammed'];
         $nurseUser     = $this->userIds['ksingh'];
@@ -1088,7 +1121,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Appointments — today through end of week + next two weeks of follow-ups
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedWeekSchedule(): void
+    protected function seedWeekSchedule(): void
     {
         $bookingUser  = $this->userIds['amohammed'];
         $drSharmaId   = $this->doctorIds['rsharma'];
@@ -1160,15 +1193,17 @@ class DemoDataSeeder extends Seeder
         ];
 
         $apptNum = 0;
+        $seq = [];
         foreach ($appts as [$patIdx, $days, $time, $doctorId, $branchId, $reason, $apptType, $status, $duration]) {
             $apptNum++;
             $apptDate = now()->addDays($days)->format('Y-m-d');
             $dateKey  = now()->addDays($days)->format('Y-m-d');
             $apptNo   = 'APT-' . now()->addDays($days)->format('Ymd') . '-' . str_pad($apptNum, 3, '0', STR_PAD_LEFT);
 
+            $seq[$dateKey] = ($seq[$dateKey] ?? 0) + 1;
             DB::connection($this->db)->table('appointment_number_sequences')->updateOrInsert(
                 ['date_key' => $dateKey],
-                ['last_number' => DB::raw('last_number + 1')]
+                ['last_number' => $seq[$dateKey]]
             );
 
             DB::connection($this->db)->table('appointments')->insert([
@@ -1196,7 +1231,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Follow-ups — pending next-visit orders tied to completed encounters
     // ─────────────────────────────────────────────────────────────────────────
-    private function seedFollowUps(): void
+    protected function seedFollowUps(): void
     {
         $drSharmaId    = $this->doctorIds['rsharma'];
         $drRamloganId  = $this->doctorIds['pramlogan'];
@@ -1258,7 +1293,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Lab result definitions (realistic values)
     // ─────────────────────────────────────────────────────────────────────────
-    private function labResultDefinitions(): array
+    protected function labResultDefinitions(): array
     {
         return [
             'FBC' => ['name' => 'Full Blood Count', 'results' => [
@@ -1310,7 +1345,7 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     // Imaging report definitions
     // ─────────────────────────────────────────────────────────────────────────
-    private function imagingDefinitions(): array
+    protected function imagingDefinitions(): array
     {
         return [
             'CXR' => [

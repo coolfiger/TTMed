@@ -13,7 +13,7 @@ use App\Specialties\SpecialtyModule;
 class Paediatrics extends SpecialtyModule
 {
     public function key(): string { return 'paediatrics'; }
-    public function name(): string { return 'Paediatrics'; }
+    public function name(): string { return 'Paediatric Assessments'; }
     public function specialties(): array { return ['Paediatrics']; }
     public function description(): string { return 'Well-child visits, febrile child traffic-light assessment, developmental screening and paediatric asthma — alongside the CDC growth chart module.'; }
 
