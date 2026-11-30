@@ -49,6 +49,11 @@ return Application::configure(basePath: dirname(__DIR__))
             \Illuminate\Auth\Middleware\Authorize::class,
         ]);
 
+        // Where to send guests who hit a protected page. Without this Laravel looks for a
+        // route named "login", which does not exist (ours are tenant.login / platform.login),
+        // and the lookup itself throws a 500 before the friendly handler below can run.
+        $middleware->redirectGuestsTo(fn (Request $request) => \App\Http\GuestRedirect::loginUrl($request));
+
         // Security headers on every response
         $middleware->append(SecurityHeaders::class);
 
@@ -69,10 +74,10 @@ return Application::configure(basePath: dirname(__DIR__))
                 return response()->json(['message' => 'Session expired.', 'redirect' => null], 401);
             }
 
-            // Redirect tenant users to tenant login, platform users to platform login.
-            $hasTenant = app(TenantContext::class)->get() !== null;
-            return redirect()->route($hasTenant ? 'tenant.login' : 'platform.login')
-                ->with('error', 'Your session has expired. Please log in again.');
+            // Not logged in (or session expired) on a full page: send to the right login page,
+            // remember the page they wanted, and explain why.
+            return redirect()->guest(\App\Http\GuestRedirect::loginUrl($request))
+                ->with('error', \App\Http\GuestRedirect::message($request));
         });
 
         $exceptions->render(function (TenantNotFoundException $e, Request $request) {
