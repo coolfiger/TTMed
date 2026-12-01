@@ -1070,6 +1070,16 @@
                     @livewire('tenant.patients.patient-pediatrics', [
                         'patient' => $patient,
                     ], key('pediatrics-'.$patient->id))
+
+                    @if(\App\Specialties\SpecialtyRegistry::isDoctor(auth('tenant')->user()))
+                        <div class="mt-6 pt-2 border-t border-slate-200">
+                            @livewire('tenant.specialty.specialty-panel', [
+                                'patientId' => $patient->id,
+                                'moduleKey' => \App\Specialties\SpecialtyRegistry::PEDIATRICS,
+                                'mode'      => 'tab',
+                            ], key('ped-assess-tab-'.$patient->id))
+                        </div>
+                    @endif
                 </div>
             @endif
 

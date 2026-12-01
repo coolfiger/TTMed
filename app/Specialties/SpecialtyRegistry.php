@@ -49,11 +49,30 @@ final class SpecialtyRegistry
     }
 
     /** @return array<string, SpecialtyModule> modules enabled for this user (doctors only). */
+    /**
+     * The paediatric assessment forms belong to the Pediatrics module (growth charts and
+     * milestones). They are shown inside that module, never as a separate specialty panel or tab.
+     */
+    public const PEDIATRICS = 'paediatrics';
+
     public static function forUser(?User $user): array
     {
         if (!$user || !self::isDoctor($user)) return [];
-        $keys = (array) ($user->specialty_modules ?? []);
+        $keys = array_diff((array) ($user->specialty_modules ?? []), [self::PEDIATRICS]);
+        if (self::hasPediatrics($user)) $keys[] = self::PEDIATRICS;
         return array_intersect_key(self::all(), array_flip($keys));
+    }
+
+    /** Modules shown as their own panel/tab (everything except Pediatrics, which has its own). */
+    public static function standaloneForUser(?User $user): array
+    {
+        return array_diff_key(self::forUser($user), [self::PEDIATRICS => true]);
+    }
+
+    /** One switch: the Pediatrics module (older accounts may only have the specialty tick). */
+    public static function hasPediatrics(?User $user): bool
+    {
+        return $user && ($user->pediatric_module_enabled || in_array(self::PEDIATRICS, (array) ($user->specialty_modules ?? []), true));
     }
 
     public static function userHasModule(?User $user, string $key): bool

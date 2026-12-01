@@ -13,9 +13,9 @@ use App\Specialties\SpecialtyModule;
 class Paediatrics extends SpecialtyModule
 {
     public function key(): string { return 'paediatrics'; }
-    public function name(): string { return 'Paediatric Assessments'; }
+    public function name(): string { return 'Pediatric Assessments'; }
     public function specialties(): array { return ['Paediatrics']; }
-    public function description(): string { return 'Well-child visits, febrile child traffic-light assessment, developmental screening and paediatric asthma — alongside the CDC growth chart module.'; }
+    public function description(): string { return 'Well-child visits, febrile child traffic-light assessment, developmental screening and asthma review. Part of the Pediatrics module.'; }
 
     public function forms(): array
     {
@@ -50,7 +50,7 @@ class Paediatrics extends SpecialtyModule
                 F::radio('autism_concern', 'Autism concern (e.g. M-CHAT-R positive)', ['no' => 'No', 'yes' => 'Yes']),
                 F::textarea('notes', 'Notes / referrals'),
             ]],
-            ['key' => 'asthma', 'title' => 'Paediatric asthma review', 'date_field' => 'review_on', 'fields' => [
+            ['key' => 'asthma', 'title' => 'Pediatric asthma review', 'date_field' => 'review_on', 'fields' => [
                 F::date('review_on', 'Date', ['required' => true, 'default' => 'today']),
                 F::yesno('day_symptoms', 'Daytime symptoms > twice a week'), F::yesno('night_waking', 'Night waking'),
                 F::yesno('reliever', 'Reliever > twice a week'), F::yesno('activity_limit', 'Activity limitation'),

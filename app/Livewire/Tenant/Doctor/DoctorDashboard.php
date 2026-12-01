@@ -1724,7 +1724,7 @@ class DoctorDashboard extends Component
 
         // ── Vaccine context & pediatric data ─────────────────────────────────
         $currentUser            = Auth::guard('tenant')->user();
-        $pediatricModuleEnabled = (bool) $currentUser?->pediatric_module_enabled;
+        $pediatricModuleEnabled = \App\Specialties\SpecialtyRegistry::hasPediatrics($currentUser);
 
         $vaccineCatalog      = VaccineCatalog::on('tenant')
             ->where('is_active', true)
@@ -1790,7 +1790,7 @@ class DoctorDashboard extends Component
             'vaccineCatalog'          => $vaccineCatalog,
             'patientVaccinations'     => $patientVaccinations,
             'pediatricModuleEnabled'  => $pediatricModuleEnabled,
-            'specialtyModules'        => \App\Specialties\SpecialtyRegistry::forUser($currentUser),
+            'specialtyModules'        => \App\Specialties\SpecialtyRegistry::standaloneForUser($currentUser),
             'canViewSpecialty'        => \App\Specialties\SpecialtyRegistry::canView($currentUser),
             'pediatricMeasurements'   => $pediatricMeasurements,
             'pediatricMilestones'     => $pediatricMilestones,

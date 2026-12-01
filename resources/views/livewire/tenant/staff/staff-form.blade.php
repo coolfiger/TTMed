@@ -241,14 +241,14 @@
                     <label class="flex items-center gap-3 cursor-pointer">
                         <input wire:model="pediatricModuleEnabled" type="checkbox"
                             class="rounded border-blue-300 text-blue-600 focus:ring-blue-500">
-                        <span class="text-sm text-slate-700 font-medium">Pediatric Module</span>
-                        <span class="text-xs text-slate-500">— CDC growth charts and pediatric assessments</span>
+                        <span class="text-sm text-slate-700 font-medium">Pediatrics Module</span>
+                        <span class="text-xs text-slate-500">— CDC growth charts, milestones, and well-child / febrile child / development / asthma assessments</span>
                     </label>
                     <div class="pt-2 mt-1 border-t border-blue-100">
                         <p class="text-xs font-semibold text-blue-700 mb-1.5">Specialty modules</p>
                         <p class="text-xs text-blue-600 mb-2">Each adds a tab to the patient file and a panel to the consultation screen. Records appear in the patient context with the attending doctor.</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
-                            @foreach(\App\Specialties\SpecialtyRegistry::all() as $mod)
+                            @foreach(array_diff_key(\App\Specialties\SpecialtyRegistry::all(), [\App\Specialties\SpecialtyRegistry::PEDIATRICS => true]) as $mod)
                                 <label class="flex items-start gap-2 cursor-pointer" title="{{ $mod->description() }}">
                                     <input wire:model="specialtyModules" type="checkbox" value="{{ $mod->key() }}"
                                         class="mt-0.5 rounded border-blue-300 text-blue-600 focus:ring-blue-500">

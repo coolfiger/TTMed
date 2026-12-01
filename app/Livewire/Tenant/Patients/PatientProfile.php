@@ -531,12 +531,12 @@ class PatientProfile extends Component
         // Pediatrics: shown only when the logged-in doctor has the module enabled.
         // A pediatrician enables it once on their staff profile; every patient they
         // open then shows growth charts and pediatric assessments.
-        $pediatricModuleEnabled = (bool) $currentUser?->pediatric_module_enabled;
+        $pediatricModuleEnabled = \App\Specialties\SpecialtyRegistry::hasPediatrics($currentUser);
 
         // Specialty modules: a tab per module enabled for this doctor, plus a read-only
         // "Specialty Records" tab whenever the patient has records from any module.
         $canViewSpecialty   = \App\Specialties\SpecialtyRegistry::canView($currentUser);
-        $specialtyTabs      = $canViewSpecialty ? \App\Specialties\SpecialtyRegistry::forUser($currentUser) : [];
+        $specialtyTabs      = $canViewSpecialty ? \App\Specialties\SpecialtyRegistry::standaloneForUser($currentUser) : [];
         $hasSpecialtyRecords = $canViewSpecialty && \App\Models\Tenant\SpecialtyRecord::on('tenant')
             ->where('patient_id', $this->patient->id)->exists();
 

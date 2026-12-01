@@ -96,8 +96,8 @@ class StaffForm extends Component
                 'staffActive'   => $this->staffProfile->is_active,
                 'isDoctor'               => $doctor !== null,
                 'vaccineModuleEnabled'   => (bool) $user->vaccine_module_enabled,
-                'pediatricModuleEnabled' => (bool) $user->pediatric_module_enabled,
-                'specialtyModules'       => array_values((array) ($user->specialty_modules ?? [])),
+                'pediatricModuleEnabled' => \App\Specialties\SpecialtyRegistry::hasPediatrics($user),
+                'specialtyModules'       => array_values(array_diff((array) ($user->specialty_modules ?? []), [\App\Specialties\SpecialtyRegistry::PEDIATRICS])),
             ]);
 
             if ($doctor) {
@@ -125,7 +125,7 @@ class StaffForm extends Component
     public function updatedSpecialty(string $value): void
     {
         $module = \App\Specialties\SpecialtyRegistry::forSpecialtyName($value);
-        if ($module && !in_array($module->key(), $this->specialtyModules, true)) {
+        if ($module && $module->key() !== \App\Specialties\SpecialtyRegistry::PEDIATRICS && !in_array($module->key(), $this->specialtyModules, true)) {
             $this->specialtyModules[] = $module->key();
         }
         if (mb_strtolower(trim($value)) === 'paediatrics') {
@@ -165,8 +165,11 @@ class StaffForm extends Component
             'vaccine_module_enabled'   => $this->isDoctor && $this->vaccineModuleEnabled,
             'pediatric_module_enabled' => $this->isDoctor && $this->pediatricModuleEnabled,
             // Only known module keys are stored; non-doctors get none.
+            // Pediatric assessments follow the single Pediatrics switch above.
             'specialty_modules'        => $this->isDoctor
-                ? array_values(array_intersect($this->specialtyModules, array_keys(\App\Specialties\SpecialtyRegistry::all())))
+                ? array_values(array_merge(
+                    array_diff(array_intersect($this->specialtyModules, array_keys(\App\Specialties\SpecialtyRegistry::all())), [\App\Specialties\SpecialtyRegistry::PEDIATRICS]),
+                    $this->pediatricModuleEnabled ? [\App\Specialties\SpecialtyRegistry::PEDIATRICS] : []))
                 : [],
         ];
 

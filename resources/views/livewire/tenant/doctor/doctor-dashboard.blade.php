@@ -1218,12 +1218,12 @@
                 @endforeach
             @endif
 
-            {{-- ── Pediatric Assessment (pediatric-module doctors only) ── --}}
+            {{-- ── Pediatrics module: growth, milestones and assessments in one panel ── --}}
             @if($pediatricModuleEnabled)
             <div class="bg-white rounded-xl border border-purple-200 overflow-hidden" x-data="{ openPedEntry: false }">
                 <div class="px-4 py-2.5 bg-purple-50 border-b border-purple-200 flex items-center justify-between cursor-pointer"
                      @click="openPedEntry = !openPedEntry">
-                    <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Pediatric Assessment</p>
+                    <p class="text-xs font-semibold uppercase tracking-wide text-purple-700">Pediatrics <span class="normal-case font-normal text-purple-500">· growth, milestones &amp; assessments</span></p>
                     <svg class="w-3.5 h-3.5 text-purple-400 transition-transform" :class="openPedEntry ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                     </svg>
@@ -1347,6 +1347,19 @@
                         </div>
                         @endforeach
                     </div>
+                    @endif
+
+                    {{-- Assessment forms (well-child, febrile child, development, asthma) --}}
+                    @if($activePatientId && $activeEncounterId)
+                        <div class="pt-3 border-t border-purple-100">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-purple-700 mb-2">Assessments</p>
+                            @livewire('tenant.specialty.specialty-panel', [
+                                'patientId'   => $activePatientId,
+                                'moduleKey'   => \App\Specialties\SpecialtyRegistry::PEDIATRICS,
+                                'encounterId' => $activeEncounterId,
+                                'mode'        => 'consult',
+                            ], key('ped-assess-'.$activeEncounterId))
+                        </div>
                     @endif
 
                 </div>
