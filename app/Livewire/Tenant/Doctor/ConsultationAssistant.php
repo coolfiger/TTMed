@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Tenant\Doctor;
 
+use App\Integrations\Evidence\EvidenceException;
+use App\Integrations\Evidence\EvidenceService;
 use App\Integrations\Scribe\ScribeException;
 use App\Integrations\Scribe\ScribeService;
 use App\Jobs\ProcessScribeSession;
@@ -37,6 +39,11 @@ class ConsultationAssistant extends Component
     public $audio = null;
     public string $error = '';
     public bool $open = false;
+
+    // Evidence search (PubMed)
+    public string $evQuestion = '';
+    public array $evResult = [];
+    public string $evError = '';
     /** True only on the render right after the doctor pressed Start, so the mic starts without a second click. */
     public bool $justStarted = false;
 
@@ -168,6 +175,26 @@ class ConsultationAssistant extends Component
         $this->consentMethod = 'verbal';
     }
 
+    public function searchEvidence(EvidenceService $evidence): void
+    {
+        $this->reset('evResult', 'evError');
+        try {
+            $r = $evidence->ask($this->evQuestion, $this->patientId, $this->encounterId);
+            // Keep only what the panel shows.
+            $r['papers'] = array_map(fn ($p) => [
+                'pmid' => $p['pmid'], 'title' => $p['title'], 'journal' => $p['journal'], 'year' => $p['year'],
+                'types' => $p['types'], 'url' => $p['url'], 'abstract' => mb_strimwidth($p['abstract'], 0, 700, '…'),
+            ], $r['papers']);
+            $this->evResult = $r;
+            $this->evQuestion = $r['question'];
+        } catch (EvidenceException $e) {
+            $this->evError = $e->getMessage();
+        } catch (\Throwable $e) {
+            report($e);
+            $this->evError = 'Evidence search is unavailable right now. Check the server can reach PubMed.';
+        }
+    }
+
     public function logOpenEvidence(AuditService $audit): void
     {
         if (!IntegrationConfig::openEvidence()) return;
@@ -180,13 +207,17 @@ class ConsultationAssistant extends Component
         $scribe = $this->scribe();
         $session = $this->sessionId ? ScribeSession::on('tenant')->where('user_id', $user->id)->find($this->sessionId) : null;
         $oe = IntegrationConfig::openEvidence();
+        $evidence = app(EvidenceService::class);
+        $evidenceOn = $evidence->config() !== null;
 
         $question = '';
-        if ($oe) {
+        if ($oe || $evidenceOn) {
             $ctx = $scribe->context(new ScribeSession(['encounter_id' => $this->encounterId]));
             $who = trim(($ctx['age'] ? str_replace(' years', '-year-old', $ctx['age']) : '') . ' ' . ($ctx['sex'] ?? 'patient'));
             $question = ucfirst(trim($who)) . ($ctx['chief_complaint'] ? ' presenting with ' . lcfirst(rtrim($ctx['chief_complaint'], '. ')) : '') . '. Question: ';
         }
+
+        if ($evidenceOn && $this->evQuestion === '' && !$this->evResult) $this->evQuestion = $question;
 
         return view('livewire.tenant.doctor.consultation-assistant', [
             'scribeOn'   => $scribe->enabledFor($user),
@@ -195,6 +226,8 @@ class ConsultationAssistant extends Component
             'session'    => $session,
             'oeUrl'      => $oe?->setting('url', 'https://www.openevidence.com/'),
             'question'   => $question,
+            'evidenceOn' => $evidenceOn,
+            'canSummarize' => $evidenceOn && $evidence->canSummarize(),
             'justStarted' => $this->justStarted,
         ]);
     }

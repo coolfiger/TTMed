@@ -5,18 +5,64 @@
                  'investigations_ordered' => 'Investigations ordered', 'follow_up_instructions' => 'Follow-up'];
 @endphp
 <div>
-@if($scribeOn || $oeUrl)
-<div class="bg-white rounded-xl border border-violet-200 overflow-hidden" x-data="{ oeOpen: false }" @if($busy) wire:poll.2s="refreshStatus" @endif>
+@if($scribeOn || $oeUrl || $evidenceOn)
+<div class="bg-white rounded-xl border border-violet-200 overflow-hidden" x-data="{ oeOpen: false, evOpen: false }" @if($busy) wire:poll.2s="refreshStatus" @endif>
     <div class="px-4 py-2.5 bg-violet-50 border-b border-violet-200 flex items-center justify-between gap-3">
         <button type="button" wire:click="$toggle('open')" class="flex items-center gap-2 text-left">
             <svg class="w-4 h-4 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 18.5a6.5 6.5 0 006.5-6.5V11M12 18.5A6.5 6.5 0 015.5 12v-1M12 18.5V22m0-7a3 3 0 01-3-3V5a3 3 0 116 0v7a3 3 0 01-3 3z"/></svg>
             <span class="text-xs font-semibold uppercase tracking-wide text-violet-700">Consultation assistant</span>
             @if($busy)<span class="text-xs text-violet-600">· working…</span>@elseif($st === 'drafted')<span class="text-xs font-semibold text-violet-700">· draft ready</span>@endif
         </button>
-        @if($oeUrl)
-            <button type="button" x-on:click="oeOpen = !oeOpen" class="text-xs font-semibold text-sky-700 border border-sky-300 hover:bg-sky-50 rounded-lg px-2.5 py-1">Ask OpenEvidence</button>
-        @endif
+        <div class="flex items-center gap-2">
+            @if($evidenceOn)
+                <button type="button" x-on:click="evOpen = !evOpen; oeOpen = false" class="text-xs font-semibold text-emerald-700 border border-emerald-300 hover:bg-emerald-50 rounded-lg px-2.5 py-1">Search evidence</button>
+            @endif
+            @if($oeUrl)
+                <button type="button" x-on:click="oeOpen = !oeOpen; evOpen = false" class="text-xs font-semibold text-sky-700 border border-sky-300 hover:bg-sky-50 rounded-lg px-2.5 py-1">Ask OpenEvidence</button>
+            @endif
+        </div>
     </div>
+
+    @if($evidenceOn)
+        <div x-show="evOpen" x-cloak class="px-4 py-3 border-b border-slate-100 bg-emerald-50/40 space-y-3">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Clinical question (patient names and numbers are removed automatically)</label>
+                <div class="flex items-start gap-2">
+                    <textarea wire:model="evQuestion" rows="2" wire:keydown.ctrl.enter="searchEvidence" class="flex-1 rounded-lg border border-slate-200 text-sm px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:outline-none resize-none" placeholder="e.g. first-line treatment for uncomplicated hypertension in adults of African descent"></textarea>
+                    <button type="button" wire:click="searchEvidence" wire:loading.attr="disabled" wire:target="searchEvidence" class="text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 shrink-0">
+                        <span wire:loading.remove wire:target="searchEvidence">Search</span><span wire:loading wire:target="searchEvidence">Searching…</span>
+                    </button>
+                </div>
+            </div>
+            @if($evError)<div class="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">{{ $evError }}</div>@endif
+            @if($evResult)
+                @if($evResult['summary'])
+                    <div class="rounded-lg border border-emerald-200 bg-white p-3" x-data="{ copied: false }">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-700">AI summary of the papers below. Check the sources.</p>
+                            <button type="button" class="text-xs text-emerald-700 hover:underline" x-on:click="navigator.clipboard?.writeText(@js($evResult['summary'])).then(() => { copied = true; setTimeout(() => copied = false, 2500) })"><span x-show="!copied">Copy</span><span x-show="copied" x-cloak>Copied</span></button>
+                        </div>
+                        <p class="mt-1 text-sm text-slate-800 whitespace-pre-line">{{ $evResult['summary'] }}</p>
+                    </div>
+                @elseif($evResult['summary_error'])
+                    <p class="text-xs text-amber-800">{{ $evResult['summary_error'] }}</p>
+                @endif
+                @forelse($evResult['papers'] as $paper)
+                    <details class="rounded-lg border border-slate-200 bg-white px-3 py-2">
+                        <summary class="cursor-pointer text-sm text-slate-800">
+                            <span class="font-medium">{{ $paper['title'] }}</span>
+                            <span class="text-xs text-slate-500">· {{ $paper['journal'] }} {{ $paper['year'] }}@if($paper['types']) · {{ implode(', ', $paper['types']) }}@endif · PMID {{ $paper['pmid'] }}</span>
+                        </summary>
+                        <p class="mt-2 text-xs text-slate-600 whitespace-pre-line">{{ $paper['abstract'] ?: 'No abstract available.' }}</p>
+                        <a href="{{ $paper['url'] }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs text-blue-700 hover:underline">Open on PubMed ↗</a>
+                    </details>
+                @empty
+                    <p class="text-sm text-slate-500">No papers found. Try fewer or more general terms.</p>
+                @endforelse
+                <p class="text-[11px] text-slate-500">Searched PubMed for: <i>{{ $evResult['terms'] }}</i>. Results are not saved to the patient record.</p>
+            @endif
+        </div>
+    @endif
 
     @if($oeUrl)
         <div x-show="oeOpen" x-cloak class="px-4 py-3 border-b border-slate-100 bg-sky-50/50" x-data="{ q: @js($question), copied: false }">

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tenant\Settings;
 
+use App\Integrations\Modules;
 use App\Integrations\Records\FhirClient;
 use App\Integrations\Records\FhirR4Mapper;
 use App\Integrations\Records\RecordFormatException;
@@ -47,6 +48,18 @@ class RecordSourceSettings extends Component
     private function authorizeManage(): void
     {
         abort_unless(Auth::guard('tenant')->user()?->hasPermission('settings.manage'), 403);
+    }
+
+    private function moduleOn(): bool
+    {
+        return Modules::enabled($this->kind . '_import');
+    }
+
+    private function requireModule(): bool
+    {
+        if ($this->moduleOn()) return true;
+        $this->error = strtoupper($this->kind) . ' record import is switched off. Turn it on in the Modules tab.';
+        return false;
     }
 
     private function source(int $id): ExternalRecordSource
@@ -168,6 +181,7 @@ class RecordSourceSettings extends Component
     {
         $this->authorizeManage();
         $s = $this->source($id);
+        if (!$this->requireModule()) return;
         if (!$s->is_active) { $this->error = 'Enable the source first.'; return; }
         if ($s->transport === 'upload') { $this->error = 'This source takes uploaded files only.'; return; }
         SyncRecordSource::dispatchAfterResponse($tenant->uuid(), $s->id, Auth::guard('tenant')->id());
@@ -188,6 +202,7 @@ class RecordSourceSettings extends Component
         $this->authorizeManage();
         $this->reset('message', 'error');
         $s = $this->source((int) $this->uploadSourceId);
+        if (!$this->requireModule()) return;
         $this->validate(['upload' => 'required|file|max:10240|mimes:json,ndjson,txt,hl7,csv']);
         $content = file_get_contents($this->upload->getRealPath());
         $name = $this->upload->getClientOriginalName();
@@ -232,7 +247,8 @@ class RecordSourceSettings extends Component
             'pending'  => $pending,
             'branches' => Branch::on('tenant')->orderByDesc('is_main')->orderBy('name')->get(['id', 'name']),
             'inboxRoot' => fn (ExternalRecordSource $s) => $tenant->storagePath($s->inboxPath()),
-            'canReview' => Auth::guard('tenant')->user()?->hasPermission('integrations.review'),
+            'canReview' => Auth::guard('tenant')->user()?->hasPermission('integrations.review') && $this->moduleOn(),
+            'moduleOn'  => $this->moduleOn(),
         ]);
     }
 }

@@ -57,7 +57,7 @@ class IntegrationSettings extends Component
 
     // ── UI state ─────────────────────────────────────────────────────────
     #[\Livewire\Attributes\Url(as: 'tab')]
-    public string $activeTab      = 'lis';
+    public string $activeTab      = 'modules';
     public string $successMessage = '';
     public string $errorMessage   = '';
     public string $testResult     = '';
@@ -65,6 +65,15 @@ class IntegrationSettings extends Component
     public function mount(): void
     {
         $this->checkPermission('settings.manage');
+        $this->loadLis();
+        $this->loadRis();
+        $this->loadPacs();
+    }
+
+    /** A switch on the Modules tab changed; reload so the Lab/RIS/PACS forms aren't stale. */
+    #[\Livewire\Attributes\On('module-toggled')]
+    public function moduleToggled(): void
+    {
         $this->loadLis();
         $this->loadRis();
         $this->loadPacs();

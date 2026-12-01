@@ -33,7 +33,10 @@ class SyncExternalRecordsCommand extends Command
                 $db->connect($tenant);
                 if (!\Illuminate\Support\Facades\Schema::connection('tenant')->hasTable('external_record_sources')) continue;
 
-                $sources = ExternalRecordSource::on('tenant')->where('is_active', true)
+                $kinds = array_values(array_filter(['emr', 'ehr'], fn ($k) => \App\Integrations\Modules::enabled($k . '_import')));
+                if (!$kinds) continue;
+
+                $sources = ExternalRecordSource::on('tenant')->where('is_active', true)->whereIn('kind', $kinds)
                     ->whereIn('transport', ['fhir_api', 'inbox'])
                     ->when(!$this->option('all') && !$this->option('source'), fn ($q) => $q->where('nightly_sync', true))
                     ->when($this->option('source'), fn ($q, $id) => $q->whereKey($id))

@@ -27,6 +27,7 @@ class ScribeService
 
     public function __construct(private AuditService $audit, private TenantContext $tenant) {}
 
+    /** The scribe's settings row, only while the module is switched on. */
     public function config(): ?IntegrationConfig
     {
         return IntegrationConfig::aiScribe();
@@ -41,7 +42,12 @@ class ScribeService
     public function canRecord(): bool
     {
         $c = $this->config();
-        return $c && in_array($c->setting('stt_provider'), ['deepgram', 'assemblyai'], true) && $c->hasSecret('stt_key');
+        if (!$c) return false;
+        return match ($c->setting('stt_provider')) {
+            'deepgram', 'assemblyai' => $c->hasSecret('stt_key'),
+            'whisper_local' => LocalWhisperTranscriber::available(),
+            default => false,
+        };
     }
 
     public function start(User $user, int $encounterId, int $patientId, string $mode, string $consentMethod): ScribeSession
@@ -212,8 +218,11 @@ class ScribeService
     public function transcriber(IntegrationConfig $cfg): Transcriber
     {
         if (app()->bound(Transcriber::class)) return app(Transcriber::class);
-        $key = $cfg->secret('stt_key') ?? throw new ScribeException('No speech-to-text key is configured.');
         $lang = $cfg->setting('language', 'en');
+        if ($cfg->setting('stt_provider') === 'whisper_local') {
+            return new LocalWhisperTranscriber(config('scribe.whisper'), $lang);
+        }
+        $key = $cfg->secret('stt_key') ?? throw new ScribeException('No speech-to-text key is configured.');
         return match ($cfg->setting('stt_provider')) {
             'deepgram'   => new DeepgramTranscriber($key, $cfg->setting('deepgram_model', 'nova-3-medical'), $lang),
             'assemblyai' => new AssemblyAiTranscriber($key, $lang),

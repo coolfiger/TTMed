@@ -11,7 +11,7 @@
     {{-- Tabs --}}
     <div class="bg-white border-b border-slate-200 px-6 flex-shrink-0">
         <div class="flex gap-1">
-            @foreach([['lis','Lab (LIS)'],['ris','Imaging RIS'],['pacs','PACS Viewer'],['assistant','AI Scribe & OpenEvidence'],['emr','EMR'],['ehr','EHR']] as [$key, $label])
+            @foreach([['modules','Modules'],['lis','Lab (LIS)'],['ris','Imaging RIS'],['pacs','PACS Viewer'],['assistant','AI Scribe & Evidence'],['emr','EMR'],['ehr','EHR']] as [$key, $label])
                 <button wire:click="$set('activeTab', '{{ $key }}')"
                         class="px-5 py-3 text-sm font-medium border-b-2 transition whitespace-nowrap
                                {{ $activeTab === $key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700' }}">
@@ -366,6 +366,9 @@
             </div>
         @endif
 
+        @if($activeTab === 'modules')
+            @livewire('tenant.settings.module-settings', key('module-settings'))
+        @endif
         @if($activeTab === 'assistant')
             @livewire('tenant.settings.consultation-assistant-settings', key('assistant-settings'))
         @endif

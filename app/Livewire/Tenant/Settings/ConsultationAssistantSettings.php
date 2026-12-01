@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Tenant\Settings;
 
+use App\Integrations\Modules;
 use App\Integrations\Scribe\ClaudeNoteDrafter;
+use App\Integrations\Scribe\LocalWhisperTranscriber;
 use App\Integrations\Scribe\ScribeException;
 use App\Integrations\Scribe\ScribeService;
 use App\Models\Tenant\IntegrationConfig;
@@ -11,9 +13,8 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
 /**
- * Settings → Integrations → Consultation assistant. Two optional tools for doctors:
- * the AI scribe (speech-to-text + Claude drafting) and an OpenEvidence link-out.
- * API keys are write-only: the form never receives stored values back.
+ * Settings → Integrations → AI Scribe & Evidence. Configuration only; each tool is switched on
+ * or off in the Modules tab. API keys are write-only: stored values are never sent back.
  */
 class ConsultationAssistantSettings extends Component
 {
@@ -23,19 +24,27 @@ class ConsultationAssistantSettings extends Component
         'claude-haiku-5-5'  => 'Claude Haiku 5.5 (fastest, lowest cost)',
     ];
 
-    public bool $scribeEnabled = false;
-    public string $sttProvider = 'deepgram';
-    public string $sttKey = '';
+    // Shared Claude settings (stored on the ai_scribe row)
     public string $anthropicKey = '';
     public string $model = ClaudeNoteDrafter::DEFAULT_MODEL;
     public string $effort = 'medium';
+    public bool $hasAnthropicKey = false;
+
+    // AI scribe
+    public string $sttProvider = 'deepgram';
+    public string $sttKey = '';
     public int $retentionDays = 30;
     public int $maxMinutes = 30;
     public string $language = 'en';
     public bool $hasSttKey = false;
-    public bool $hasAnthropicKey = false;
 
-    public bool $oeEnabled = false;
+    // Evidence search
+    public bool $evSummarize = true;
+    public int $evMaxPapers = 6;
+    public string $ncbiKey = '';
+    public bool $hasNcbiKey = false;
+
+    // OpenEvidence
     public string $oeUrl = 'https://www.openevidence.com/';
 
     public string $message = '';
@@ -44,8 +53,12 @@ class ConsultationAssistantSettings extends Component
     public function mount(): void
     {
         $this->authorizeManage();
-        if ($c = IntegrationConfig::on('tenant')->where('type', 'ai_scribe')->first()) {
-            $this->scribeEnabled = $c->is_active;
+        $this->load();
+    }
+
+    private function load(): void
+    {
+        if ($c = $this->row('ai_scribe')) {
             $this->sttProvider = $c->setting('stt_provider', 'deepgram');
             $this->model = $c->setting('model', ClaudeNoteDrafter::DEFAULT_MODEL);
             $this->effort = $c->setting('effort', 'medium');
@@ -55,10 +68,28 @@ class ConsultationAssistantSettings extends Component
             $this->hasSttKey = $c->hasSecret('stt_key');
             $this->hasAnthropicKey = $c->hasSecret('anthropic_key');
         }
-        if ($c = IntegrationConfig::on('tenant')->where('type', 'openevidence')->first()) {
-            $this->oeEnabled = $c->is_active;
+        if ($c = $this->row('evidence_search')) {
+            $this->evSummarize = (bool) $c->setting('summarize', true);
+            $this->evMaxPapers = (int) $c->setting('max_papers', 6);
+            $this->hasNcbiKey = $c->hasSecret('ncbi_key');
+        }
+        if ($c = $this->row('openevidence')) {
             $this->oeUrl = $c->setting('url', $this->oeUrl);
         }
+    }
+
+    private function row(string $type): ?IntegrationConfig
+    {
+        return IntegrationConfig::on('tenant')->where('type', $type)->first();
+    }
+
+    private function newRow(string $type, string $provider, string $protocol): IntegrationConfig
+    {
+        $c = IntegrationConfig::on('tenant')->firstOrNew(['type' => $type]);
+        $c->provider ??= $provider;
+        $c->protocol = $protocol;
+        if (!$c->exists) $c->is_active = false; // switched on in the Modules tab
+        return $c;
     }
 
     private function authorizeManage(): void
@@ -66,76 +97,68 @@ class ConsultationAssistantSettings extends Component
         abort_unless(Auth::guard('tenant')->user()?->hasPermission('settings.manage'), 403);
     }
 
+    public function saveClaude(AuditService $audit): void
+    {
+        $this->authorizeManage();
+        $this->reset('message', 'error');
+        $this->validate([
+            'model'        => 'required|in:' . implode(',', array_keys(self::MODELS)),
+            'effort'       => 'required|in:low,medium,high',
+            'anthropicKey' => 'nullable|string|max:300',
+        ]);
+        $c = $this->newRow('ai_scribe', 'anthropic', 'https');
+        $c->settings = array_merge($c->settings ?? [], ['model' => $this->model, 'effort' => $this->effort]);
+        $c->putSecrets(['anthropic_key' => $this->anthropicKey]);
+        $c->save();
+        $audit->logTenant('integration.claude_updated', 'integration_config', $c->id, null,
+            ['model' => $this->model, 'effort' => $this->effort, 'key_changed' => $this->anthropicKey !== '']);
+        $this->anthropicKey = '';
+        $this->hasAnthropicKey = $c->hasSecret('anthropic_key');
+        $this->message = 'Claude settings saved.';
+    }
+
     public function saveScribe(AuditService $audit): void
     {
         $this->authorizeManage();
         $this->reset('message', 'error');
         $this->validate([
-            'sttProvider'   => 'required|in:none,deepgram,assemblyai',
-            'model'         => 'required|in:' . implode(',', array_keys(self::MODELS)),
-            'effort'        => 'required|in:low,medium,high',
+            'sttProvider'   => 'required|in:none,deepgram,assemblyai,whisper_local',
             'retentionDays' => 'required|integer|min:1|max:365',
             'maxMinutes'    => 'required|integer|min:1|max:60',
             'language'      => 'required|in:en,en-US,en-GB',
             'sttKey'        => 'nullable|string|max:300',
-            'anthropicKey'  => 'nullable|string|max:300',
         ]);
-
-        $c = IntegrationConfig::on('tenant')->firstOrNew(['type' => 'ai_scribe']);
-        $c->provider = 'anthropic';
-        $c->protocol = 'https';
-        $c->settings = [
-            'stt_provider' => $this->sttProvider, 'model' => $this->model, 'effort' => $this->effort,
-            'retention_days' => $this->retentionDays, 'max_minutes' => $this->maxMinutes, 'language' => $this->language,
-        ];
-        $c->putSecrets(['stt_key' => $this->sttKey, 'anthropic_key' => $this->anthropicKey]);
-        if ($this->scribeEnabled && !$c->hasSecret('anthropic_key')) {
-            $this->error = 'Add an Anthropic API key before enabling the AI scribe.';
+        if ($this->sttProvider === 'whisper_local' && !LocalWhisperTranscriber::available()) {
+            $this->addError('sttProvider', 'Local Whisper is not installed on this server yet. Ask the platform administrator.');
             return;
         }
-        $c->is_active = $this->scribeEnabled;
+        $c = $this->newRow('ai_scribe', 'anthropic', 'https');
+        $c->settings = array_merge($c->settings ?? [], [
+            'stt_provider' => $this->sttProvider, 'retention_days' => $this->retentionDays,
+            'max_minutes' => $this->maxMinutes, 'language' => $this->language,
+        ]);
+        $c->putSecrets(['stt_key' => $this->sttKey]);
         $c->save();
-
         $audit->logTenant('integration.ai_scribe_updated', 'integration_config', $c->id, null,
-            $c->settings + ['enabled' => $c->is_active, 'stt_key_changed' => $this->sttKey !== '', 'anthropic_key_changed' => $this->anthropicKey !== '']);
-
-        $this->sttKey = $this->anthropicKey = '';
+            ['stt_provider' => $this->sttProvider, 'retention_days' => $this->retentionDays, 'max_minutes' => $this->maxMinutes, 'stt_key_changed' => $this->sttKey !== '']);
+        $this->sttKey = '';
         $this->hasSttKey = $c->hasSecret('stt_key');
-        $this->hasAnthropicKey = $c->hasSecret('anthropic_key');
         $this->message = 'AI scribe settings saved.';
     }
 
-    public function removeKey(string $which, AuditService $audit): void
-    {
-        $this->authorizeManage();
-        if (!in_array($which, ['stt_key', 'anthropic_key'], true)) return;
-        $c = IntegrationConfig::on('tenant')->where('type', 'ai_scribe')->first();
-        if (!$c) return;
-        $c->putSecrets([$which => null]);
-        if ($which === 'anthropic_key') $c->is_active = false;
-        $c->save();
-        $audit->logTenant('integration.ai_scribe_key_removed', 'integration_config', $c->id, null, ['key' => $which]);
-        $this->mount();
-        $this->message = 'Key removed.';
-    }
-
-    public function testScribe(ScribeService $scribe): void
+    public function saveEvidence(AuditService $audit): void
     {
         $this->authorizeManage();
         $this->reset('message', 'error');
-        $c = IntegrationConfig::on('tenant')->where('type', 'ai_scribe')->first();
-        if (!$c) { $this->error = 'Save the settings first.'; return; }
-        $done = [];
-        try {
-            if ($c->hasSecret('anthropic_key')) { $scribe->drafter($c)->ping(); $done[] = 'Anthropic OK'; }
-            if ($c->setting('stt_provider') !== 'none' && $c->hasSecret('stt_key')) { $scribe->transcriber($c)->ping(); $done[] = ucfirst($c->setting('stt_provider')) . ' OK'; }
-            $this->message = $done ? implode(' · ', $done) : 'No keys saved yet.';
-        } catch (ScribeException $e) {
-            $this->error = trim(implode(' · ', $done) . ' ' . $e->getMessage());
-        } catch (\Throwable $e) {
-            report($e);
-            $this->error = 'Connection test failed. Check the server can reach the provider.';
-        }
+        $this->validate(['evMaxPapers' => 'required|integer|min:3|max:10', 'ncbiKey' => 'nullable|string|max:100']);
+        $c = $this->newRow('evidence_search', 'pubmed', 'https');
+        $c->settings = ['summarize' => $this->evSummarize, 'max_papers' => $this->evMaxPapers];
+        $c->putSecrets(['ncbi_key' => $this->ncbiKey]);
+        $c->save();
+        $audit->logTenant('integration.evidence_updated', 'integration_config', $c->id, null, $c->settings);
+        $this->ncbiKey = '';
+        $this->hasNcbiKey = $c->hasSecret('ncbi_key');
+        $this->message = 'Evidence search settings saved.';
     }
 
     public function saveOpenEvidence(AuditService $audit): void
@@ -148,18 +171,56 @@ class ConsultationAssistantSettings extends Component
             $this->addError('oeUrl', 'The link must point to openevidence.com.');
             return;
         }
-        $c = IntegrationConfig::on('tenant')->firstOrNew(['type' => 'openevidence']);
-        $c->provider = 'openevidence';
-        $c->protocol = 'link';
+        $c = $this->newRow('openevidence', 'openevidence', 'link');
         $c->settings = ['url' => $this->oeUrl];
-        $c->is_active = $this->oeEnabled;
         $c->save();
-        $audit->logTenant('integration.openevidence_updated', 'integration_config', $c->id, null, ['enabled' => $c->is_active, 'url' => $this->oeUrl]);
+        $audit->logTenant('integration.openevidence_updated', 'integration_config', $c->id, null, ['url' => $this->oeUrl]);
         $this->message = 'OpenEvidence settings saved.';
+    }
+
+    public function removeKey(string $which, AuditService $audit): void
+    {
+        $this->authorizeManage();
+        $type = ['stt_key' => 'ai_scribe', 'anthropic_key' => 'ai_scribe', 'ncbi_key' => 'evidence_search'][$which] ?? null;
+        if (!$type || !($c = $this->row($type))) return;
+        $c->putSecrets([$which => null]);
+        if ($which === 'anthropic_key') $c->is_active = false; // the scribe cannot run without it
+        $c->save();
+        $audit->logTenant('integration.key_removed', 'integration_config', $c->id, null, ['key' => $which]);
+        $this->load();
+        $this->hasAnthropicKey = $this->row('ai_scribe')?->hasSecret('anthropic_key') ?? false;
+        $this->message = $which === 'anthropic_key' ? 'Key removed. The AI scribe has been switched off.' : 'Key removed.';
+    }
+
+    public function testScribe(ScribeService $scribe): void
+    {
+        $this->authorizeManage();
+        $this->reset('message', 'error');
+        $c = $this->row('ai_scribe');
+        if (!$c) { $this->error = 'Save the settings first.'; return; }
+        $done = [];
+        try {
+            if ($c->hasSecret('anthropic_key')) { $scribe->drafter($c)->ping(); $done[] = 'Claude OK'; }
+            $p = $c->setting('stt_provider');
+            if ($p === 'whisper_local' || ($p !== 'none' && $c->hasSecret('stt_key'))) {
+                $scribe->transcriber($c)->ping();
+                $done[] = ['deepgram' => 'Deepgram', 'assemblyai' => 'AssemblyAI', 'whisper_local' => 'Local Whisper'][$p] . ' OK';
+            }
+            $this->message = $done ? implode(' · ', $done) : 'No keys saved yet.';
+        } catch (ScribeException $e) {
+            $this->error = trim(implode(' · ', $done) . ' ' . $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->error = 'Connection test failed. Check the server can reach the provider.';
+        }
     }
 
     public function render()
     {
-        return view('livewire.tenant.settings.consultation-assistant-settings', ['models' => self::MODELS]);
+        return view('livewire.tenant.settings.consultation-assistant-settings', [
+            'models'          => self::MODELS,
+            'states'          => Modules::states(),
+            'whisperReady'    => LocalWhisperTranscriber::available(),
+        ]);
     }
 }

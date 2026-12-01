@@ -28,6 +28,8 @@ class SyncRecordSource implements ShouldQueue
             $db->connect($tenant);
         }
         $source = ExternalRecordSource::on('tenant')->where('is_active', true)->find($this->sourceId);
-        if ($source) $sync->sync($source, 'manual', $this->userId);
+        if ($source && \App\Integrations\Modules::enabled($source->kind . '_import')) {
+            $sync->sync($source, 'manual', $this->userId);
+        }
     }
 }

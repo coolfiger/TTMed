@@ -6,6 +6,12 @@
     $statusColour = ['completed' => 'bg-emerald-100 text-emerald-800', 'staged' => 'bg-amber-100 text-amber-800', 'failed' => 'bg-red-100 text-red-800', 'running' => 'bg-blue-100 text-blue-800'];
 @endphp
 <div class="max-w-4xl space-y-5">
+    @unless($moduleOn)
+        <div class="rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900 flex items-center justify-between gap-3">
+            <span>{{ $kindName }} record import is <b>switched off</b>. You can set up sources here; nothing syncs or imports until it is switched on.</span>
+            <a href="{{ route('tenant.settings.integrations', ['tab' => 'modules']) }}" class="shrink-0 text-sm font-semibold text-amber-900 underline">Modules</a>
+        </div>
+    @endunless
     @if($message)
         <div class="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800">{{ $message }}</div>
     @endif
@@ -165,8 +171,8 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                     @if($s->transport === 'fhir_api')<button wire:click="testConnection({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Test</button>@endif
-                    @if($s->transport !== 'upload')<button wire:click="syncNow({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Sync now</button>@endif
-                    @if($s->transport !== 'fhir_api')<button wire:click="startUpload({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Upload file</button>@endif
+                    @if($moduleOn && $s->transport !== 'upload')<button wire:click="syncNow({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Sync now</button>@endif
+                    @if($moduleOn && $s->transport !== 'fhir_api')<button wire:click="startUpload({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Upload file</button>@endif
                     <button wire:click="edit({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">Edit</button>
                     <button wire:click="toggle({{ $s->id }})" class="text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 hover:bg-white">{{ $s->is_active ? 'Disable' : 'Enable' }}</button>
                     <button wire:click="delete({{ $s->id }})" wire:confirm="Remove {{ $s->name }}? Imported records stay on patient files; pending staged records are discarded." class="text-xs text-red-600 border border-red-200 rounded-lg px-2.5 py-1.5 hover:bg-red-50">Remove</button>

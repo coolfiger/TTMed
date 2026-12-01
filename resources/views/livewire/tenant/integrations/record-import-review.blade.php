@@ -22,7 +22,7 @@
 
     <div class="bg-white border-b border-slate-200 px-6 py-3 flex flex-wrap items-end gap-3">
         <label class="block"><span class="block text-xs font-medium text-slate-500 mb-1">System</span>
-            <select wire:model.live="kind" class="{{ $sel }}"><option value="emr">EMR</option><option value="ehr">EHR</option></select></label>
+            <select wire:model.live="kind" class="{{ $sel }}">@foreach($kinds as $k)<option value="{{ $k }}">{{ strtoupper($k) }}</option>@endforeach</select></label>
         <label class="block"><span class="block text-xs font-medium text-slate-500 mb-1">Source</span>
             <select wire:model.live="sourceId" class="{{ $sel }}"><option value="0">All sources</option>@foreach($sources as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></label>
         <label class="block"><span class="block text-xs font-medium text-slate-500 mb-1">Records</span>
@@ -35,14 +35,19 @@
                 @foreach(['pending' => 'Pending', 'failed' => 'Failed', 'imported' => 'Imported', 'duplicate' => 'Duplicates', 'rejected' => 'Rejected', 'all' => 'All'] as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
             </select></label>
         <div class="ml-auto">
+            @if($moduleOn)
             <button wire:click="importConfident" wire:confirm="Import every exact match, new patient, and clinical record for already-linked patients? Possible matches and conflicts are left for you."
                     wire:loading.attr="disabled" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg">
                 <span wire:loading.remove wire:target="importConfident">Import all confident</span><span wire:loading wire:target="importConfident">Importing…</span>
             </button>
+            @endif
         </div>
     </div>
 
     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-3">
+        @unless($moduleOn)
+            <div class="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">EMR and EHR record import are switched off for this centre. An administrator can turn them on in Settings → Integrations → Modules.</div>
+        @endunless
         @if($message)<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">{{ $message }}</div>@endif
         @if($error)<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $error }}</div>@endif
 
@@ -100,7 +105,7 @@
                 @if($r->result && $r->status !== 'pending')<p class="mt-2 text-xs text-slate-500">{{ $r->result }}</p>@endif
                 @if($r->status === 'pending' && $r->match_status === 'unresolved')<p class="mt-2 text-xs text-slate-500">Waiting for this patient's demographic record to be imported or linked.</p>@endif
 
-                @if(in_array($r->status, ['pending', 'failed'], true))
+                @if($moduleOn && in_array($r->status, ['pending', 'failed'], true))
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         @if($r->resource_type === 'patient')
                             @if($r->matched_patient_id)

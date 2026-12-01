@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tenant\Integrations;
 
+use App\Integrations\Modules;
 use App\Integrations\Records\RecordImporter;
 use App\Models\Tenant\ExternalRecordSource;
 use App\Models\Tenant\Patient;
@@ -35,12 +36,29 @@ class RecordImportReview extends Component
     public function mount(): void
     {
         $this->authorizeReview();
-        if (!in_array($this->kind, ['emr', 'ehr'], true)) $this->kind = 'emr';
+        $kinds = $this->kinds();
+        if (!in_array($this->kind, $kinds, true)) $this->kind = $kinds[0] ?? 'emr';
+    }
+
+    /** Kinds whose import module is switched on. */
+    private function kinds(): array
+    {
+        return array_values(array_filter(['emr', 'ehr'], fn ($k) => Modules::enabled($k . '_import')));
     }
 
     private function authorizeReview(): void
     {
         abort_unless(Auth::guard('tenant')->user()?->hasPermission('integrations.review'), 403);
+        // Decisions are refused for a kind whose module is off, whatever the URL says.
+        abort_unless(in_array($this->kind, ['emr', 'ehr'], true), 404);
+        if ($this->kind && !in_array($this->kind, $this->kinds(), true) && $this->kinds()) {
+            $this->kind = $this->kinds()[0];
+        }
+    }
+
+    private function moduleOn(): bool
+    {
+        return Modules::enabled($this->kind . '_import');
     }
 
     public function updating($name): void
@@ -51,6 +69,7 @@ class RecordImportReview extends Component
     /** Only records from sources of the selected kind are reachable. */
     private function record(int $id): StagedRecord
     {
+        abort_unless($this->moduleOn(), 403);
         return StagedRecord::on('tenant')
             ->whereIn('source_id', ExternalRecordSource::withTrashed()->where('kind', $this->kind)->select('id'))
             ->findOrFail($id);
@@ -105,6 +124,7 @@ class RecordImportReview extends Component
     public function importConfident(RecordImporter $importer, AuditService $audit): void
     {
         $this->authorizeReview();
+        abort_unless($this->moduleOn(), 403);
         $userId = Auth::guard('tenant')->id();
         $done = 0;
         $q = StagedRecord::on('tenant')->where('status', 'pending')
@@ -157,6 +177,8 @@ class RecordImportReview extends Component
             })->orderBy('last_name')->limit(10)->get(['id', 'patient_number', 'first_name', 'last_name', 'date_of_birth', 'national_id'])
             : collect();
 
-        return view('livewire.tenant.integrations.record-import-review', compact('sources', 'records', 'counts', 'candidates'));
+        $kinds = $this->kinds();
+        $moduleOn = in_array($this->kind, $kinds, true);
+        return view('livewire.tenant.integrations.record-import-review', compact('sources', 'records', 'counts', 'candidates', 'kinds', 'moduleOn'));
     }
 }
