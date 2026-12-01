@@ -336,7 +336,8 @@
                     $vaccineModuleEnabled   ? [['vaccines',    'Vaccines']]   : [],
                     $pediatricModuleEnabled ? [['pediatrics', 'Pediatrics']] : [],
                     array_map(fn ($m) => ['sp:' . $m->key(), $m->name()], array_values($specialtyTabs)),
-                    $hasSpecialtyRecords ? [['specialty-records', 'Specialty Records']] : []
+                    $hasSpecialtyRecords ? [['specialty-records', 'Specialty Records']] : [],
+                    $hasExternalRecords ? [['external', 'External Records']] : []
                 ) as [$key, $label])
                     <button wire:click="$set('activeTab', '{{ $key }}')"
                             class="px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition
@@ -1090,6 +1091,13 @@
                         'patientId' => $patient->id,
                         'mode'      => 'profile',
                     ], key('sp-history-'.$patient->id))
+                </div>
+            @endif
+
+            {{-- ── EXTERNAL RECORDS (EMR/EHR imports, read-only) ── --}}
+            @if($activeTab === 'external' && $hasExternalRecords)
+                <div class="max-w-5xl">
+                    @livewire('tenant.patients.external-records', ['patientId' => $patient->id], key('ext-'.$patient->id))
                 </div>
             @endif
 

@@ -11,6 +11,10 @@ GIT="sudo -u coolfiger git -C $APP"
 echo "→ Pulling latest code..."
 $GIT pull origin main
 
+echo "→ Installing PHP dependencies..."
+COMPOSER_BIN="$(command -v composer || echo /usr/local/bin/composer)"
+sudo -u coolfiger "$COMPOSER_BIN" install --working-dir="$APP" --no-dev --optimize-autoloader --no-interaction
+
 echo "→ Clearing all caches..."
 $PHP $APP/artisan optimize:clear 2>/dev/null || $PHP $APP/artisan cache:clear || true
 

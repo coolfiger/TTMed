@@ -8,3 +8,14 @@ Schedule::command(BackupTenantDatabasesCommand::class)
     ->hourly()
     ->withoutOverlapping()
     ->runInBackground();
+
+// Nightly EMR/EHR pull into staging (02:17 server time, off the hour to avoid the backup run).
+Schedule::command(\App\Console\Commands\SyncExternalRecordsCommand::class)
+    ->dailyAt('02:17')
+    ->withoutOverlapping(180)
+    ->runInBackground();
+
+// Retention: AI scribe transcripts/audio and old staged import payloads.
+Schedule::command(\App\Console\Commands\PurgeIntegrationDataCommand::class)
+    ->dailyAt('03:41')
+    ->withoutOverlapping();

@@ -705,10 +705,22 @@
             </div>
             @endif
 
+            {{-- ── AI scribe / OpenEvidence ── --}}
+            @if($activeEncounterId && $activePatientId)
+                @livewire('tenant.doctor.consultation-assistant', [
+                    'encounterId' => $activeEncounterId,
+                    'patientId'   => $activePatientId,
+                    'locked'      => $noteIsFinalized,
+                ], key('assistant-'.$activeEncounterId.'-'.($noteIsFinalized ? 'f' : 'o')))
+            @endif
+
             {{-- ── SOAP Note ── --}}
             <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Consultation Note (SOAP)</p>
+                    @if($aiScribeSessionId)
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700" title="Text was drafted by the AI scribe and reviewed by the doctor">AI-assisted draft</span>
+                    @endif
                 </div>
                 <div class="p-4 space-y-3">
                     <div>

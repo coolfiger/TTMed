@@ -152,6 +152,8 @@ class TenantDefaultRolesSeeder extends Seeder
             // Settings
             ['slug' => 'settings.view',             'module' => 'settings',      'name' => 'View settings'],
             ['slug' => 'settings.manage',           'module' => 'settings',      'name' => 'Manage settings'],
+            ['slug' => 'integrations.review',       'module' => 'settings',      'name' => 'Review and import external EMR/EHR records'],
+            ['slug' => 'ai_scribe.use',             'module' => 'consultation',  'name' => 'Use the AI scribe in consultations'],
             // User management
             ['slug' => 'users.view',                'module' => 'users',         'name' => 'View users'],
             ['slug' => 'users.manage',              'module' => 'users',         'name' => 'Manage users'],
@@ -175,6 +177,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'lab.orders.create', 'lab.results.acknowledge',
             'appointments.view', 'appointments.create', 'appointments.edit', 'appointments.cancel', 'appointments.manage',
             'billing.view', 'reports.clinical',
+            'ai_scribe.use',
         ];
 
         $nursePerms = [
@@ -207,6 +210,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'patients.view', 'patients.create', 'patients.edit', 'patients.search',
             'documents.view', 'documents.upload', 'documents.download',
             'appointments.view',
+            'integrations.review',
         ];
 
         $managerPerms = array_merge($receptionistPerms, $accountantPerms, [
@@ -219,6 +223,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'users.view', 'users.manage',
             'inventory.view', 'inventory.manage',
             'shifts.approve',
+            'integrations.review',
         ]);
 
         return [

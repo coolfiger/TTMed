@@ -83,6 +83,8 @@ class DoctorDashboard extends Component
     public string $investigationsOrdered = '';
     public string $followUpInstructions  = '';
     public string $followUpDays          = '';
+    /** Set when the doctor inserted an AI scribe draft into this note (shown as "AI-assisted"). */
+    public ?int   $aiScribeSessionId     = null;
 
     // -------------------------------------------------------------------------
     // Diagnosis form
@@ -302,6 +304,7 @@ class DoctorDashboard extends Component
                 $this->investigationsOrdered = $note->investigations_ordered ?? '';
                 $this->followUpInstructions  = $note->follow_up_instructions ?? '';
                 $this->followUpDays          = $note->follow_up_days ? (string) $note->follow_up_days : '';
+                $this->aiScribeSessionId     = $note->ai_scribe_session_id ? (int) $note->ai_scribe_session_id : null;
             }
         }
 
@@ -554,9 +557,53 @@ class DoctorDashboard extends Component
             'follow_up_instructions' => $this->followUpInstructions ?: null,
             'follow_up_days'         => $this->followUpDays ?: null,
         ]);
+        if ($this->aiScribeSessionId && (int) $note->ai_scribe_session_id !== $this->aiScribeSessionId) {
+            $note->forceFill(['ai_scribe_session_id' => $this->aiScribeSessionId])->save();
+        }
 
         $this->successMessage = 'Note saved.';
         $this->errorMessage   = '';
+    }
+
+    /**
+     * AI scribe "Insert into note". The draft is re-read from the database for this doctor and
+     * this encounter; nothing from the browser is trusted. Fields stay editable and unsaved
+     * until the doctor presses Save.
+     */
+    #[\Livewire\Attributes\On('scribe-draft-apply')]
+    public function applyScribeDraft(int $sessionId, string $mode = 'append'): void
+    {
+        $this->checkPermission('ai_scribe.use');
+        if (!$this->activeEncounterId) return;
+        $note = ConsultationNote::on('tenant')->where('encounter_id', $this->activeEncounterId)->first();
+        if ($note && $note->isFinalized()) {
+            $this->errorMessage = 'This note has been finalized and cannot be edited.';
+            return;
+        }
+        $scribe = app(\App\Integrations\Scribe\ScribeService::class);
+        try {
+            $session = $scribe->find(Auth::guard('tenant')->user(), $sessionId, $this->activeEncounterId);
+        } catch (\App\Integrations\Scribe\ScribeException $e) {
+            $this->errorMessage = $e->getMessage();
+            return;
+        }
+        if ($session->status !== 'drafted' || !is_array($session->draft)) {
+            $this->errorMessage = 'That draft is no longer available.';
+            return;
+        }
+
+        $map = ['subjective' => 'subjective', 'objective' => 'objective', 'assessment' => 'assessment', 'plan' => 'plan',
+                'investigations_ordered' => 'investigationsOrdered', 'follow_up_instructions' => 'followUpInstructions'];
+        foreach ($map as $key => $prop) {
+            $text = trim((string) ($session->draft[$key] ?? ''));
+            if ($text === '') continue;
+            $this->{$prop} = ($mode === 'append' && trim($this->{$prop}) !== '') ? rtrim($this->{$prop}) . "\n\n" . $text : $text;
+        }
+        $this->aiScribeSessionId = $session->id;
+        $scribe->markApplied(Auth::guard('tenant')->user(), $session);
+        $this->dispatch('scribe-draft-applied', sessionId: $session->id);
+        $this->successMessage = 'AI draft inserted. Review and edit it, then Save.';
+        $this->errorMessage = '';
     }
 
     public function finalizeNote(): void
@@ -1765,6 +1812,7 @@ class DoctorDashboard extends Component
 
     private function resetForms(): void
     {
+        $this->aiScribeSessionId     = null;
         $this->chiefComplaint        = '';
         $this->subjective            = '';
         $this->objective             = '';

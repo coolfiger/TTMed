@@ -4,14 +4,14 @@
     <div class="page-topbar">
         <div>
             <h1 class="text-lg font-bold">Integration Settings</h1>
-            <p class="text-xs mt-0.5 opacity-50">Configure Lab (LIS), Imaging RIS, and PACS machine connections</p>
+            <p class="text-xs mt-0.5 opacity-50">Lab, imaging, AI scribe, OpenEvidence, and EMR/EHR record imports</p>
         </div>
     </div>
 
     {{-- Tabs --}}
     <div class="bg-white border-b border-slate-200 px-6 flex-shrink-0">
         <div class="flex gap-1">
-            @foreach([['lis','Lab (LIS)'],['ris','Imaging RIS'],['pacs','PACS Viewer']] as [$key, $label])
+            @foreach([['lis','Lab (LIS)'],['ris','Imaging RIS'],['pacs','PACS Viewer'],['assistant','AI Scribe & OpenEvidence'],['emr','EMR'],['ehr','EHR']] as [$key, $label])
                 <button wire:click="$set('activeTab', '{{ $key }}')"
                         class="px-5 py-3 text-sm font-medium border-b-2 transition whitespace-nowrap
                                {{ $activeTab === $key ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700' }}">
@@ -364,6 +364,13 @@
                     <strong>Note:</strong> PACS viewer links open in a browser tab from within the clinical network. Study files are never served through public URLs — viewer access requires the PACS to be on the same network or VPN.
                 </div>
             </div>
+        @endif
+
+        @if($activeTab === 'assistant')
+            @livewire('tenant.settings.consultation-assistant-settings', key('assistant-settings'))
+        @endif
+        @if($activeTab === 'emr' || $activeTab === 'ehr')
+            @livewire('tenant.settings.record-source-settings', ['kind' => $activeTab], key('sources-' . $activeTab))
         @endif
 
     </div>

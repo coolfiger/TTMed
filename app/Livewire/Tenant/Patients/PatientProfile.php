@@ -540,9 +540,12 @@ class PatientProfile extends Component
         $hasSpecialtyRecords = $canViewSpecialty && \App\Models\Tenant\SpecialtyRecord::on('tenant')
             ->where('patient_id', $this->patient->id)->exists();
 
+        $hasExternalRecords = $currentUser?->hasPermission('patients.medical_history')
+            && \App\Livewire\Tenant\Patients\ExternalRecords::hasAny($this->patient->id);
+
         return view('livewire.tenant.patients.patient-profile', compact(
             'encounters', 'imagingOrders', 'documents', 'branches', 'doctors', 'insurers',
-            'vaccineModuleEnabled', 'pediatricModuleEnabled', 'specialtyTabs', 'hasSpecialtyRecords'
+            'vaccineModuleEnabled', 'pediatricModuleEnabled', 'specialtyTabs', 'hasSpecialtyRecords', 'hasExternalRecords'
         ))->layout('layouts.app-workspace');
     }
 

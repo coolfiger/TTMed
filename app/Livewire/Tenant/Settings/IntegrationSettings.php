@@ -56,6 +56,7 @@ class IntegrationSettings extends Component
     public string $pacsNotes           = '';
 
     // ── UI state ─────────────────────────────────────────────────────────
+    #[\Livewire\Attributes\Url(as: 'tab')]
     public string $activeTab      = 'lis';
     public string $successMessage = '';
     public string $errorMessage   = '';

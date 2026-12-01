@@ -4,6 +4,7 @@
 <script src="{{ asset('js/growth-charts.js') }}"></script>
 <script src="{{ asset('js/specialty-charts.js') }}"></script>
 <script src="{{ asset('js/report-charts.js') }}"></script>
+<script src="{{ asset('js/scribe-recorder.js') }}"></script>
 <script>
 // Patient profile → Pediatrics tab. Measurements keys: age_months, date, weight_kg, height_cm, head_cm, bmi.
 window.pedProfileChart = function (measurements, sex, currentAge) {

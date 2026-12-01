@@ -2,11 +2,14 @@
 
 namespace App\Models\Tenant;
 
+use App\Models\Concerns\HasEncryptedSecrets;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
 class IntegrationConfig extends Model
 {
+    use HasEncryptedSecrets;
+
     protected $connection = 'tenant';
 
     protected $table = 'integration_configs';
@@ -17,16 +20,17 @@ class IntegrationConfig extends Model
         'sending_application', 'sending_facility',
         'receiving_application', 'receiving_facility',
         'api_key_encrypted', 'inbound_secret_encrypted',
-        'is_active', 'send_orders', 'receive_results', 'notes',
+        'is_active', 'send_orders', 'receive_results', 'notes', 'settings',
     ];
 
     protected $casts = [
         'is_active'       => 'boolean',
         'send_orders'     => 'boolean',
         'receive_results' => 'boolean',
+        'settings'        => 'array',
     ];
 
-    protected $hidden = ['api_key_encrypted', 'inbound_secret_encrypted'];
+    protected $hidden = ['api_key_encrypted', 'inbound_secret_encrypted', 'secrets_encrypted'];
 
     public function setApiKey(string $plaintext): void
     {
@@ -79,5 +83,20 @@ class IntegrationConfig extends Model
     public static function imagingPacs(): ?self
     {
         return static::on('tenant')->where('type', 'imaging_pacs')->active()->first();
+    }
+
+    public static function aiScribe(): ?self
+    {
+        return static::on('tenant')->where('type', 'ai_scribe')->active()->first();
+    }
+
+    public static function openEvidence(): ?self
+    {
+        return static::on('tenant')->where('type', 'openevidence')->active()->first();
+    }
+
+    public function setting(string $key, mixed $default = null): mixed
+    {
+        return ($this->settings ?? [])[$key] ?? $default;
     }
 }

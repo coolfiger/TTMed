@@ -149,7 +149,7 @@ class SecurityTest extends TestCase
         $this->assertEquals('SAMEORIGIN', $response->headers->get('X-Frame-Options'));
         $this->assertEquals('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertEquals('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
-        $this->assertEquals('camera=(), microphone=(), geolocation=()', $response->headers->get('Permissions-Policy'));
+        $this->assertEquals('camera=(), microphone=(self), geolocation=()', $response->headers->get('Permissions-Policy'));
         $this->assertEquals('1; mode=block', $response->headers->get('X-XSS-Protection'));
     }
 
