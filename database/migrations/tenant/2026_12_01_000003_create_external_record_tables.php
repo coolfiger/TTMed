@@ -10,6 +10,13 @@ return new class extends Migration
     {
         $s = Schema::connection('tenant');
 
+        // A failed earlier run on MySQL (index name too long) can leave empty tables behind,
+        // because MySQL can't roll back CREATE TABLE. This migration was not recorded as run,
+        // so any of these tables that exist are leftovers with no data: clear them and start over.
+        foreach (['external_history_entries', 'external_patient_links', 'staged_records', 'import_batches', 'external_record_sources'] as $t) {
+            $s->dropIfExists($t);
+        }
+
         // One row per external system (an EMR or a hospital EHR) this centre pulls records from.
         $s->create('external_record_sources', function (Blueprint $table) {
             $table->id();
@@ -71,7 +78,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['source_id', 'status']);
-            $table->index(['source_id', 'resource_type', 'external_id']);
+            $table->index(['source_id', 'resource_type', 'external_id'], 'staged_source_type_ext_idx');
             $table->index(['status', 'resource_type']);
         });
 
@@ -101,12 +108,14 @@ return new class extends Migration
             $table->string('performer', 255)->nullable();
             $table->string('facility', 255)->nullable();
             $table->timestamps();
-            $table->unique(['source_id', 'resource_type', 'external_id']);
-            $table->index(['patient_id', 'occurred_at']);
+            // Short explicit names: MySQL limits index names to 64 characters.
+            $table->unique(['source_id', 'resource_type', 'external_id'], 'ext_history_source_type_ext_unique');
+            $table->index(['patient_id', 'occurred_at'], 'ext_history_patient_occurred_idx');
         });
 
         // Provenance on records merged into TTMed's own tables.
         foreach (['patient_allergies', 'patient_conditions', 'patient_medications', 'vital_signs'] as $t) {
+            if ($s->hasColumn($t, 'external_source_id')) continue;
             $s->table($t, function (Blueprint $table) {
                 $table->unsignedBigInteger('external_source_id')->nullable();
                 $table->string('external_ref', 191)->nullable();
