@@ -227,6 +227,12 @@
                         </li>
                         @endif
                         <li>
+                            <a href="{{ route('tenant.settings.queue-screens') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.queue-screens') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Queue Screens
+                            </a>
+                        </li>
+                        <li>
                             <a href="{{ route('tenant.settings.observation-rooms') }}"
                                class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.observation-rooms') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Obs. Rooms

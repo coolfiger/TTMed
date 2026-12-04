@@ -17,6 +17,7 @@ use App\Livewire\Tenant\Branches\BranchList;
 use App\Livewire\Tenant\Branches\BranchForm;
 use App\Livewire\Tenant\Settings\CentreSettings;
 use App\Livewire\Tenant\Settings\IntegrationSettings;
+use App\Livewire\Tenant\Settings\QueueScreens;
 use App\Livewire\Tenant\Integrations\RecordImportReview;
 use App\Livewire\Tenant\Settings\TemplateManager;
 use App\Livewire\Tenant\Settings\ObservationRoomManager;
@@ -192,6 +193,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
             Route::get('/settings/observation-rooms', ObservationRoomManager::class)->name('tenant.settings.observation-rooms');
             Route::get('/settings/vaccines',          VaccineSettings::class)->name('tenant.settings.vaccines');
             Route::get('/settings/specialties',       SpecialtySettings::class)->name('tenant.settings.specialties');
+            Route::get('/settings/queue-screens',     QueueScreens::class)->name('tenant.settings.queue-screens');
         });
         Route::middleware('permission:integrations.review')->group(function () {
             Route::get('/integrations/review', RecordImportReview::class)->name('tenant.integrations.review');
