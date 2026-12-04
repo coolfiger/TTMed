@@ -283,7 +283,8 @@
     </div>
 
     {{-- ── Main workspace ────────────────────────────────────────────────── --}}
-    <div class="flex-1 flex flex-col min-h-0 overflow-hidden">
+    {{-- Full-height pages (h-full) manage their own scrolling; ordinary pages scroll here. --}}
+    <div class="workspace-main flex-1 flex flex-col min-h-0 overflow-y-auto">
         {{ $slot }}
     </div>
 

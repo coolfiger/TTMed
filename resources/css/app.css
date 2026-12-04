@@ -375,3 +375,10 @@
     white-space: nowrap;
   }
 }
+
+/* Workspace layout: pages that don't fill the screen themselves (forms, lists) get the
+   page padding the older layout provided. Full-height pages keep their own spacing. */
+.workspace-main > :not([class*="h-full"]):not([class*="h-screen"]):not([class*="overflow-"]) {
+    padding: 1.5rem 2rem 3rem;
+    flex-shrink: 0;
+}
