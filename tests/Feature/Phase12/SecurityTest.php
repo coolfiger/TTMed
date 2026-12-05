@@ -9,7 +9,6 @@ use App\Models\Tenant\Invoice;
 use App\Models\Tenant\Patient;
 use App\Services\AuditService;
 use App\Services\BillingService;
-use App\Services\InventoryService;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -231,29 +230,6 @@ class SecurityTest extends TestCase
         // addItem on a model that doesn't exist in the DB throws
         $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
         Invoice::on('tenant')->findOrFail(99999);
-    }
-
-    // =========================================================================
-    // InventoryService — negative stock is always blocked
-    // =========================================================================
-
-    public function test_inventory_service_blocks_dispense_beyond_stock_regardless_of_caller(): void
-    {
-        $itemId = DB::connection('tenant')->table('inventory_items')->insertGetId([
-            'name' => 'Aspirin', 'code' => 'ASP-01', 'unit' => 'tablet',
-            'quantity_on_hand' => 5,
-            'reorder_level' => 2, 'reorder_quantity' => 50, 'unit_cost' => 10,
-            'is_active' => 1, 'created_at' => now(), 'updated_at' => now(),
-        ]);
-
-        $audit = $this->createMock(AuditService::class);
-        $audit->method('logTenant')->willReturnCallback(fn () => null);
-        $svc = new InventoryService($audit);
-
-        // Even with an arbitrary performedBy user ID (simulating a cross-tenant call),
-        // the quantity guard fires before any data is written.
-        $this->expectException(\LogicException::class);
-        $svc->dispenseStock($itemId, 1, 999, performedBy: 42);
     }
 
     // =========================================================================

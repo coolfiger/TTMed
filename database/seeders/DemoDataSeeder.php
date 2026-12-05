@@ -75,6 +75,8 @@ class DemoDataSeeder extends Seeder
             'vital_signs','queue_entries','queue_events','queue_number_sequences',
             'encounters','patient_medical_histories','patient_medications',
             'patient_conditions','patient_allergies','patients',
+            'inventory_count_lines','inventory_counts','inventory_adjustments','inventory_receipts','inventory_movements',
+            'inventory_levels','inventory_stock','inventory_batches','inventory_locations','inventory_suppliers',
             'inventory_transactions','inventory_items','inventory_categories',
             'doctor_availability','doctor_schedules','doctor_operating_hours',
             'doctors','staff_profiles','user_roles','users',
@@ -461,63 +463,127 @@ class DemoDataSeeder extends Seeder
     // ─────────────────────────────────────────────────────────────────────────
     protected function seedInventory(): void
     {
-        $catId = DB::connection($this->db)->table('inventory_categories')->insertGetId([
-            'name' => 'Consumables', 'code' => 'CONS', 'is_active' => true, 'sort_order' => 1,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $catMedId = DB::connection($this->db)->table('inventory_categories')->insertGetId([
-            'name' => 'Medications', 'code' => 'MEDS', 'is_active' => true, 'sort_order' => 2,
-            'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $db = DB::connection($this->db);
+        $now = now();
+        $admin = $this->userIds['rsharma'];
+        $cat = fn (string $name, string $code, int $o) => $db->table('inventory_categories')->insertGetId(
+            ['name' => $name, 'code' => $code, 'is_active' => true, 'sort_order' => $o, 'created_at' => $now, 'updated_at' => $now]);
+        $cats = ['MEDS' => $cat('Medications', 'MEDS', 1), 'VAX' => $cat('Vaccines', 'VAX', 2), 'DRESS' => $cat('Dressings & wound care', 'DRESS', 3),
+                 'CONS' => $cat('Clinical consumables', 'CONS', 4), 'PPE' => $cat('PPE', 'PPE', 5), 'LAB' => $cat('Point-of-care tests', 'LAB', 6)];
 
+        $sup = fn (string $name, string $contact, string $phone) => $db->table('inventory_suppliers')->insertGetId(
+            ['name' => $name, 'contact_name' => $contact, 'phone' => $phone, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
+        $sups = [$sup('Caribbean Medical Supplies Ltd', 'Anil Persad', '868-623-1100'), $sup('Island Pharma Distributors', 'Kerri-Ann Joseph', '868-657-2200'),
+                 $sup('TT Surgical & Dressings', 'Marcus Lee', '868-638-3300')];
+
+        // Storage locations per branch.
+        $loc = [];
+        foreach ($this->branchIds as $key => $branchId) {
+            $mk = fn (string $name, string $type, int $o) => $db->table('inventory_locations')->insertGetId(
+                ['branch_id' => $branchId, 'name' => $name, 'type' => $type, 'sort_order' => $o, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
+            $loc[$key] = ['store' => $mk('Main store', 'store', 1), 'room' => $mk('Treatment room', 'room', 2), 'fridge' => $mk('Vaccine fridge', 'fridge', 3)];
+            if ($key === 'MAIN') $loc[$key]['cd'] = $mk('Controlled drugs cabinet', 'controlled', 4);
+        }
+        $main = $this->branchIds['MAIN'];
+
+        // [code, name, type, cat, unit, pack_unit, pack_size, cost(cents/unit), reorder, reorder_qty, controlled, storage, count_group, extra]
         $items = [
-            ['Disposable Gloves (Box 100)', 'GLOVE-100', 'box',   350, 20,  50,  200, $catId,   false],
-            ['3-ply Surgical Masks (Box 50)','MASK-50',  'box',   120, 10,  20,  100, $catId,   false],
-            ['10ml Syringe',                 'SYR-10',   'unit',  800, 50,  100, 500, $catId,   false],
-            ['Gauze Pads 4x4 (Pkt 10)',      'GAUZE-4X4','packet',500, 20,  40,  200, $catId,   false],
-            ['IV Cannula 18G',               'CANN-18G', 'unit',  300, 30,  50,  200, $catId,   false],
-            ['Metformin 500mg (Tabs 100)',    'MET-500',  'bottle',200, 15,  30,  100, $catMedId, true],
-            ['Amlodipine 5mg (Tabs 28)',      'AML-5',    'pack',  180, 10,  20,   80, $catMedId, true],
-            ['Salbutamol Inhaler 100mcg',     'SAL-INH',  'unit',  100, 5,   10,   50, $catMedId, true],
-            ['Paracetamol 500mg (Tabs 100)',  'PARA-500', 'bottle',400, 20,  40,  200, $catMedId, false],
-            ['Amoxicillin 500mg (Caps 21)',   'AMOX-500', 'pack',  150, 8,   15,   60, $catMedId, true],
+            ['AMOX-500', 'Amoxicillin 500mg capsules', 'medicine', 'MEDS', 'capsule', 'box', 100, 45, 200, 1000, false, 'room', 'topup', ['generic_name' => 'Amoxicillin', 'strength' => '500mg', 'dosage_form' => 'capsule']],
+            ['PARA-500', 'Paracetamol 500mg tablets', 'medicine', 'MEDS', 'tablet', 'box', 100, 8, 300, 2000, false, 'room', 'topup', ['generic_name' => 'Paracetamol', 'strength' => '500mg', 'dosage_form' => 'tablet']],
+            ['MET-500', 'Metformin 500mg tablets', 'medicine', 'MEDS', 'tablet', 'bottle', 100, 12, 200, 1000, false, 'room', 'topup', ['generic_name' => 'Metformin', 'strength' => '500mg', 'dosage_form' => 'tablet']],
+            ['AML-5', 'Amlodipine 5mg tablets', 'medicine', 'MEDS', 'tablet', 'box', 28, 30, 112, 560, false, 'room', 'topup', ['generic_name' => 'Amlodipine', 'strength' => '5mg', 'dosage_form' => 'tablet']],
+            ['SAL-INH', 'Salbutamol 100mcg inhaler', 'medicine', 'MEDS', 'inhaler', null, 1, 3500, 10, 30, false, 'room', 'shift', ['generic_name' => 'Salbutamol', 'strength' => '100mcg', 'dosage_form' => 'inhaler']],
+            ['DICLO-INJ', 'Diclofenac 75mg/3ml injection', 'medicine', 'MEDS', 'ampoule', 'box', 10, 650, 20, 50, false, 'room', 'shift', ['generic_name' => 'Diclofenac', 'strength' => '75mg/3ml', 'dosage_form' => 'injection']],
+            ['CEFTR-1G', 'Ceftriaxone 1g injection', 'medicine', 'MEDS', 'vial', 'box', 10, 1800, 10, 30, false, 'room', 'shift', ['generic_name' => 'Ceftriaxone', 'strength' => '1g', 'dosage_form' => 'injection']],
+            ['NS-500', 'Sodium chloride 0.9% 500ml', 'medicine', 'MEDS', 'bag', 'carton', 20, 1200, 20, 60, false, 'room', 'shift', ['generic_name' => 'Sodium chloride', 'strength' => '0.9%', 'dosage_form' => 'IV infusion']],
+            ['MORPH-10', 'Morphine 10mg/ml injection', 'medicine', 'MEDS', 'ampoule', 'box', 10, 900, 5, 10, true, 'controlled', 'shift', ['generic_name' => 'Morphine sulfate', 'strength' => '10mg/ml', 'dosage_form' => 'injection']],
+            ['DIAZ-10', 'Diazepam 10mg/2ml injection', 'medicine', 'MEDS', 'ampoule', 'box', 10, 700, 5, 10, true, 'controlled', 'shift', ['generic_name' => 'Diazepam', 'strength' => '10mg/2ml', 'dosage_form' => 'injection']],
+            ['VAX-TDAP', 'Tdap vaccine', 'vaccine', 'VAX', 'dose', 'box', 10, 9500, 10, 30, false, 'fridge', 'shift', ['dosage_form' => 'injection']],
+            ['VAX-FLU', 'Influenza vaccine 2026-27', 'vaccine', 'VAX', 'dose', 'box', 10, 7500, 20, 50, false, 'fridge', 'shift', ['dosage_form' => 'injection']],
+            ['GAUZE-4', 'Gauze swabs 4x4 sterile', 'consumable', 'DRESS', 'pack', 'carton', 100, 60, 200, 1000, false, 'room', 'topup', []],
+            ['CREPE-10', 'Crepe bandage 10cm', 'consumable', 'DRESS', 'roll', 'box', 12, 450, 24, 96, false, 'room', 'topup', []],
+            ['DRESS-PK', 'Sterile dressing pack', 'consumable', 'DRESS', 'pack', 'box', 50, 850, 30, 100, false, 'room', 'shift', []],
+            ['SUT-30', 'Nylon suture 3-0', 'consumable', 'DRESS', 'each', 'box', 12, 1500, 12, 36, false, 'room', 'shift', []],
+            ['SYR-5', 'Syringe 5ml', 'consumable', 'CONS', 'each', 'box', 100, 35, 200, 1000, false, 'room', 'topup', []],
+            ['CANN-22', 'IV cannula 22G', 'consumable', 'CONS', 'each', 'box', 50, 400, 40, 150, false, 'room', 'shift', []],
+            ['GLOVE-M', 'Nitrile gloves, medium', 'consumable', 'PPE', 'pair', 'box', 50, 40, 500, 2000, false, 'room', 'topup', []],
+            ['MASK-3P', '3-ply surgical masks', 'consumable', 'PPE', 'each', 'box', 50, 25, 300, 1500, false, 'room', 'topup', []],
+            ['GLU-STRIP', 'Glucose test strips', 'reagent', 'LAB', 'strip', 'tub', 50, 120, 100, 500, false, 'room', 'topup', []],
+            ['ECG-PAD', 'ECG electrodes', 'consumable', 'CONS', 'each', 'pack', 50, 55, 100, 500, false, 'room', 'topup', []],
         ];
 
-        $adminUser = $this->userIds['rsharma'];
-        $branch    = $this->branchIds['MAIN'];
-
-        foreach ($items as [$name, $code, $unit, $qty, $reorder, $reorderQty, $cost, $catItemId, $trackExpiry]) {
-            $itemId = DB::connection($this->db)->table('inventory_items')->insertGetId([
-                'category_id'       => $catItemId,
-                'name'              => $name,
-                'code'              => $code,
-                'unit'              => $unit,
-                'quantity_on_hand'  => $qty,
-                'reorder_level'     => $reorder,
-                'reorder_quantity'  => $reorderQty,
-                'unit_cost'         => $cost * 100,
-                'is_active'         => true,
-                'track_expiry'      => $trackExpiry,
-                'expiry_date'       => $trackExpiry ? now()->addMonths(rand(6, 24))->format('Y-m-d') : null,
-                'supplier'          => 'TT Pharma Supplies Ltd.',
-                'created_at'        => now(),
-                'updated_at'        => now(),
+        $lot = fn () => strtoupper(chr(rand(65, 90)) . chr(rand(65, 90))) . rand(1000, 9999);
+        $seq = 0;
+        foreach ($items as [$code, $name, $type, $catKey, $unit, $packUnit, $pack, $cost, $reorder, $reorderQty, $cd, $storage, $group, $extra]) {
+            $seq++;
+            $itemId = $db->table('inventory_items')->insertGetId($extra + [
+                'category_id' => $cats[$catKey], 'item_type' => $type, 'name' => $name, 'code' => $code, 'unit' => $unit,
+                'pack_unit' => $packUnit, 'pack_size' => $pack, 'quantity_on_hand' => 0, 'reorder_level' => $reorder, 'reorder_quantity' => $reorderQty,
+                'unit_cost' => $cost, 'is_active' => true, 'track_expiry' => in_array($type, ['medicine', 'vaccine', 'reagent'], true),
+                'is_controlled' => $cd, 'storage' => $storage, 'count_group' => $group, 'supplier_id' => $sups[$seq % 3],
+                'expiry_warn_days' => $type === 'vaccine' ? 60 : 90, 'created_at' => $now->copy()->subDays(120), 'updated_at' => $now,
             ]);
 
-            DB::connection($this->db)->table('inventory_transactions')->insert([
-                'inventory_item_id' => $itemId,
-                'branch_id'         => $branch,
-                'transaction_type'  => 'receive',
-                'quantity'          => $qty,
-                'quantity_before'   => 0,
-                'quantity_after'    => $qty,
-                'reference'         => 'Opening stock',
-                'notes'             => 'Initial inventory load',
-                'performed_by'      => $adminUser,
-                'created_at'        => now()->subDays(30),
-                'updated_at'        => now()->subDays(30),
-            ]);
+            // Where it lives: vaccines in the fridge, controlled drugs in the cabinet, everything else in the store
+            // with a working supply in the treatment room.
+            $home = $type === 'vaccine' ? 'fridge' : ($cd ? 'cd' : 'store');
+            $plans = [['MAIN', $home]];
+            if (!$cd && $type !== 'vaccine') $plans[] = ['MAIN', 'room'];
+            if (!$cd && isset($this->branchIds['NORTH'])) $plans[] = ['NORTH', $type === 'vaccine' ? 'fridge' : 'store'];
+
+            // Two batches: an older one expiring sooner, a newer one later. A few deliberate problems for the alerts.
+            $batches = [
+                ['lot' => $lot(), 'expiry' => $now->copy()->addMonths(rand(4, 9))->endOfMonth(), 'received' => $now->copy()->subDays(110)],
+                ['lot' => $lot(), 'expiry' => $now->copy()->addMonths(rand(14, 30))->endOfMonth(), 'received' => $now->copy()->subDays(40)],
+            ];
+            if ($code === 'CEFTR-1G') $batches[0]['expiry'] = $now->copy()->addDays(18);   // expiring soon
+            if ($code === 'DICLO-INJ') $batches[0]['expiry'] = $now->copy()->subDays(6);   // expired, still on the shelf
+            if ($type === 'consumable' || $type === 'equipment') foreach ($batches as &$b) $b['expiry'] = $code === 'SUT-30' || $code === 'CANN-22' || $code === 'DRESS-PK' ? $b['expiry']->addYears(2) : null;
+            unset($b);
+
+            foreach ($batches as $bi => $b) {
+                $batchId = $db->table('inventory_batches')->insertGetId([
+                    'item_id' => $itemId, 'lot_number' => $b['lot'], 'expiry_date' => $b['expiry']?->toDateString(), 'supplier_id' => $sups[$seq % 3],
+                    'unit_cost' => $cost, 'received_on' => $b['received']->toDateString(), 'status' => 'active', 'created_at' => $b['received'], 'updated_at' => $b['received'],
+                ]);
+                foreach ($plans as $pi => [$branchKey, $where]) {
+                    $locId = $loc[$branchKey][$where];
+                    $qty = (int) round(($reorderQty / ($pi === 0 ? 1.5 : 4)) * ($bi === 0 ? 0.6 : 1));
+                    if ($code === 'GLOVE-M' && $pi === 0) $qty = (int) ($reorder / 4);           // low stock
+                    if ($code === 'ECG-PAD') $qty = 900;                                         // slow mover, overstocked
+                    if ($code === 'DIAZ-10' && $bi === 1) $qty = 0;
+                    if ($qty <= 0) continue;
+                    $this->invMove($db, $itemId, $batchId, $locId, $this->branchIds[$branchKey], 'receive', $qty, $qty, $cost, 'Delivery', $admin, $b['received']);
+                    $balance = $qty;
+                    // Usage over the period since delivery (not for the slow mover or the controlled drugs).
+                    if ($code !== 'ECG-PAD' && !$cd) {
+                        $days = $b['received']->diffInDays($now);
+                        for ($d = 3; $d < $days && $balance > 5; $d += rand(3, 9)) {
+                            $use = min($balance - 2, max(1, (int) round($qty / 25 * (rand(5, 15) / 10))));
+                            if ($use <= 0) break;
+                            $balance -= $use;
+                            $this->invMove($db, $itemId, $batchId, $locId, $this->branchIds[$branchKey], 'consume', -$use, $balance, $cost,
+                                $where === 'room' ? 'Treatment room use' : 'Issued for clinic use', $admin, $b['received']->copy()->addDays($d));
+                        }
+                    }
+                    $db->table('inventory_stock')->insert(['item_id' => $itemId, 'batch_id' => $batchId, 'location_id' => $locId, 'quantity' => $balance, 'created_at' => $now, 'updated_at' => $now]);
+                    $db->table('inventory_items')->where('id', $itemId)->increment('quantity_on_hand', $balance);
+                }
+            }
+            if ($type !== 'vaccine' && !$cd) {
+                $db->table('inventory_levels')->insert(['item_id' => $itemId, 'location_id' => $loc['MAIN']['room'],
+                    'min_level' => max(5, (int) ($reorder / 4)), 'max_level' => max(10, (int) ($reorder / 2)), 'created_at' => $now, 'updated_at' => $now]);
+            }
         }
+        $db->table('inventory_items')->where('code', 'ECG-PAD')->update(['max_level' => 300]);
+    }
+
+    private function invMove($db, int $item, int $batch, int $loc, int $branch, string $type, int $qty, int $balance, int $cost, string $reason, int $by, $at): void
+    {
+        $db->table('inventory_movements')->insert([
+            'group_uuid' => (string) \Illuminate\Support\Str::uuid(), 'item_id' => $item, 'batch_id' => $batch, 'location_id' => $loc, 'branch_id' => $branch,
+            'type' => $type, 'quantity' => $qty, 'balance_after' => $balance, 'unit_cost' => $cost, 'reason' => $reason, 'performed_by' => $by, 'created_at' => $at,
+        ]);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

@@ -2,6 +2,7 @@
 
 namespace App\Reports\Definitions;
 
+use App\Inventory\InventoryAlerts;
 use App\Reports\Report;
 use App\Reports\ReportFilters;
 
@@ -10,36 +11,46 @@ class InventoryStock extends Report
     public function key(): string { return 'inventory_stock'; }
     public function title(): string { return 'Stock levels & expiry'; }
     public function category(): string { return self::OPERATIONAL; }
-    public function description(): string { return 'Current stock with low-stock and out-of-stock flags, items expiring in the next 90 days and stock value.'; }
+    public function description(): string { return 'Stock on hand by batch with expiry, plus out-of-stock, low, expiring, slow-moving and overstock flags, and stock value at cost.'; }
     public function usesDateRange(): bool { return false; }
-    public function usesBranch(): bool { return false; }
 
     public function run(ReportFilters $f): array
     {
-        $cats = $this->db()->table('inventory_categories')->pluck('name', 'id');
-        $soon = now()->addDays(90)->toDateString();
-        $rows = $this->db()->table('inventory_items')->where('is_active', true)->orderBy('name')->get()->map(function ($i) use ($cats, $soon) {
-            $flag = $i->quantity_on_hand <= 0 ? 'Out of stock' : ($i->reorder_level !== null && $i->quantity_on_hand <= $i->reorder_level ? 'Reorder' : 'OK');
-            if ($i->track_expiry && $i->expiry_date) {
-                if ($i->expiry_date < now()->toDateString()) $flag = 'Expired';
-                elseif ($i->expiry_date <= $soon && $flag === 'OK') $flag = 'Expiring soon';
-            }
-            return ['item' => $i->name, 'code' => $i->code, 'category' => $cats[$i->category_id] ?? '—', 'on_hand' => (float) $i->quantity_on_hand, 'unit' => $i->unit,
-                    'reorder_level' => $i->reorder_level, 'reorder_qty' => $i->reorder_quantity, 'expiry' => $i->track_expiry ? $i->expiry_date : null,
-                    'value' => (int) round(((float) $i->quantity_on_hand) * (int) $i->unit_cost), 'supplier' => $i->supplier, 'status' => $flag];
-        })->all();
+        $today = now()->toDateString();
+        $rows = $this->branch($this->db()->table('inventory_stock as s'), $f, 'l.branch_id')
+            ->join('inventory_batches as b', 'b.id', '=', 's.batch_id')
+            ->join('inventory_locations as l', 'l.id', '=', 's.location_id')
+            ->join('branches as br', 'br.id', '=', 'l.branch_id')
+            ->join('inventory_items as i', 'i.id', '=', 's.item_id')
+            ->leftJoin('inventory_categories as c', 'c.id', '=', 'i.category_id')
+            ->where('s.quantity', '>', 0)
+            ->orderBy('i.name')->orderBy('b.expiry_date')
+            ->get(['i.name', 'i.code', 'i.unit', 'i.expiry_warn_days', 'c.name as category', 'b.lot_number', 'b.expiry_date', 'b.status', 'b.unit_cost',
+                   'l.name as location', 'br.name as branch', 's.quantity'])
+            ->map(function ($r) use ($today) {
+                $soon = now()->addDays($r->expiry_warn_days ?: 90)->toDateString();
+                $status = $r->status !== 'active' ? ucfirst($r->status) : ($r->expiry_date && $r->expiry_date < $today ? 'Expired'
+                    : ($r->expiry_date && $r->expiry_date <= $soon ? 'Expiring soon' : 'OK'));
+                return ['item' => $r->name, 'code' => $r->code, 'category' => $r->category ?? '—', 'lot' => $r->lot_number, 'expiry' => $r->expiry_date,
+                        'location' => $r->location . ' · ' . $r->branch, 'on_hand' => (int) $r->quantity, 'unit' => $r->unit,
+                        'value' => (int) $r->quantity * (int) $r->unit_cost, 'status' => $status];
+            })->all();
+
+        $a = app(InventoryAlerts::class)->compute($f->branchId ?: null);
         $n = fn ($s) => count(array_filter($rows, fn ($r) => $r['status'] === $s));
-        usort($rows, fn ($a, $b) => [array_search($a['status'], ['Expired', 'Out of stock', 'Reorder', 'Expiring soon', 'OK']), $a['item']] <=> [array_search($b['status'], ['Expired', 'Out of stock', 'Reorder', 'Expiring soon', 'OK']), $b['item']]);
         return [
-            'cards' => [self::card('Items', count($rows)), self::card('Out of stock', $n('Out of stock'), null, $n('Out of stock') ? 'alert' : 'normal'),
-                        self::card('Below reorder level', $n('Reorder'), null, $n('Reorder') ? 'warn' : 'normal'),
-                        self::card('Expired / expiring in 90 days', $n('Expired') + $n('Expiring soon'), null, $n('Expired') ? 'alert' : ($n('Expiring soon') ? 'warn' : 'normal')),
-                        self::card('Stock value', array_sum(array_column($rows, 'value')), 'At unit cost', 'normal', 'money')],
-            'columns' => ['item' => ['label' => 'Item'], 'code' => ['label' => 'Code'], 'category' => ['label' => 'Category'], 'on_hand' => ['label' => 'On hand', 'type' => 'decimal'],
-                          'unit' => ['label' => 'Unit'], 'reorder_level' => ['label' => 'Reorder level', 'type' => 'int'], 'reorder_qty' => ['label' => 'Reorder qty', 'type' => 'int'],
-                          'expiry' => ['label' => 'Expiry', 'type' => 'date'], 'value' => ['label' => 'Value', 'type' => 'money'], 'supplier' => ['label' => 'Supplier'], 'status' => ['label' => 'Status']],
+            'cards' => [
+                self::card('Batches in stock', count($rows)),
+                self::card('Out of stock items', count($a['out']), null, count($a['out']) ? 'alert' : 'normal'),
+                self::card('Below reorder level', count($a['low']), null, count($a['low']) ? 'warn' : 'normal'),
+                self::card('Expired / expiring batches', $n('Expired') + $n('Expiring soon'), null, $n('Expired') ? 'alert' : ($n('Expiring soon') ? 'warn' : 'normal')),
+                self::card('Stock value', array_sum(array_column($rows, 'value')), 'At cost', 'normal', 'money'),
+            ],
+            'columns' => ['item' => ['label' => 'Item'], 'code' => ['label' => 'Code'], 'category' => ['label' => 'Category'], 'lot' => ['label' => 'Lot'],
+                          'expiry' => ['label' => 'Expiry', 'type' => 'date'], 'location' => ['label' => 'Location'], 'on_hand' => ['label' => 'On hand', 'type' => 'int'],
+                          'unit' => ['label' => 'Unit'], 'value' => ['label' => 'Value', 'type' => 'money'], 'status' => ['label' => 'Status']],
             'rows' => $rows,
-            'notes' => ['Stock is held centre-wide, so this report covers all branches.'],
+            'notes' => ['Slow-moving (' . count($a['slow']) . '), dead stock (' . count($a['dead']) . ') and overstock (' . count($a['over']) . ') items are listed under Inventory → Alerts.'],
         ];
     }
 }

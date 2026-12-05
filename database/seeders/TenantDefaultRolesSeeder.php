@@ -130,8 +130,10 @@ class TenantDefaultRolesSeeder extends Seeder
             ['slug' => 'shifts.approve',            'module' => 'cash',          'name' => 'Approve shift reconciliation'],
             ['slug' => 'shifts.view',               'module' => 'cash',          'name' => 'View shifts'],
             // Inventory
-            ['slug' => 'inventory.view',            'module' => 'inventory',     'name' => 'View inventory'],
-            ['slug' => 'inventory.manage',          'module' => 'inventory',     'name' => 'Manage inventory'],
+            ['slug' => 'inventory.view',            'module' => 'inventory',     'name' => 'View and search inventory'],
+            ['slug' => 'inventory.count',           'module' => 'inventory',     'name' => 'Count stock, record use and request adjustments'],
+            ['slug' => 'inventory.manage',          'module' => 'inventory',     'name' => 'Inventory master: receive, upload, transfer, adjust and approve'],
+            ['slug' => 'inventory.controlled',      'module' => 'inventory',     'name' => 'Handle controlled drugs (Dangerous Drugs Act)'],
             // Reports
             ['slug' => 'reports.operational',       'module' => 'reports',       'name' => 'View operational reports'],
             ['slug' => 'reports.financial',         'module' => 'reports',       'name' => 'View financial reports'],
@@ -177,7 +179,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'lab.orders.create', 'lab.results.acknowledge',
             'appointments.view', 'appointments.create', 'appointments.edit', 'appointments.cancel', 'appointments.manage',
             'billing.view', 'reports.clinical',
-            'ai_scribe.use',
+            'ai_scribe.use', 'inventory.view',
         ];
 
         $nursePerms = [
@@ -187,6 +189,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'encounters.view',
             'documents.view', 'documents.upload',
             'appointments.view',
+            'inventory.view', 'inventory.count',
         ];
 
         $receptionistPerms = [
@@ -196,7 +199,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'billing.view', 'billing.create',
             'payments.collect', 'payments.view',
             'shifts.open', 'shifts.close', 'shifts.view',
-            'documents.view',
+            'documents.view', 'inventory.view',
         ];
 
         $accountantPerms = [
@@ -210,7 +213,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'patients.view', 'patients.create', 'patients.edit', 'patients.search',
             'documents.view', 'documents.upload', 'documents.download',
             'appointments.view',
-            'integrations.review',
+            'integrations.review', 'inventory.view',
         ];
 
         $managerPerms = array_merge($receptionistPerms, $accountantPerms, [
@@ -221,7 +224,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'settings.view', 'settings.manage',
             'reports.operational', 'reports.clinical', 'reports.financial', 'reports.export',
             'users.view', 'users.manage',
-            'inventory.view', 'inventory.manage',
+            'inventory.view', 'inventory.manage', 'inventory.count',
             'shifts.approve',
             'integrations.review',
         ]);

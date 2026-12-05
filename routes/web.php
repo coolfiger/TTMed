@@ -58,7 +58,8 @@ use App\Livewire\Tenant\Appointments\DoctorScheduleConfig;
 use App\Livewire\Tenant\Appointments\FollowUpDashboard;
 use App\Livewire\Tenant\Lab\LabOrderForm;
 use App\Livewire\Tenant\Lab\LabResultsViewer;
-use App\Livewire\Tenant\Inventory\InventoryManager;
+use App\Livewire\Tenant\Inventory\InventoryHub;
+use App\Http\Controllers\Tenant\InventoryTemplateController;
 use App\Livewire\Tenant\Reports\ReportCentre;
 use App\Http\Controllers\Tenant\ReportPrintController;
 use App\Http\Controllers\Tenant\ReportExportController;
@@ -305,8 +306,12 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
 
         // Inventory
         Route::middleware('permission:inventory.view')->group(function () {
-            Route::get('/inventory', InventoryManager::class)
+            Route::get('/inventory', InventoryHub::class)
                 ->name('tenant.inventory.index');
+        });
+        Route::middleware('permission:inventory.manage')->group(function () {
+            Route::get('/inventory/templates/{kind}', InventoryTemplateController::class)
+                ->name('tenant.inventory.template')->whereIn('kind', ['items', 'stock']);
         });
 
         // Reports — each report checks its own permission (reports.financial / .operational /
