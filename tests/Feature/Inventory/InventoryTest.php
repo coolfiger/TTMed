@@ -272,7 +272,9 @@ class InventoryTest extends TestCase
 
     public function test_migration_moves_existing_stock_into_an_opening_batch(): void
     {
-        Artisan::call('migrate:rollback', ['--database' => 'tenant', '--path' => 'database/migrations/tenant', '--step' => 2, '--force' => true]);
+        // Roll back to just before the inventory migration, however many migrations came after it.
+        $steps = DB::connection('tenant')->table('migrations')->where('migration', '>=', '2026_12_05_000001')->count();
+        Artisan::call('migrate:rollback', ['--database' => 'tenant', '--path' => 'database/migrations/tenant', '--step' => $steps, '--force' => true]);
         $db = DB::connection('tenant');
         $cat = $db->table('inventory_categories')->insertGetId(['name' => 'Medications', 'code' => 'MEDS', 'is_active' => true, 'sort_order' => 1, 'created_at' => now(), 'updated_at' => now()]);
         $id = $db->table('inventory_items')->insertGetId(['category_id' => $cat, 'name' => 'Old Paracetamol', 'code' => 'OLD-PARA', 'unit' => 'bottle',

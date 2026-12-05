@@ -142,17 +142,21 @@ class StockService
      */
     public function receive(User $user, InventoryLocation $loc, array $lines, array $header = []): InventoryReceipt
     {
-        $this->require($user, 'inventory.manage');
-        $this->requireLocation($user, $loc);
+        // Deliveries against a purchase order can be received by purchasing staff; ad-hoc
+        // deliveries need an inventory master.
+        $perm = !empty($header['purchase_order_id']) && $user->hasPermission('purchasing.receive') ? 'purchasing.receive' : 'inventory.manage';
+        $this->require($user, $perm);
+        if ($perm === 'inventory.manage') $this->requireLocation($user, $loc);
         if (!$lines) throw new InventoryException('Add at least one item.');
 
-        return DB::connection('tenant')->transaction(function () use ($user, $loc, $lines, $header) {
+        return DB::connection('tenant')->transaction(function () use ($user, $loc, $lines, $header, $perm) {
             $group = (string) Str::uuid();
             $total = 0;
+            $written = [];
             foreach ($lines as $i => $l) {
                 $n = $i + 1;
                 $item = InventoryItem::on('tenant')->find($l['item_id'] ?? 0) ?? throw new InventoryException("Line {$n}: unknown item.");
-                $this->requireForItem($user, $item, 'inventory.manage');
+                $this->requireForItem($user, $item, $perm);
                 $qty = (int) ($l['quantity'] ?? 0);
                 if ($qty <= 0) throw new InventoryException("Line {$n} ({$item->name}): quantity must be more than zero.");
                 $lot = trim((string) ($l['lot_number'] ?? ''));
@@ -179,9 +183,12 @@ class StockService
                         'received_on' => $header['received_on'] ?? today()->toDateString(),
                     ]);
                 }
-                $this->post($batch, $loc, $qty, 'receive', $user, ['group' => $group, 'reason' => $header['invoice_number'] ?? null, 'ref_type' => 'receipt']);
+                $this->post($batch, $loc, $qty, 'receive', $user, ['group' => $group, 'reason' => $header['reason'] ?? ($header['invoice_number'] ?? null), 'ref_type' => 'receipt']);
                 $item->update(['unit_cost' => $cost, 'supplier_id' => $header['supplier_id'] ?? $item->supplier_id]);
                 $total += $qty * $cost;
+                $written[] = ['purchase_order_line_id' => $l['po_line_id'] ?? null, 'item_id' => $item->id, 'batch_id' => $batch->id,
+                    'location_id' => $loc->id, 'lot_number' => $batch->lot_number, 'expiry_date' => $batch->expiry_date?->toDateString(),
+                    'quantity' => $qty, 'unit_cost' => $cost, 'note' => isset($l['note']) ? mb_substr((string) $l['note'], 0, 255) : null, 'created_at' => now()];
             }
 
             $receipt = InventoryReceipt::on('tenant')->create([
@@ -189,8 +196,10 @@ class StockService
                 'supplier_id' => $header['supplier_id'] ?? null, 'invoice_number' => $header['invoice_number'] ?? null,
                 'received_on' => $header['received_on'] ?? today()->toDateString(), 'line_count' => count($lines),
                 'total_cost' => $total, 'source' => $header['source'] ?? 'manual', 'notes' => $header['notes'] ?? null,
-                'received_by' => $user->id,
+                'received_by' => $user->id, 'purchase_order_id' => $header['purchase_order_id'] ?? null,
+                'supplier_invoice_number' => $header['supplier_invoice_number'] ?? null, 'supplier_invoice_total' => $header['supplier_invoice_total'] ?? null,
             ]);
+            foreach ($written as $w) DB::connection('tenant')->table('inventory_receipt_lines')->insert($w + ['receipt_id' => $receipt->id]);
             InventoryMovement::on('tenant')->where('group_uuid', $group)->update(['reference_id' => $receipt->id]);
             $this->audit->logTenant('inventory.received', 'inventory_receipt', $receipt->id, null,
                 ['location_id' => $loc->id, 'lines' => count($lines), 'total_cost' => $total, 'source' => $receipt->source]);

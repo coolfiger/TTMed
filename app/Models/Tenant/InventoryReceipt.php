@@ -19,4 +19,6 @@ class InventoryReceipt extends Model
     public function supplier(): BelongsTo { return $this->belongsTo(InventorySupplier::class, 'supplier_id'); }
     public function location(): BelongsTo { return $this->belongsTo(InventoryLocation::class, 'location_id'); }
     public function receiver(): BelongsTo { return $this->belongsTo(User::class, 'received_by'); }
+    public function lines(): HasMany { return $this->hasMany(InventoryReceiptLine::class, 'receipt_id'); }
+    public function order(): BelongsTo { return $this->belongsTo(PurchaseOrder::class, 'purchase_order_id'); }
 }

@@ -125,8 +125,8 @@
 
                 {{-- Accounts (sub-menu) --}}
                 @php
-                    $canAccounts = $user?->hasAnyPermission(['billing.view','payments.view','shifts.view']);
-                    $inAccounts  = request()->routeIs('tenant.billing.*') || request()->routeIs('tenant.payments.*');
+                    $canAccounts = $user?->hasAnyPermission(['billing.view','payments.view','shifts.view','purchasing.view']);
+                    $inAccounts  = request()->routeIs('tenant.billing.*') || request()->routeIs('tenant.payments.*') || request()->routeIs('tenant.purchasing.*');
                 @endphp
                 @if($canAccounts)
                 <li x-data="{ open: {{ $inAccounts ? 'true' : 'false' }} }">
@@ -170,6 +170,22 @@
                             <a href="{{ route('tenant.billing.shifts') }}"
                                class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ $subActive ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Cash Mgmt
+                            </a>
+                        </li>
+                        @endif
+                        @if($user?->hasPermission('purchasing.view'))
+                        @php $subActive = request()->routeIs('tenant.purchasing.*') && !request()->routeIs('tenant.purchasing.suppliers.*'); @endphp
+                        <li>
+                            <a href="{{ route('tenant.purchasing.index') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ $subActive ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Purchase Orders
+                            </a>
+                        </li>
+                        @php $subActive = request()->routeIs('tenant.purchasing.suppliers.*'); @endphp
+                        <li>
+                            <a href="{{ route('tenant.purchasing.suppliers.index') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors {{ $subActive ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Suppliers
                             </a>
                         </li>
                         @endif

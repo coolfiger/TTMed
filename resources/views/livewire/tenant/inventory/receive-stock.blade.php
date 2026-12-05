@@ -6,6 +6,9 @@
 @endphp
 <div class="space-y-4 max-w-6xl">
     @include('livewire.tenant.inventory._flash')
+    @if(Auth::guard('tenant')->user()?->hasPermission('purchasing.view'))
+        <div class="rounded-lg bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm text-blue-900">Delivery against a purchase order? Receive it from the order in <a href="{{ route('tenant.purchasing.index', ['view' => 'receive']) }}" class="font-semibold underline">Accounts → Purchase Orders</a> so the order is updated too. Use this screen for stock that arrived without an order.</div>
+    @endif
 
     <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
         <div class="grid grid-cols-2 md:grid-cols-5 gap-3">

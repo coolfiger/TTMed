@@ -14,5 +14,8 @@ class InventorySupplier extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'payment_terms_days' => 'integer', 'lead_time_days' => 'integer'];
+
+    public function orders(): HasMany { return $this->hasMany(PurchaseOrder::class, 'supplier_id'); }
+    public function items(): HasMany { return $this->hasMany(InventoryItem::class, 'supplier_id'); }
 }

@@ -134,6 +134,11 @@ class TenantDefaultRolesSeeder extends Seeder
             ['slug' => 'inventory.count',           'module' => 'inventory',     'name' => 'Count stock, record use and request adjustments'],
             ['slug' => 'inventory.manage',          'module' => 'inventory',     'name' => 'Inventory master: receive, upload, transfer, adjust and approve'],
             ['slug' => 'inventory.controlled',      'module' => 'inventory',     'name' => 'Handle controlled drugs (Dangerous Drugs Act)'],
+            // Purchasing
+            ['slug' => 'purchasing.view',           'module' => 'purchasing',    'name' => 'View purchase orders and suppliers'],
+            ['slug' => 'purchasing.create',         'module' => 'purchasing',    'name' => 'Create purchase orders and manage suppliers'],
+            ['slug' => 'purchasing.approve',        'module' => 'purchasing',    'name' => 'Approve purchase orders'],
+            ['slug' => 'purchasing.receive',        'module' => 'purchasing',    'name' => 'Receive deliveries against purchase orders'],
             // Reports
             ['slug' => 'reports.operational',       'module' => 'reports',       'name' => 'View operational reports'],
             ['slug' => 'reports.financial',         'module' => 'reports',       'name' => 'View financial reports'],
@@ -207,6 +212,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'payments.view', 'payments.refund',
             'shifts.view', 'shifts.approve',
             'reports.financial', 'reports.export',
+            'purchasing.view', 'purchasing.approve',
         ];
 
         $recordsClerkPerms = [
@@ -225,6 +231,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'reports.operational', 'reports.clinical', 'reports.financial', 'reports.export',
             'users.view', 'users.manage',
             'inventory.view', 'inventory.manage', 'inventory.count',
+            'purchasing.view', 'purchasing.create', 'purchasing.approve', 'purchasing.receive',
             'shifts.approve',
             'integrations.review',
         ]);
@@ -241,7 +248,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'tenant.cashier'        => ['payments.collect', 'payments.view', 'shifts.open', 'shifts.close', 'shifts.view', 'billing.view'],
             'tenant.records_clerk'  => $recordsClerkPerms,
             'tenant.accountant'     => $accountantPerms,
-            'tenant.auditor'        => ['patients.view', 'billing.view', 'payments.view', 'reports.financial', 'reports.operational'],
+            'tenant.auditor'        => ['patients.view', 'billing.view', 'payments.view', 'reports.financial', 'reports.operational', 'purchasing.view'],
         ];
     }
 }

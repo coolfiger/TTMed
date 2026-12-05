@@ -1,0 +1,191 @@
+<?php
+
+namespace Tests\Feature\Inventory;
+
+use App\Models\Tenant\InventoryItem;
+use App\Models\Tenant\InventoryLocation;
+use App\Models\Tenant\InventoryReceiptLine;
+use App\Models\Tenant\InventoryStock;
+use App\Models\Tenant\InventorySupplier;
+use App\Models\Tenant\PurchaseOrder;
+use App\Models\Tenant\User;
+use App\Purchasing\PurchasingException;
+use App\Purchasing\PurchasingService;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class PurchasingTest extends TestCase
+{
+    private InventoryLocation $store;
+    private InventorySupplier $supplier;
+    private InventoryItem $amox;
+    private InventoryItem $gloves;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Artisan::call('migrate', ['--database' => 'tenant', '--path' => 'database/migrations/tenant', '--force' => true]);
+        $branch = DB::connection('tenant')->table('branches')->insertGetId(['name' => 'Main', 'is_main' => true, 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        $this->store = InventoryLocation::on('tenant')->create(['branch_id' => $branch, 'name' => 'Store', 'type' => 'store', 'is_active' => true]);
+        $this->supplier = InventorySupplier::on('tenant')->create(['name' => 'Island Pharma', 'is_active' => true, 'payment_terms_days' => 30]);
+        $this->amox = InventoryItem::on('tenant')->create(['name' => 'Amoxicillin 500mg', 'code' => 'AMOX', 'unit' => 'capsule', 'item_type' => 'medicine',
+            'pack_size' => 100, 'pack_unit' => 'box', 'unit_cost' => 45, 'is_active' => true, 'track_expiry' => true]);
+        $this->gloves = InventoryItem::on('tenant')->create(['name' => 'Gloves', 'code' => 'GLV', 'unit' => 'pair', 'item_type' => 'consumable',
+            'pack_size' => 50, 'unit_cost' => 40, 'is_active' => true]);
+    }
+
+    private function user(array $perms): User
+    {
+        $db = DB::connection('tenant');
+        $role = $db->table('roles')->insertGetId(['name' => 'R' . uniqid(), 'slug' => 'r.' . uniqid(), 'created_at' => now(), 'updated_at' => now()]);
+        foreach ($perms as $slug) {
+            $pid = $db->table('permissions')->where('slug', $slug)->value('id') ?? $db->table('permissions')->insertGetId(['slug' => $slug, 'name' => $slug, 'module' => 'x']);
+            $db->table('role_permissions')->insert(['role_id' => $role, 'permission_id' => $pid]);
+        }
+        $u = User::on('tenant')->forceCreate(['username' => 'u' . uniqid(), 'name' => 'Buyer ' . uniqid(), 'password' => 'x', 'is_active' => true]);
+        $db->table('user_roles')->insert(['user_id' => $u->id, 'role_id' => $role]);
+        Auth::shouldReceive('guard')->andReturnSelf()->byDefault();
+        Auth::shouldReceive('id')->andReturn($u->id)->byDefault();
+        return $u->fresh();
+    }
+
+    private function buyer(): User { return $this->user(['purchasing.view', 'purchasing.create', 'purchasing.receive']); }
+    private function svc(): PurchasingService { return app(PurchasingService::class); }
+
+    private function order(User $u, int $boxes = 10, int $pricePerBox = 4500): PurchaseOrder
+    {
+        return $this->svc()->save($u, null, ['supplier_id' => $this->supplier->id, 'location_id' => $this->store->id, 'shipping' => 1000], [
+            ['item_id' => $this->amox->id, 'order_unit' => 'pack', 'quantity' => $boxes, 'unit_cost' => $pricePerBox, 'vat_rate' => 0],
+            ['item_id' => $this->gloves->id, 'order_unit' => 'unit', 'quantity' => 200, 'unit_cost' => 40, 'vat_rate' => 12.5],
+        ]);
+    }
+
+    public function test_order_totals_numbering_and_vat(): void
+    {
+        $u = $this->buyer();
+        $po = $this->order($u);
+        $this->assertSame('PO-000001', $po->po_number);
+        $this->assertSame('PO-000002', $this->order($u)->po_number);
+        $amox = $po->lines->firstWhere('item_id', $this->amox->id);
+        $this->assertSame(1000, $amox->quantity);          // 10 boxes × 100 capsules
+        $this->assertSame(45, $amox->unit_cost);           // per capsule
+        $this->assertSame(45000 + 8000, $po->subtotal);    // $450.00 + 200 × $0.40
+        $this->assertSame(1000, $po->vat_total);           // 12.5% of $80.00
+        $this->assertSame(45000 + 8000 + 1000 + 1000, $po->total);
+        $this->assertSame('created', $po->events()->first()->action);
+    }
+
+    public function test_approval_limit_and_segregation_of_duties(): void
+    {
+        $u = $this->buyer();
+        $small = $this->svc()->submit($u, $this->order($u));
+        $this->assertSame('approved', $small->status);           // under TTD 5,000
+
+        $big = $this->svc()->submit($u, $this->order($u, 200, 4500)); // TTD 9,000+
+        $this->assertSame('pending_approval', $big->status);
+        $approverWhoRaisedIt = $this->user(['purchasing.view', 'purchasing.create', 'purchasing.approve']);
+        try { $this->svc()->approve($u, $big); $this->fail(); } catch (PurchasingException $e) { $this->assertStringContainsString('permission', $e->getMessage()); }
+
+        $boss = $this->user(['purchasing.view', 'purchasing.approve']);
+        $this->svc()->reject($boss, $big, 'Order 100 boxes only');
+        $this->assertSame('draft', $big->fresh()->status);
+        $this->svc()->submit($u, $big->fresh());
+        $this->svc()->approve($boss, $big->fresh(), 'OK');
+        $this->assertSame('approved', $big->fresh()->status);
+        $this->assertSame(['created', 'submitted', 'rejected', 'submitted', 'approved'], $big->events()->pluck('action')->all());
+
+        // Someone who raised the order can't approve it, even with approval rights.
+        $po = $this->svc()->save($approverWhoRaisedIt, null, ['supplier_id' => $this->supplier->id, 'location_id' => $this->store->id],
+            [['item_id' => $this->amox->id, 'order_unit' => 'pack', 'quantity' => 300, 'unit_cost' => 4500, 'vat_rate' => 0]]);
+        $this->svc()->submit($approverWhoRaisedIt, $po);
+        $this->expectException(PurchasingException::class);
+        $this->svc()->approve($approverWhoRaisedIt, $po->fresh());
+    }
+
+    public function test_only_drafts_can_be_edited(): void
+    {
+        $u = $this->buyer();
+        $po = $this->svc()->submit($u, $this->order($u));
+        $this->expectException(PurchasingException::class);
+        $this->svc()->save($u, $po, ['supplier_id' => $this->supplier->id, 'location_id' => $this->store->id], [['item_id' => $this->gloves->id, 'quantity' => 1, 'unit_cost' => 1]]);
+    }
+
+    public function test_partial_receipts_with_split_lots_then_close_short(): void
+    {
+        $u = $this->buyer();
+        $po = $this->svc()->markOrdered($u, $this->svc()->submit($u, $this->order($u)));
+        $amox = $po->lines()->where('item_id', $this->amox->id)->first();
+        $gloves = $po->lines()->where('item_id', $this->gloves->id)->first();
+
+        // Lot and expiry are required for the medicine.
+        try {
+            $this->svc()->receive($u, $po, [['po_line_id' => $amox->id, 'quantity' => 100]]);
+            $this->fail();
+        } catch (PurchasingException $e) { $this->assertStringContainsString('lot number and expiry', $e->getMessage()); }
+
+        // First delivery: amoxicillin in two lots, invoiced at a different price; gloves part.
+        $r = $this->svc()->receive($u, $po, [
+            ['po_line_id' => $amox->id, 'quantity' => 300, 'lot_number' => 'A1', 'expiry_date' => now()->addYear()->toDateString()],
+            ['po_line_id' => $amox->id, 'quantity' => 200, 'lot_number' => 'A2', 'expiry_date' => now()->addYears(2)->toDateString(), 'unit_cost' => 48],
+            ['po_line_id' => $gloves->id, 'quantity' => 100],
+        ], ['supplier_invoice_number' => 'INV-55', 'supplier_invoice_total' => 22000]);
+        $po->refresh();
+        $this->assertSame('partially_received', $po->status);
+        $this->assertSame(500, $amox->fresh()->quantity_received);
+        $this->assertSame(600, (int) InventoryStock::on('tenant')->where('location_id', $this->store->id)->sum('quantity'));
+        $this->assertSame('order', $r->source);
+        $this->assertSame($po->id, (int) $r->purchase_order_id);
+        $this->assertSame(3, InventoryReceiptLine::on('tenant')->where('receipt_id', $r->id)->count());
+        $this->assertSame(2, InventoryReceiptLine::on('tenant')->where('purchase_order_line_id', $amox->id)->distinct('batch_id')->count('batch_id'));
+        $ev = $po->events()->where('action', 'received')->first();
+        $this->assertArrayHasKey('price_changes', $ev->meta);
+
+        // Over-receiving is refused.
+        try {
+            $this->svc()->receive($u, $po, [['po_line_id' => $gloves->id, 'quantity' => 101]]);
+            $this->fail();
+        } catch (PurchasingException $e) { $this->assertStringContainsString('only 100 still due', $e->getMessage()); }
+
+        // Can't cancel once stock arrived; close short instead.
+        try { $this->svc()->cancel($u, $po, 'x'); $this->fail(); } catch (PurchasingException) {}
+        $this->svc()->closeShort($u, $po, 'Supplier out of stock');
+        $po->refresh();
+        $this->assertSame('closed', $po->status);
+        $this->assertSame(500, $amox->fresh()->quantity_cancelled);
+        $this->assertSame(0, $amox->fresh()->outstanding());
+        $this->expectException(PurchasingException::class);
+        $this->svc()->receive($u, $po, [['po_line_id' => $gloves->id, 'quantity' => 1]]);
+    }
+
+    public function test_full_receipt_completes_order_and_receiver_needs_permission(): void
+    {
+        $u = $this->buyer();
+        $po = $this->svc()->submit($u, $this->order($u, 1, 4500));
+        $lines = $po->lines()->get();
+        $viewer = $this->user(['purchasing.view']);
+        try { $this->svc()->receive($viewer, $po, [['po_line_id' => $lines[1]->id, 'quantity' => 1]]); $this->fail(); }
+        catch (PurchasingException $e) { $this->assertStringContainsString('permission', $e->getMessage()); }
+
+        $this->svc()->receive($u, $po, [
+            ['po_line_id' => $lines[0]->id, 'quantity' => 100, 'lot_number' => 'Z9', 'expiry_date' => now()->addYear()->toDateString()],
+            ['po_line_id' => $lines[1]->id, 'quantity' => 200],
+        ]);
+        $this->assertSame('received', $po->fresh()->status);
+        $this->assertNotNull($po->fresh()->received_at);
+        $this->assertTrue(DB::connection('tenant')->table('audit_logs')->where('action', 'purchasing.received')->exists());
+        $this->assertTrue(DB::connection('tenant')->table('audit_logs')->where('action', 'inventory.received')->exists());
+    }
+
+    public function test_cancel_needs_reason_and_blocks_receiving(): void
+    {
+        $u = $this->buyer();
+        $po = $this->svc()->submit($u, $this->order($u));
+        try { $this->svc()->cancel($u, $po, ' '); $this->fail(); } catch (PurchasingException) {}
+        $this->svc()->cancel($u, $po, 'Duplicate order');
+        $this->assertSame('cancelled', $po->fresh()->status);
+        $this->expectException(PurchasingException::class);
+        $this->svc()->receive($u, $po->fresh(), [['po_line_id' => $po->lines()->first()->id, 'quantity' => 1, 'lot_number' => 'X', 'expiry_date' => now()->addYear()->toDateString()]]);
+    }
+}

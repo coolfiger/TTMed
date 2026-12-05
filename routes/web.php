@@ -60,6 +60,13 @@ use App\Livewire\Tenant\Lab\LabOrderForm;
 use App\Livewire\Tenant\Lab\LabResultsViewer;
 use App\Livewire\Tenant\Inventory\InventoryHub;
 use App\Http\Controllers\Tenant\InventoryTemplateController;
+use App\Http\Controllers\Tenant\PurchaseOrderPrintController;
+use App\Livewire\Tenant\Purchasing\PurchaseOrderEditor;
+use App\Livewire\Tenant\Purchasing\PurchaseOrderList;
+use App\Livewire\Tenant\Purchasing\PurchaseOrderShow;
+use App\Livewire\Tenant\Purchasing\SupplierForm;
+use App\Livewire\Tenant\Purchasing\SupplierList;
+use App\Livewire\Tenant\Purchasing\SupplierShow;
 use App\Livewire\Tenant\Reports\ReportCentre;
 use App\Http\Controllers\Tenant\ReportPrintController;
 use App\Http\Controllers\Tenant\ReportExportController;
@@ -308,6 +315,20 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::middleware('permission:inventory.view')->group(function () {
             Route::get('/inventory', InventoryHub::class)
                 ->name('tenant.inventory.index');
+        });
+        // Purchasing (under Accounts). Each page re-checks its own permission.
+        Route::middleware('permission:purchasing.view')->group(function () {
+            Route::get('/purchasing', PurchaseOrderList::class)->name('tenant.purchasing.index');
+            Route::get('/purchasing/suppliers', SupplierList::class)->name('tenant.purchasing.suppliers.index');
+            Route::get('/purchasing/suppliers/{id}', SupplierShow::class)->name('tenant.purchasing.suppliers.show')->whereNumber('id');
+            Route::get('/purchasing/orders/{id}', PurchaseOrderShow::class)->name('tenant.purchasing.show')->whereNumber('id');
+            Route::get('/purchasing/orders/{id}/print', PurchaseOrderPrintController::class)->name('tenant.purchasing.print')->whereNumber('id');
+        });
+        Route::middleware('permission:purchasing.create')->group(function () {
+            Route::get('/purchasing/orders/new', PurchaseOrderEditor::class)->name('tenant.purchasing.create');
+            Route::get('/purchasing/orders/{id}/edit', PurchaseOrderEditor::class)->name('tenant.purchasing.edit')->whereNumber('id');
+            Route::get('/purchasing/suppliers/new', SupplierForm::class)->name('tenant.purchasing.suppliers.create');
+            Route::get('/purchasing/suppliers/{id}/edit', SupplierForm::class)->name('tenant.purchasing.suppliers.edit')->whereNumber('id');
         });
         Route::middleware('permission:inventory.manage')->group(function () {
             Route::get('/inventory/templates/{kind}', InventoryTemplateController::class)

@@ -75,6 +75,7 @@ class DemoDataSeeder extends Seeder
             'vital_signs','queue_entries','queue_events','queue_number_sequences',
             'encounters','patient_medical_histories','patient_medications',
             'patient_conditions','patient_allergies','patients',
+            'purchase_order_events','purchase_order_lines','purchase_orders','purchase_order_sequences','inventory_receipt_lines',
             'inventory_count_lines','inventory_counts','inventory_adjustments','inventory_receipts','inventory_movements',
             'inventory_levels','inventory_stock','inventory_batches','inventory_locations','inventory_suppliers',
             'inventory_transactions','inventory_items','inventory_categories',
@@ -471,10 +472,16 @@ class DemoDataSeeder extends Seeder
         $cats = ['MEDS' => $cat('Medications', 'MEDS', 1), 'VAX' => $cat('Vaccines', 'VAX', 2), 'DRESS' => $cat('Dressings & wound care', 'DRESS', 3),
                  'CONS' => $cat('Clinical consumables', 'CONS', 4), 'PPE' => $cat('PPE', 'PPE', 5), 'LAB' => $cat('Point-of-care tests', 'LAB', 6)];
 
-        $sup = fn (string $name, string $contact, string $phone) => $db->table('inventory_suppliers')->insertGetId(
-            ['name' => $name, 'contact_name' => $contact, 'phone' => $phone, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
-        $sups = [$sup('Caribbean Medical Supplies Ltd', 'Anil Persad', '868-623-1100'), $sup('Island Pharma Distributors', 'Kerri-Ann Joseph', '868-657-2200'),
-                 $sup('TT Surgical & Dressings', 'Marcus Lee', '868-638-3300')];
+        $sup = fn (string $name, string $code, string $contact, string $phone, string $email, string $address, string $city, int $terms, int $lead)
+            => $db->table('inventory_suppliers')->insertGetId(['name' => $name, 'code' => $code, 'contact_name' => $contact, 'phone' => $phone,
+                'email' => $email, 'order_email' => $email, 'address' => $address, 'city' => $city, 'payment_terms_days' => $terms, 'lead_time_days' => $lead,
+                'vat_number' => '1' . rand(10000000, 99999999), 'bir_number' => (string) rand(100000, 999999), 'account_number' => 'CUST-' . rand(1000, 9999),
+                'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
+        $sups = [
+            $sup('Caribbean Medical Supplies Ltd', 'CMS', 'Anil Persad', '868-623-1100', 'orders@cms-demo.tt', '14 Agra Street', 'St James', 30, 5),
+            $sup('Island Pharma Distributors', 'IPD', 'Kerri-Ann Joseph', '868-657-2200', 'sales@ipd-demo.tt', 'Lot 3, O\'Meara Industrial Estate', 'Arima', 45, 7),
+            $sup('TT Surgical & Dressings', 'TTSD', 'Marcus Lee', '868-638-3300', 'orders@ttsd-demo.tt', '22 Eastern Main Road', 'Laventille', 30, 3),
+        ];
 
         // Storage locations per branch.
         $loc = [];
@@ -576,6 +583,49 @@ class DemoDataSeeder extends Seeder
             }
         }
         $db->table('inventory_items')->where('code', 'ECG-PAD')->update(['max_level' => 300]);
+        $this->seedPurchaseOrders($sups, $loc[array_key_first($loc)]['store']);
+    }
+
+    /** A handful of purchase orders in different states, created through the real workflow. */
+    private function seedPurchaseOrders(array $sups, int $storeId): void
+    {
+        $admin = \App\Models\Tenant\User::on($this->db)->find($this->userIds['rsharma']);
+        if (!$admin || !$admin->hasPermission('purchasing.create')) return;
+        $svc = app(\App\Purchasing\PurchasingService::class);
+        $item = fn (string $code) => \App\Models\Tenant\InventoryItem::on($this->db)->where('code', $code)->first();
+        $line = fn (string $code, int $qty, string $unit = 'pack') => ['item_id' => $item($code)->id, 'order_unit' => $unit, 'quantity' => $qty,
+            'unit_cost' => $item($code)->unit_cost * ($unit === 'pack' ? $item($code)->pack_size : 1),
+            'vat_rate' => in_array($item($code)->item_type, ['medicine', 'vaccine'], true) ? 0 : 12.5];
+        $head = fn (int $sup, int $daysAgo) => ['supplier_id' => $sup, 'location_id' => $storeId, 'order_date' => now()->subDays($daysAgo)->toDateString(),
+            'expected_date' => now()->subDays($daysAgo)->addDays(5)->toDateString()];
+
+        // Received in full, in two lots.
+        $po = $svc->save($admin, null, $head($sups[1], 21), [$line('AMOX-500', 5), $line('PARA-500', 10)]);
+        $po = $svc->markOrdered($admin, $svc->submit($admin, $po));
+        $l = $po->lines()->get();
+        $svc->receive($admin, $po, [
+            ['po_line_id' => $l[0]->id, 'quantity' => 300, 'lot_number' => 'AMX' . rand(1000, 9999), 'expiry_date' => now()->addMonths(20)->endOfMonth()->toDateString()],
+            ['po_line_id' => $l[0]->id, 'quantity' => 200, 'lot_number' => 'AMX' . rand(1000, 9999), 'expiry_date' => now()->addMonths(26)->endOfMonth()->toDateString()],
+            ['po_line_id' => $l[1]->id, 'quantity' => 1000, 'lot_number' => 'PCM' . rand(1000, 9999), 'expiry_date' => now()->addMonths(30)->endOfMonth()->toDateString()],
+        ], ['supplier_invoice_number' => 'IPD-' . rand(10000, 99999), 'received_on' => now()->subDays(16)->toDateString()]);
+
+        // Partly received: gloves arrived, dressings still due.
+        $po = $svc->save($admin, null, $head($sups[2], 6), [$line('GLOVE-M', 20), $line('DRESS-PK', 2), $line('SUT-30', 3)]);
+        $po = $svc->markOrdered($admin, $svc->submit($admin, $po));
+        $l = $po->lines()->get();
+        $svc->receive($admin, $po, [['po_line_id' => $l[0]->id, 'quantity' => 1000, 'lot_number' => 'GLV' . rand(1000, 9999)]],
+            ['supplier_invoice_number' => 'TTSD-' . rand(10000, 99999), 'received_on' => now()->subDays(2)->toDateString()]);
+
+        // Ordered, waiting for delivery.
+        $po = $svc->save($admin, null, $head($sups[0], 2) + ['notes' => 'Vaccines must arrive in a cold box, 2–8 °C.'], [$line('VAX-FLU', 3), $line('VAX-TDAP', 2)]);
+        $svc->markOrdered($admin, $svc->submit($admin, $po));
+
+        // Large order waiting for a second person to approve.
+        $po = $svc->save($admin, null, $head($sups[1], 1), [$line('CEFTR-1G', 30), $line('NS-500', 10), $line('SAL-INH', 40, 'unit')]);
+        $svc->submit($admin, $po);
+
+        // A draft still being prepared.
+        $svc->save($admin, null, $head($sups[2], 0), [$line('CREPE-10', 4), $line('GAUZE-4', 5)]);
     }
 
     private function invMove($db, int $item, int $batch, int $loc, int $branch, string $type, int $qty, int $balance, int $cost, string $reason, int $by, $at): void

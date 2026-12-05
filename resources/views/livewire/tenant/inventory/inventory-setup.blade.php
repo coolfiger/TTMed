@@ -117,6 +117,9 @@
         </div>
 
     @elseif($section === 'suppliers')
+        @if(Auth::guard('tenant')->user()?->hasPermission('purchasing.view'))
+            <div class="rounded-lg bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm text-blue-900">Full supplier records (terms, VAT and BIR numbers, order history) are in <a href="{{ route('tenant.purchasing.suppliers.index') }}" class="font-semibold underline">Accounts → Suppliers</a>. The quick form below adds the basics.</div>
+        @endif
         <div class="{{ $card }} p-4 grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
             <label><span class="{{ $lbl }}">Name</span><input wire:model="sup.name" type="text" class="{{ $in }}"></label>
             <label><span class="{{ $lbl }}">Contact person</span><input wire:model="sup.contact_name" type="text" class="{{ $in }}"></label>
