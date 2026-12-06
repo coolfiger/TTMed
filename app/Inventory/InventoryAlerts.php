@@ -19,10 +19,11 @@ class InventoryAlerts
 
     public function settings(): array
     {
+        $s = app(InventorySettings::class);
         return [
-            'slow_days'     => (int) $this->settings->get('inventory.slow_moving_days', 90),
-            'dead_days'     => (int) $this->settings->get('inventory.dead_stock_days', 180),
-            'cover_months'  => (int) $this->settings->get('inventory.overstock_months', 12),
+            'slow_days'     => $s->get('inventory.slow_moving_days'),
+            'dead_days'     => $s->get('inventory.dead_stock_days'),
+            'cover_months'  => $s->get('inventory.overstock_months'),
         ];
     }
 

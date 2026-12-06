@@ -92,5 +92,5 @@
     @if(!array_filter([$a['expired'], $a['expiring'], $a['out'], $a['low'], $a['locLow'], $a['over'], $a['slow'], $a['dead'], $a['blocked']]))
         <div class="bg-white rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center text-sm text-slate-500">No stock alerts. Everything is within its levels and dates.</div>
     @endif
-    <p class="text-xs text-slate-500">Expiry warnings use each item's own warning period (90 days unless changed). Slow-moving, dead-stock and overstock thresholds are set in Setup.</p>
+    <p class="text-xs text-slate-500">Expiry warnings use each item's own warning period (90 days unless changed). Slow-moving, dead-stock and overstock thresholds are set in Settings → Inventory &amp; Purchasing.</p>
 </div>

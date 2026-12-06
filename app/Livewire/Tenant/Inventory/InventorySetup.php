@@ -11,7 +11,6 @@ use App\Models\Tenant\InventoryItem;
 use App\Models\Tenant\InventoryLocation;
 use App\Models\Tenant\InventorySupplier;
 use App\Services\AuditService;
-use App\Services\CentreSettingsService;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -37,19 +36,9 @@ class InventorySetup extends Component
 
     public array $loc = ['id' => null, 'branch_id' => null, 'name' => '', 'type' => 'room'];
     public array $sup = ['id' => null, 'name' => '', 'contact_name' => '', 'phone' => '', 'email' => '', 'address' => ''];
-    public array $thresholds = [];
 
     public function mount(?int $editId = null): void
     {
-        $settings = app(CentreSettingsService::class);
-        abort_unless($this->user()->hasPermission('inventory.manage'), 403);
-        if ($editId) { $this->section = 'items'; $this->edit($editId); }
-        $this->thresholds = [
-            'approval_limit' => number_format($settings->get('inventory.approval_limit', 50000) / 100, 2, '.', ''),
-            'slow_days' => (int) $settings->get('inventory.slow_moving_days', 90),
-            'dead_days' => (int) $settings->get('inventory.dead_stock_days', 180),
-            'overstock_months' => (int) $settings->get('inventory.overstock_months', 12),
-        ];
         $this->loc['branch_id'] = Branch::on('tenant')->orderByDesc('is_main')->value('id');
     }
 
@@ -60,7 +49,7 @@ class InventorySetup extends Component
         return ['code' => '', 'name' => '', 'generic_name' => '', 'strength' => '', 'dosage_form' => '', 'item_type' => 'consumable',
             'category_id' => '', 'new_category' => '', 'unit' => 'each', 'pack_unit' => '', 'pack_size' => 1, 'reorder_level' => 0,
             'reorder_quantity' => 0, 'max_level' => '', 'unit_cost' => '0.00', 'storage' => 'room', 'is_controlled' => false,
-            'track_expiry' => false, 'barcode' => '', 'supplier_id' => '', 'expiry_warn_days' => 90, 'count_group' => 'topup', 'is_active' => true];
+            'track_expiry' => false, 'barcode' => '', 'supplier_id' => '', 'piece_unit' => '', 'pieces_per_pack' => '', 'expiry_warn_days' => app(\App\Inventory\InventorySettings::class)->get('inventory.default_expiry_warn_days'), 'count_group' => 'topup', 'is_active' => true];
     }
 
     public function create(): void
@@ -81,6 +70,7 @@ class InventorySetup extends Component
             'category_id' => $i->category_id ?? '', 'supplier_id' => $i->supplier_id ?? '', 'new_category' => '',
             'generic_name' => $i->generic_name ?? '', 'strength' => $i->strength ?? '', 'dosage_form' => $i->dosage_form ?? '',
             'pack_unit' => $i->pack_unit ?? '', 'barcode' => $i->barcode ?? '',
+            'piece_unit' => $i->piece_unit ?? '', 'pieces_per_pack' => $i->pieces_per_pack ?? '',
         ]);
         $this->editing = true;
     }
@@ -99,10 +89,19 @@ class InventorySetup extends Component
             'item.unit_cost' => 'required|numeric|min:0', 'item.storage' => 'required|in:' . implode(',', array_keys(InventoryItem::STORAGE)),
             'item.barcode' => 'nullable|string|max:64', 'item.supplier_id' => 'nullable|integer', 'item.expiry_warn_days' => 'required|integer|min:7|max:730',
             'item.count_group' => 'required|in:shift,topup',
+            'item.piece_unit' => 'nullable|string|max:30', 'item.pieces_per_pack' => 'nullable|integer|min:1|max:100000',
         ], ['item.code.regex' => 'Use letters, numbers and - _ . / only.'], ['item.code' => 'code', 'item.name' => 'name', 'item.unit' => 'unit']);
 
         $was = $this->editId ? InventoryItem::on('tenant')->find($this->editId) : null;
         $wantControlled = (bool) $this->item['is_controlled'];
+        if ($was?->byBox() && (!in_array($this->item['item_type'], InventoryItem::BOXABLE_TYPES, true) || $wantControlled)) {
+            $this->flashError = 'This item is tracked by the box. Switch it back to per-unit tracking before making it a medicine, vaccine or controlled drug.';
+            return;
+        }
+        if ($was?->byBox()) {
+            // The box is the counting unit; only the description of what's inside can change here.
+            $this->item['unit'] = $was->unit; $this->item['pack_size'] = 1; $this->item['pack_unit'] = '';
+        }
         if (($wantControlled || $was?->is_controlled) && !$this->can('inventory.controlled') && $wantControlled !== (bool) $was?->is_controlled) {
             $this->flashError = 'Only staff with controlled-drug access can mark or unmark controlled drugs.';
             return;
@@ -114,6 +113,7 @@ class InventorySetup extends Component
                 ['code' => strtoupper(Str::limit(preg_replace('/[^A-Za-z0-9]/', '', $name), 12, '')) . '-' . strtoupper(Str::random(3)), 'is_active' => true])->id;
         }
         $data = collect($this->item)->except(['new_category'])->map(fn ($v) => $v === '' ? null : $v)->all();
+        if (!$was?->byBox()) unset($data['piece_unit'], $data['pieces_per_pack']);
         $data['unit_cost'] = (int) round((float) $this->item['unit_cost'] * 100);
         $data['category_id'] = $catId;
         $data['is_controlled'] = $wantControlled;
@@ -129,6 +129,16 @@ class InventorySetup extends Component
             ['code' => $item->code, 'name' => $item->name, 'controlled' => $item->is_controlled, 'active' => $item->is_active]);
         $this->editing = false;
         $this->flash = "Saved {$item->name}.";
+    }
+
+    public function switchTracking(string $to, \App\Inventory\BoxTracking $box): void
+    {
+        $item = InventoryItem::on('tenant')->findOrFail($this->editId);
+        $ok = $to === 'pack' ? "{$item->name} is now tracked by the " . ($item->pack_unit ?: 'box') . '.' : "{$item->name} is now tracked per {$item->piece_unit}.";
+        if ($this->attempt(fn () => $to === 'pack' ? $box->convertToBoxes($this->user(), $item) : $box->convertToUnits($this->user(), $item), $ok)) {
+            $this->edit($item->id);
+            $this->flash = $ok;
+        }
     }
 
     public function updatedFile(InventoryImporter $imp): void
@@ -206,22 +216,6 @@ class InventorySetup extends Component
         $s->update(['is_active' => !$s->is_active]);
     }
 
-    // ── Thresholds ──
-
-    public function saveThresholds(CentreSettingsService $settings, AuditService $audit): void
-    {
-        $this->reset('flash', 'flashError');
-        $this->validate(['thresholds.approval_limit' => 'required|numeric|min:0|max:1000000', 'thresholds.slow_days' => 'required|integer|min:14|max:730',
-            'thresholds.dead_days' => 'required|integer|min:30|max:1460|gt:thresholds.slow_days', 'thresholds.overstock_months' => 'required|integer|min:1|max:60'],
-            ['thresholds.dead_days.gt' => 'Dead stock must be longer than slow-moving.']);
-        $settings->set('inventory.approval_limit', (string) (int) round((float) $this->thresholds['approval_limit'] * 100), 'integer');
-        $settings->set('inventory.slow_moving_days', (string) (int) $this->thresholds['slow_days'], 'integer');
-        $settings->set('inventory.dead_stock_days', (string) (int) $this->thresholds['dead_days'], 'integer');
-        $settings->set('inventory.overstock_months', (string) (int) $this->thresholds['overstock_months'], 'integer');
-        $audit->logTenant('inventory.settings_updated', null, null, null, $this->thresholds);
-        $this->flash = 'Settings saved.';
-    }
-
     public function render()
     {
         return view('livewire.tenant.inventory.inventory-setup', [
@@ -234,6 +228,9 @@ class InventorySetup extends Component
             'locations' => InventoryLocation::on('tenant')->with('branch:id,name')->withSum('stock as on_hand', 'quantity')->orderBy('branch_id')->orderBy('sort_order')->orderBy('name')->get(),
             'branches' => Branch::on('tenant')->orderByDesc('is_main')->orderBy('name')->get(['id', 'name']),
             'canControlled' => $this->can('inventory.controlled'),
+            'editItem' => $this->editing && $this->editId ? InventoryItem::on('tenant')->find($this->editId) : null,
+            'boxBlockers' => $this->editing && $this->editId && ($ei = InventoryItem::on('tenant')->find($this->editId))
+                ? app(\App\Inventory\BoxTracking::class)->blockers($ei, $ei->byBox() ? 'unit' : 'pack') : [],
         ]);
     }
 }

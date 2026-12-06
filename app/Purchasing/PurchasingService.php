@@ -29,7 +29,6 @@ use Illuminate\Support\Facades\DB;
  */
 class PurchasingService
 {
-    public const VAT_RATES = [0.0, 12.5];
 
     public function __construct(private StockService $stock, private AuditService $audit, private CentreSettingsService $settings) {}
 
@@ -40,7 +39,7 @@ class PurchasingService
 
     public function approvalLimit(): int
     {
-        return (int) $this->settings->get('purchasing.approval_limit', 500000); // cents; default TTD 5,000
+        return app(\App\Inventory\InventorySettings::class)->get('purchasing.approval_limit');
     }
 
     // ── Create / edit ───────────────────────────────────────────────────
@@ -74,10 +73,11 @@ class PurchasingService
             $cost = (int) ($l['unit_cost'] ?? -1);
             if ($cost < 0) throw new PurchasingException("Line {$n} ({$item->name}): enter a price.");
             $vat = (float) ($l['vat_rate'] ?? 0);
-            if (!in_array($vat, self::VAT_RATES, true)) throw new PurchasingException("Line {$n}: VAT must be 0% or 12.5%.");
+            $rates = app(\App\Inventory\InventorySettings::class)->vatRates();
+            if (!in_array($vat, $rates, true)) throw new PurchasingException("Line {$n}: VAT must be one of " . implode('%, ', $rates) . '%.');
             $baseQty = $qty * $mult;
             $baseCost = (int) round($cost / $mult);   // stored per base unit
-            $clean[] = ['item_id' => $item->id, 'description' => mb_substr($item->displayName(), 0, 255), 'order_unit' => $unit,
+            $clean[] = ['item_id' => $item->id, 'description' => mb_substr($item->displayName(), 0, 255), 'order_unit' => $unit, 'unit_label' => $item->unit,
                 'pack_size' => $mult, 'quantity' => $baseQty, 'unit_cost' => $baseCost, 'vat_rate' => $vat,
                 'line_total' => $qty * $cost, 'sort_order' => $i];
         }
@@ -115,13 +115,14 @@ class PurchasingService
         return DB::connection('tenant')->transaction(function () {
             $db = DB::connection('tenant');
             $seq = $db->table('purchase_order_sequences')->lockForUpdate()->first();
+            $prefix = app(\App\Inventory\InventorySettings::class)->get('purchasing.po_prefix');
             if (!$seq) {
-                $db->table('purchase_order_sequences')->insert(['prefix' => 'PO', 'last_number' => 1, 'created_at' => now(), 'updated_at' => now()]);
-                return 'PO-000001';
+                $db->table('purchase_order_sequences')->insert(['prefix' => $prefix, 'last_number' => 1, 'created_at' => now(), 'updated_at' => now()]);
+                return $prefix . '-000001';
             }
             $next = $seq->last_number + 1;
-            $db->table('purchase_order_sequences')->where('id', $seq->id)->update(['last_number' => $next, 'updated_at' => now()]);
-            return $seq->prefix . '-' . str_pad((string) $next, 6, '0', STR_PAD_LEFT);
+            $db->table('purchase_order_sequences')->where('id', $seq->id)->update(['last_number' => $next, 'prefix' => $prefix, 'updated_at' => now()]);
+            return $prefix . '-' . str_pad((string) $next, 6, '0', STR_PAD_LEFT);
         });
     }
 

@@ -8,9 +8,12 @@
     @include('livewire.tenant.inventory._flash')
 
     <div class="flex gap-1 border-b border-slate-200">
-        @foreach(['items' => 'Items', 'locations' => 'Storage locations', 'suppliers' => 'Suppliers', 'settings' => 'Alert settings'] as $k => $v)
+        @foreach(['items' => 'Items', 'locations' => 'Storage locations', 'suppliers' => 'Suppliers'] as $k => $v)
             <button wire:click="$set('section','{{ $k }}')" class="px-3 py-2 text-sm font-medium border-b-2 {{ $section === $k ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-700' }}">{{ $v }}</button>
         @endforeach
+        @if(Auth::guard('tenant')->user()?->hasPermission('settings.manage'))
+            <a href="{{ route('tenant.settings.inventory') }}" class="ml-auto self-center text-sm text-blue-700 hover:underline">Approval limits &amp; alert settings →</a>
+        @endif
     </div>
 
     @if($section === 'items')
@@ -28,10 +31,16 @@
                     @endif
                     <label><span class="{{ $lbl }}">Category</span><select wire:model="item.category_id" class="{{ $in }}"><option value="">—</option>@foreach($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></label>
                     <label><span class="{{ $lbl }}">…or new category</span><input wire:model="item.new_category" type="text" class="{{ $in }}"></label>
-                    <label><span class="{{ $lbl }}">Counting unit</span><input wire:model="item.unit" type="text" class="{{ $in }}" placeholder="tablet, ml, each, pair"></label>
-                    <label><span class="{{ $lbl }}">Pack name</span><input wire:model="item.pack_unit" type="text" class="{{ $in }}" placeholder="box, bottle"></label>
-                    <label><span class="{{ $lbl }}">Units per pack</span><input wire:model="item.pack_size" type="number" min="1" class="{{ $in }}"></label>
-                    <label><span class="{{ $lbl }}">Cost per unit</span><input wire:model="item.unit_cost" type="text" inputmode="decimal" class="{{ $in }}"></label>
+                    @if($editItem?->byBox())
+                        <label><span class="{{ $lbl }}">Counted in</span><input value="{{ $editItem->unit }}" disabled class="{{ $in }} bg-slate-50"></label>
+                        <label><span class="{{ $lbl }}">Pieces per {{ $editItem->unit }}</span><input wire:model="item.pieces_per_pack" type="number" min="1" class="{{ $in }}"></label>
+                        <label><span class="{{ $lbl }}">Piece name</span><input wire:model="item.piece_unit" type="text" class="{{ $in }}"></label>
+                    @else
+                        <label><span class="{{ $lbl }}">Counting unit</span><input wire:model="item.unit" type="text" class="{{ $in }}" placeholder="tablet, ml, each, pair"></label>
+                        <label><span class="{{ $lbl }}">Pack name</span><input wire:model="item.pack_unit" type="text" class="{{ $in }}" placeholder="box, bottle"></label>
+                        <label><span class="{{ $lbl }}">Units per pack</span><input wire:model="item.pack_size" type="number" min="1" class="{{ $in }}"></label>
+                    @endif
+                    <label><span class="{{ $lbl }}">Cost per {{ $editItem?->byBox() ? $editItem->unit : 'unit' }}</span><input wire:model="item.unit_cost" type="text" inputmode="decimal" class="{{ $in }}"></label>
                     <label><span class="{{ $lbl }}">Reorder level</span><input wire:model="item.reorder_level" type="number" min="0" class="{{ $in }}"></label>
                     <label><span class="{{ $lbl }}">Reorder quantity</span><input wire:model="item.reorder_quantity" type="number" min="0" class="{{ $in }}"></label>
                     <label><span class="{{ $lbl }}">Maximum (overstock above)</span><input wire:model="item.max_level" type="number" min="0" class="{{ $in }}" placeholder="Optional"></label>
@@ -47,6 +56,26 @@
                     <label class="flex items-center gap-2"><input type="checkbox" wire:model="item.is_active" class="rounded"> Active</label>
                 </div>
                 <div class="flex gap-2"><button wire:click="saveItem" class="{{ $btn }}">Save item</button><button wire:click="$set('editing', false)" class="text-sm text-slate-500 px-3">Cancel</button></div>
+
+                @if($editItem && in_array($editItem->item_type, \App\Models\Tenant\InventoryItem::BOXABLE_TYPES) && !$editItem->is_controlled)
+                    <div class="rounded-xl border {{ $editItem->byBox() ? 'border-teal-200 bg-teal-50/50' : 'border-slate-200 bg-slate-50' }} p-4 space-y-2">
+                        <p class="text-sm font-semibold text-slate-800">Tracking: {{ $editItem->byBox() ? 'by the ' . $editItem->unit : 'per ' . $editItem->unit }}</p>
+                        @if($editItem->byBox())
+                            <p class="text-xs text-slate-600">Stock is counted in whole {{ $editItem->unit }}es of {{ $editItem->pieces_per_pack }} {{ $editItem->pieceName() }}. Staff press "Open a {{ $editItem->unit }}" on the Stock screen; it comes out of stock and shows as in use until marked finished.</p>
+                        @else
+                            <p class="text-xs text-slate-600">Track by the box instead: stock is counted in whole boxes, staff open a box when they start one and mark it finished when it's empty. Nobody counts single pieces. Current stock is converted ({{ $editItem->pack_size > 1 ? $editItem->pack_size . ' ' . $editItem->unit . ' per ' . ($editItem->pack_unit ?: 'box') : 'set Units per pack first' }}); a part box left over is listed as in use.</p>
+                        @endif
+                        @if($boxBlockers)
+                            <ul class="text-xs text-amber-800 list-disc pl-4">@foreach($boxBlockers as $b)<li>{{ $b }}</li>@endforeach</ul>
+                        @else
+                            <button wire:click="switchTracking('{{ $editItem->byBox() ? 'unit' : 'pack' }}')"
+                                    wire:confirm="{{ $editItem->byBox() ? 'Switch back to counting single pieces? Stock will be multiplied by ' . $editItem->pieces_per_pack . '.' : 'Switch to tracking by the ' . ($editItem->pack_unit ?: 'box') . '? Stock will be divided by ' . $editItem->pack_size . '.' }}"
+                                    class="text-sm font-semibold {{ $editItem->byBox() ? 'border border-slate-300 bg-white text-slate-700' : 'bg-teal-600 hover:bg-teal-700 text-white' }} rounded-lg px-4 py-2">
+                                {{ $editItem->byBox() ? 'Switch back to counting single ' . $editItem->pieceName() : 'Track by the ' . ($editItem->pack_unit ?: 'box') }}
+                            </button>
+                        @endif
+                    </div>
+                @endif
             </div>
         @else
             <div class="flex flex-wrap items-center gap-3">
@@ -82,7 +111,7 @@
                                 <td class="px-3 py-1.5">{{ $i->displayName() }} @if($i->is_controlled)<span class="text-[10px] font-bold px-1 rounded bg-red-600 text-white">CD</span>@endif</td>
                                 <td class="px-3 py-1.5 text-xs">{{ \App\Models\Tenant\InventoryItem::TYPES[$i->item_type] ?? $i->item_type }}</td>
                                 <td class="px-3 py-1.5 text-xs">{{ $i->category?->name ?? '—' }}</td>
-                                <td class="px-3 py-1.5 text-xs">{{ $i->unit }}{{ $i->pack_size > 1 ? ' (' . $i->pack_size . '/' . ($i->pack_unit ?: 'pack') . ')' : '' }}</td>
+                                <td class="px-3 py-1.5 text-xs">@if($i->byBox())<span class="text-teal-700 font-medium">{{ $i->unit }}</span> ({{ $i->pieces_per_pack }} {{ $i->pieceName() }})@else{{ $i->unit }}{{ $i->pack_size > 1 ? ' (' . $i->pack_size . '/' . ($i->pack_unit ?: 'pack') . ')' : '' }}@endif</td>
                                 <td class="px-3 py-1.5 text-right tabular-nums">{{ $i->reorder_level }}</td>
                                 <td class="px-3 py-1.5 text-right tabular-nums">{{ number_format($i->unit_cost / 100, 2) }}</td>
                                 <td class="px-3 py-1.5 text-right"><button wire:click="edit({{ $i->id }})" class="text-xs text-blue-700 hover:underline">Edit</button></td>
@@ -140,16 +169,5 @@
             </tbody></table>
         </div>
 
-    @else
-        <div class="{{ $card }} p-5 space-y-4 max-w-2xl">
-            <div class="grid grid-cols-2 gap-4">
-                <label><span class="{{ $lbl }}">Approval limit (TTD)</span><input wire:model="thresholds.approval_limit" type="text" inputmode="decimal" class="{{ $in }}">
-                    <span class="text-xs text-slate-500">Adjustments, write-offs and stock-take differences worth more than this need a second inventory master. Controlled drugs always do.</span></label>
-                <label><span class="{{ $lbl }}">Overstock above (months of use)</span><input wire:model="thresholds.overstock_months" type="number" min="1" class="{{ $in }}"></label>
-                <label><span class="{{ $lbl }}">Slow-moving after (days without use)</span><input wire:model="thresholds.slow_days" type="number" min="14" class="{{ $in }}"></label>
-                <label><span class="{{ $lbl }}">Dead stock after (days without use)</span><input wire:model="thresholds.dead_days" type="number" min="30" class="{{ $in }}"></label>
-            </div>
-            <button wire:click="saveThresholds" class="{{ $btn }}">Save settings</button>
-        </div>
     @endif
 </div>

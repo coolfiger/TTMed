@@ -29,7 +29,11 @@ class InventoryItem extends Model
         'track_expiry'      => 'boolean',
         'is_controlled'     => 'boolean',
         'expiry_date'       => 'date',
+        'pieces_per_pack'   => 'integer',
     ];
+
+    /** Item types that may be tracked by the box. Medicines, vaccines and controlled drugs stay per unit. */
+    public const BOXABLE_TYPES = ['consumable', 'reagent', 'equipment', 'other'];
 
     public const TYPES = [
         'medicine' => 'Medicine', 'vaccine' => 'Vaccine', 'consumable' => 'Consumable', 'reagent' => 'Lab reagent / test kit',
@@ -50,6 +54,28 @@ class InventoryItem extends Model
     {
         return $this->track_expiry || in_array($this->item_type, ['medicine', 'vaccine', 'reagent'], true);
     }
+
+    public function byBox(): bool { return $this->track_by === 'pack'; }
+
+    public function canTrackByBox(): bool
+    {
+        return in_array($this->item_type, self::BOXABLE_TYPES, true) && !$this->is_controlled;
+    }
+
+    /** What one piece inside a box is called ("syringe", or "pieces" for generic units like "each"). */
+    public function pieceName(): string
+    {
+        $p = trim((string) $this->piece_unit);
+        return $p === '' || in_array(strtolower($p), ['each', 'unit', 'units', 'pc', 'pcs', 'piece'], true) ? 'pieces' : $p;
+    }
+
+    /** "box of 100 syringe" for box-tracked items, otherwise the plain unit. */
+    public function unitLabel(): string
+    {
+        return $this->byBox() && $this->pieces_per_pack ? "{$this->unit} of {$this->pieces_per_pack} " . $this->pieceName() : $this->unit;
+    }
+
+    public function openPacks(): HasMany { return $this->hasMany(InventoryOpenPack::class, 'item_id'); }
 
     public function displayName(): string
     {

@@ -75,7 +75,7 @@
         <tr>
           <td>{{ $i + 1 }}</td>
           <td>{{ $l->description }}<br><span class="muted" style="font-size:10.5px">Code {{ $l->item->code }}@if($packs) · {{ $l->item->pack_unit ?: 'pack' }} of {{ $l->pack_size }} {{ $l->item->unit }}@endif</span></td>
-          <td class="num">{{ number_format($q) }} {{ $packs ? ($l->item->pack_unit ?: 'pack') : $l->item->unit }}</td>
+          <td class="num">{{ number_format($q) }} {{ $packs ? ($l->item->pack_unit ?: 'pack') : ($l->unit_label ?? $l->item->unit) }}</td>
           <td class="num">{{ $money($q ? round($l->line_total / $q) : 0) }}</td>
           <td class="num">{{ rtrim(rtrim(number_format($l->vat_rate, 2), '0'), '.') }}%</td>
           <td class="num">{{ $money($l->line_total) }}</td>
@@ -91,7 +91,7 @@
   </table>
 
   @if($po->notes)<div class="notes"><b>Notes:</b> {{ $po->notes }}</div>@endif
-  <div class="notes muted">Please quote <b>{{ $po->po_number }}</b> on your invoice and delivery note. Medicines and vaccines must show batch number and expiry date and should have at least 12 months shelf life on delivery unless agreed.</div>
+  @if($footer)<div class="notes muted">{{ $footer }} <b>Order no. {{ $po->po_number }}</b></div>@endif
 
   <div class="sign">
     <div>Raised by: {{ $po->creator?->name }}</div>

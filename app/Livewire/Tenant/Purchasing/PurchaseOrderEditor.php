@@ -90,7 +90,7 @@ class PurchaseOrderEditor extends Component
         if ($field === 'item' && ($item = $this->itemFor((string) $value))) {
             $this->lines[$i]['order_unit'] = $item->pack_size > 1 ? 'pack' : 'unit';
             $this->fillPrice($i, $item);
-            $this->lines[$i]['vat_rate'] = in_array($item->item_type, ['medicine', 'vaccine'], true) ? '0' : '12.5';
+            $this->lines[$i]['vat_rate'] = (string) app(\App\Inventory\InventorySettings::class)->defaultVat($item->item_type);
         }
         if ($field === 'order_unit' && ($item = $this->itemFor($this->lines[$i]['item']))) $this->fillPrice($i, $item);
     }
@@ -118,7 +118,7 @@ class PurchaseOrderEditor extends Component
             $this->lines[] = ['item' => $item->code . ' — ' . $item->name, 'order_unit' => $pack ? 'pack' : 'unit',
                 'quantity' => (string) ($pack ? (int) ceil($need / $item->pack_size) : $need),
                 'price' => number_format($item->unit_cost * ($pack ? $item->pack_size : 1) / 100, 2, '.', ''),
-                'vat_rate' => in_array($item->item_type, ['medicine', 'vaccine'], true) ? '0' : '12.5'];
+                'vat_rate' => (string) app(\App\Inventory\InventorySettings::class)->defaultVat($item->item_type)];
             $added++;
         }
         if (!$this->lines) $this->addLine();
@@ -173,6 +173,7 @@ class PurchaseOrderEditor extends Component
             'items' => InventoryItem::on('tenant')->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'strength', 'unit', 'pack_size', 'pack_unit', 'supplier_id']),
             'totals' => ['subtotal' => $subtotal, 'vat' => $vat, 'shipping' => $shipping, 'total' => $subtotal + $vat + $shipping],
             'limit' => $svc->approvalLimit() / 100,
+            'vatRates' => app(\App\Inventory\InventorySettings::class)->vatRates(),
         ]);
     }
 }

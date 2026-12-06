@@ -22,10 +22,11 @@ class InventoryMovement extends Model
         'opening' => 'Opening balance', 'receive' => 'Received', 'transfer_in' => 'Transfer in', 'transfer_out' => 'Transfer out',
         'consume' => 'Used', 'dispense' => 'Dispensed', 'administer' => 'Administered', 'adjust' => 'Adjustment',
         'write_off' => 'Write-off', 'count' => 'Stock-take variance', 'return' => 'Returned',
+        'open' => 'Box opened (in use)', 'convert' => 'Unit change',
     ];
 
     /** Movements that mean stock was actually used up (for slow-moving / cover calculations). */
-    public const CONSUMPTION = ['consume', 'dispense', 'administer'];
+    public const CONSUMPTION = ['consume', 'dispense', 'administer', 'open'];
 
     public function item(): BelongsTo { return $this->belongsTo(InventoryItem::class, 'item_id'); }
     public function batch(): BelongsTo { return $this->belongsTo(InventoryBatch::class, 'batch_id'); }

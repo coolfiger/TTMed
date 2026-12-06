@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tenant\Inventory;
 
+use App\Inventory\BoxTracking;
 use App\Inventory\StockService;
 use App\Livewire\Tenant\Inventory\Concerns\InventoryContext;
 use App\Models\Tenant\InventoryAdjustment;
@@ -10,6 +11,7 @@ use App\Models\Tenant\InventoryCategory;
 use App\Models\Tenant\InventoryItem;
 use App\Models\Tenant\InventoryLevel;
 use App\Models\Tenant\InventoryMovement;
+use App\Models\Tenant\InventoryOpenPack;
 use App\Models\Tenant\InventoryStock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -64,7 +66,7 @@ class StockBrowser extends Component
     public function startAction(string $a, ?int $stockId = null): void
     {
         $this->reset('flash', 'flashError');
-        $need = ['use' => 'inventory.count', 'move' => 'inventory.count', 'adjust' => 'inventory.count', 'levels' => 'inventory.manage'][$a] ?? null;
+        $need = ['use' => 'inventory.count', 'open' => 'inventory.count', 'move' => 'inventory.count', 'adjust' => 'inventory.count', 'levels' => 'inventory.manage'][$a] ?? null;
         if (!$need || !$this->can($need)) return;
         $this->action = $a;
         $locs = $this->locations($this->branchId);
@@ -86,6 +88,22 @@ class StockBrowser extends Component
         $item = $this->item();
         if ($this->attempt(fn () => $svc->consume($this->user(), $item, $this->location((int) $this->f['location']), (int) $this->f['qty'], $this->f['note']),
             "Recorded {$this->f['qty']} {$item->unit} of {$item->name} as used.")) $this->action = '';
+    }
+
+    public function doOpen(BoxTracking $box): void
+    {
+        $this->validate(['f.location' => 'required|integer', 'f.qty' => 'required|integer|min:1|max:50', 'f.note' => 'nullable|string|max:200'], [], ['f.qty' => 'number of boxes']);
+        $item = $this->item();
+        $loc = $this->location((int) $this->f['location']);
+        $n = (int) $this->f['qty'];
+        if ($this->attempt(fn () => $box->open($this->user(), $item, $loc, $n, $this->f['note'] ?: null),
+            "Opened {$n} {$item->unit}" . ($n > 1 ? 'es' : '') . " of {$item->name} at {$loc->name}. It's now listed as in use.")) $this->action = '';
+    }
+
+    public function finishBox(int $packId, BoxTracking $box): void
+    {
+        $pack = InventoryOpenPack::on('tenant')->with('location')->where('item_id', $this->itemId)->findOrFail($packId);
+        $this->attempt(fn () => $box->finish($this->user(), $pack), 'Marked finished.');
     }
 
     public function doMove(StockService $svc): void
@@ -178,6 +196,9 @@ class StockBrowser extends Component
                 MIN(CASE WHEN b.status = 'active' AND b.expiry_date >= ? THEN b.expiry_date END) as next_expiry", [$today, $today, $today])
             ->get()->keyBy('item_id');
 
+        $openCounts = InventoryOpenPack::on('tenant')->whereNull('finished_at')->whereIn('location_id', $locIds ?: [0])
+            ->selectRaw('item_id, count(*) as n')->groupBy('item_id')->pluck('n', 'item_id');
+
         $query = InventoryItem::on('tenant')->with('category:id,name')->where('is_active', true)
             ->when($this->search !== '', function ($q) {
                 $t = '%' . trim($this->search) . '%';
@@ -187,12 +208,13 @@ class StockBrowser extends Component
             ->when($this->category, fn ($q) => $q->where('category_id', $this->category))
             ->when($this->flag === 'controlled', fn ($q) => $q->where('is_controlled', true));
 
-        $items = $query->orderBy('name')->get()->map(function ($i) use ($agg) {
+        $items = $query->orderBy('name')->get()->map(function ($i) use ($agg, $openCounts) {
             $a = $agg[$i->id] ?? null;
             $i->scope_qty = (int) ($a->qty ?? 0);
             $i->usable_qty = (int) ($a->usable ?? 0);
             $i->expired_qty = (int) ($a->expired ?? 0);
             $i->next_expiry = $a->next_expiry ?? null;
+            $i->in_use = (int) ($openCounts[$i->id] ?? 0);
             $i->expiring = $i->next_expiry && $i->next_expiry <= now()->addDays($i->expiry_warn_days ?: 90)->toDateString();
             $i->low = $i->reorder_level > 0 && $i->usable_qty <= $i->reorder_level;
             return $i;
@@ -220,6 +242,10 @@ class StockBrowser extends Component
                     ->where('item_id', $item->id)->when($this->branchId, fn ($q) => $q->where('branch_id', $this->branchId))
                     ->orderByDesc('id')->limit(15)->get(),
                 'pending' => InventoryAdjustment::on('tenant')->where('item_id', $item->id)->where('status', 'pending')->count(),
+                'open' => $item->byBox() ? InventoryOpenPack::on('tenant')->with(['location:id,name', 'batch:id,lot_number', 'opener:id,name'])
+                    ->where('item_id', $item->id)->whereNull('finished_at')
+                    ->whereIn('location_id', $this->locations($this->branchId)->pluck('id')->all() ?: [0])->orderBy('opened_at')->get() : collect(),
+                'lifespan' => $item->byBox() ? app(BoxTracking::class)->lifespan($item) : [],
             ];
         }
 

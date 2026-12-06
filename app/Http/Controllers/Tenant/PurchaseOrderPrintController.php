@@ -17,6 +17,7 @@ class PurchaseOrderPrintController extends Controller
         $audit->logTenant('purchasing.printed', 'purchase_order', $po->id, null, ['po_number' => $po->po_number]);
         return response()->view('purchasing.print', [
             'po' => $po,
+            'footer' => app(\App\Inventory\InventorySettings::class)->get('purchasing.po_footer'),
             'centre' => [
                 'name' => $settings->get('centre_name') ?: ($tenant->get()?->name ?? 'Medical Centre'),
                 'address' => $settings->get('centre_address'), 'phone' => $settings->get('centre_phone'), 'email' => $settings->get('centre_email'),

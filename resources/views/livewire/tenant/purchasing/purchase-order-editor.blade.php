@@ -46,7 +46,7 @@
                             <td class="py-1 pr-2"><select wire:model.live="lines.{{ $i }}.order_unit" class="{{ $in }}"><option value="unit">{{ $it?->unit ?: 'unit' }}</option>@if(!$it || $it->pack_size > 1)<option value="pack">{{ $it?->pack_unit ?: 'pack' }}</option>@endif</select></td>
                             <td class="py-1 pr-2"><input wire:model.live.debounce.400ms="lines.{{ $i }}.quantity" type="number" min="1" class="{{ $in }}"></td>
                             <td class="py-1 pr-2"><input wire:model.live.debounce.400ms="lines.{{ $i }}.price" type="text" inputmode="decimal" placeholder="0.00" class="{{ $in }}"></td>
-                            <td class="py-1 pr-2"><select wire:model.live="lines.{{ $i }}.vat_rate" class="{{ $in }}"><option value="0">0%</option><option value="12.5">12.5%</option></select></td>
+                            <td class="py-1 pr-2"><select wire:model.live="lines.{{ $i }}.vat_rate" class="{{ $in }}">@foreach($vatRates as $r)<option value="{{ (string) $r }}">{{ rtrim(rtrim(number_format($r, 2), '0'), '.') }}%</option>@endforeach</select></td>
                             <td class="py-1 pr-2 text-right tabular-nums pt-2.5">{{ $fmt($lt) }}</td>
                             <td class="py-1"><button wire:click="removeLine({{ $i }})" class="text-slate-400 hover:text-red-600 px-1 pt-1.5">✕</button></td>
                         </tr>
@@ -72,7 +72,7 @@
         <div class="flex items-center gap-3">
             <button wire:click="save" wire:loading.attr="disabled" class="text-sm font-medium border border-slate-300 bg-white hover:bg-slate-50 rounded-lg px-4 py-2">Save draft</button>
             <button wire:click="saveAndSubmit" wire:loading.attr="disabled" class="text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2">Save and submit</button>
-            <p class="text-xs text-slate-500">VAT defaults to 0% for medicines and vaccines and 12.5% for other items. Check each line against the supplier's invoice.</p>
+            <p class="text-xs text-slate-500">VAT defaults come from Settings → Inventory &amp; Purchasing. Check each line against the supplier's invoice.</p>
         </div>
     </div>
 </div>

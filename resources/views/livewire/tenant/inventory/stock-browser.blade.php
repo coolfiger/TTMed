@@ -46,7 +46,8 @@
                             <td class="px-3 py-2"><span class="text-[11px] font-medium px-2 py-0.5 rounded-full {{ $typeBadge[$i->item_type] ?? '' }}">{{ \App\Models\Tenant\InventoryItem::TYPES[$i->item_type] ?? $i->item_type }}</span></td>
                             <td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">
                                 <span class="font-semibold text-slate-800">{{ number_format($i->usable_qty) }}</span> <span class="text-xs text-slate-500">{{ $i->unit }}</span>
-                                @if($i->pack_size > 1 && $i->usable_qty)<p class="text-[11px] text-slate-400">≈ {{ floor($i->usable_qty / $i->pack_size) }} {{ $i->pack_unit ?: 'packs' }}</p>@endif
+                                @if($i->byBox())<p class="text-[11px] text-slate-400">{{ $i->pieces_per_pack }} {{ $i->pieceName() }} per {{ $i->unit }}{{ $i->in_use ? ' · +' . $i->in_use . ' in use' : '' }}</p>
+                                @elseif($i->pack_size > 1 && $i->usable_qty)<p class="text-[11px] text-slate-400">≈ {{ floor($i->usable_qty / $i->pack_size) }} {{ $i->pack_unit ?: 'packs' }}</p>@endif
                             </td>
                             <td class="px-3 py-2 text-xs whitespace-nowrap {{ $i->expiring ? 'text-amber-700 font-medium' : 'text-slate-600' }}">{{ $i->next_expiry ? \Carbon\Carbon::parse($i->next_expiry)->format('d M Y') : '—' }}</td>
                             <td class="px-3 py-2">
@@ -74,14 +75,18 @@
                     <div class="min-w-0">
                         <p class="font-semibold text-slate-900">{{ $it->displayName() }} @if($it->is_controlled)<span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">CONTROLLED</span>@endif</p>
                         <p class="text-xs text-slate-500">{{ $it->code }} · {{ \App\Models\Tenant\InventoryItem::TYPES[$it->item_type] ?? '' }}{{ $it->dosage_form ? ' · ' . $it->dosage_form : '' }} · {{ \App\Models\Tenant\InventoryItem::STORAGE[$it->storage] ?? '' }}</p>
-                        <p class="text-xs text-slate-500">Unit: {{ $it->unit }}@if($it->pack_size > 1) · {{ $it->pack_size }} per {{ $it->pack_unit ?: 'pack' }}@endif · Reorder at {{ $it->reorder_level }} · Cost {{ number_format($it->unit_cost / 100, 2) }}/{{ $it->unit }}</p>
+                        <p class="text-xs text-slate-500">@if($it->byBox())<span class="font-semibold text-teal-700">Tracked by the {{ $it->unit }}</span> ({{ $it->pieces_per_pack }} {{ $it->pieceName() }} per {{ $it->unit }})@else Unit: {{ $it->unit }}@if($it->pack_size > 1) · {{ $it->pack_size }} per {{ $it->pack_unit ?: 'pack' }}@endif @endif · Reorder at {{ $it->reorder_level }} · Cost {{ number_format($it->unit_cost / 100, 2) }}/{{ $it->unit }}</p>
                     </div>
                     <button wire:click="close" class="text-slate-400 hover:text-slate-600">✕</button>
                 </div>
 
                 <div class="px-4 py-2 border-b border-slate-100 flex flex-wrap gap-1.5">
                     @if($canCount && (!$it->is_controlled || $canControlled))
-                        <button wire:click="startAction('use')" class="{{ $ghost }}">Record use</button>
+                        @if($it->byBox())
+                            <button wire:click="startAction('open')" class="{{ $ghost }} border-teal-300 text-teal-800">Open a {{ $it->unit }}</button>
+                        @else
+                            <button wire:click="startAction('use')" class="{{ $ghost }}">Record use</button>
+                        @endif
                         <button wire:click="startAction('move')" class="{{ $ghost }}">Move stock</button>
                     @endif
                     @if($canManage)
@@ -101,6 +106,16 @@
                         </div>
                         <label class="block"><span class="{{ $lbl }}">Used for</span><input wire:model="f.note" type="text" placeholder="e.g. dressing changes, Room 2" class="{{ $in }}"></label>
                         <div class="flex gap-2"><button wire:click="doUse" class="{{ $btn }}">Save</button><button wire:click="$set('action','')" class="text-xs text-slate-500">Cancel</button></div>
+                    </div>
+                @elseif($action === 'open')
+                    <div class="px-4 py-3 bg-teal-50/60 border-b border-teal-200 space-y-2">
+                        <p class="text-xs font-semibold text-slate-700">Open a {{ $it->unit }}: it comes out of stock now and shows as in use until you mark it finished</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="col-span-2"><span class="{{ $lbl }}">Take from</span><select wire:model="f.location" class="{{ $in }}">@foreach($locs as $l)<option value="{{ $l->id }}">{{ $l->name }}{{ $branchId ? '' : ' · ' . $l->branch?->name }}</option>@endforeach</select></label>
+                            <label><span class="{{ $lbl }}">How many</span><input wire:model="f.qty" type="number" min="1" max="50" class="{{ $in }}"></label>
+                        </div>
+                        <label class="block"><span class="{{ $lbl }}">Where it's being used (optional)</span><input wire:model="f.note" type="text" placeholder="e.g. Room 2 dressing trolley" class="{{ $in }}"></label>
+                        <div class="flex gap-2"><button wire:click="doOpen" class="{{ $btn }}">Open</button><button wire:click="$set('action','')" class="text-xs text-slate-500">Cancel</button></div>
                     </div>
                 @elseif($action === 'move')
                     <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 space-y-2">
@@ -180,6 +195,27 @@
                         <p class="text-sm text-slate-500">No stock here.</p>
                     @endforelse
                 </div>
+
+                {{-- Boxes in use --}}
+                @if($it->byBox())
+                    <div class="px-4 py-3 border-t border-slate-100">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">In use ({{ $detail['open']->count() }} open)</p>
+                        @forelse($detail['open'] as $op)
+                            <div class="flex items-center justify-between gap-2 py-1 text-sm" wire:key="op-{{ $op->id }}">
+                                <div class="min-w-0">
+                                    <p class="text-slate-700">{{ $op->location?->name }} · lot <span class="font-mono text-xs">{{ $op->batch?->lot_number }}</span></p>
+                                    <p class="text-xs text-slate-400 truncate">Opened {{ $op->opened_at->format('d M') }} ({{ $op->opened_at->diffForHumans(null, true) }}) by {{ $op->opener?->name ?? '—' }}{{ $op->note ? ' · ' . $op->note : '' }}</p>
+                                </div>
+                                @if($canCount)<button wire:click="finishBox({{ $op->id }})" class="text-xs border border-slate-300 hover:bg-slate-50 rounded-lg px-2 py-1 shrink-0">Finished</button>@endif
+                            </div>
+                        @empty
+                            <p class="text-xs text-slate-500">No open {{ $it->unit }}es.</p>
+                        @endforelse
+                        @if($detail['lifespan'])
+                            <p class="mt-2 text-xs text-slate-500">A {{ $it->unit }} usually lasts: @foreach($detail['lifespan'] as $ls){{ $ls['days'] }} days in {{ $ls['location'] }}@if(!$loop->last); @endif @endforeach</p>
+                        @endif
+                    </div>
+                @endif
 
                 {{-- Recent movements --}}
                 <div class="px-4 py-3 border-t border-slate-100">

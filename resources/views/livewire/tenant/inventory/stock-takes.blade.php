@@ -17,7 +17,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($count->lines->sortBy(fn ($l) => $l->item->name) as $l)
                         <tr wire:key="cl-{{ $l->id }}">
-                            <td class="px-4 py-2">{{ $l->item->name }} <span class="text-xs text-slate-500">({{ $l->item->unit }})</span></td>
+                            <td class="px-4 py-2">{{ $l->item->name }} <span class="text-xs text-slate-500">({{ $l->item->byBox() ? 'unopened ' . $l->item->unit . 'es only' : $l->item->unit }})</span></td>
                             <td class="px-4 py-2 font-mono text-xs">{{ $l->batch->lot_number }}</td>
                             <td class="px-4 py-2 text-xs">{{ $l->batch->expiry_date?->format('d M Y') ?? '—' }}</td>
                             <td class="px-4 py-2"><input wire:model="counted.{{ $l->id }}" type="number" min="0" class="{{ $in }} w-28"></td>

@@ -583,7 +583,32 @@ class DemoDataSeeder extends Seeder
             }
         }
         $db->table('inventory_items')->where('code', 'ECG-PAD')->update(['max_level' => 300]);
+        $this->seedBoxTracking($loc[array_key_first($loc)]);
         $this->seedPurchaseOrders($sups, $loc[array_key_first($loc)]['store']);
+    }
+
+    /** Syringes, gloves and masks are tracked by the box, with some boxes already open in the treatment room. */
+    private function seedBoxTracking(array $mainLocs): void
+    {
+        $admin = \App\Models\Tenant\User::on($this->db)->find($this->userIds['rsharma']);
+        if (!$admin || !$admin->hasPermission('inventory.manage')) return;
+        $box = app(\App\Inventory\BoxTracking::class);
+        $room = \App\Models\Tenant\InventoryLocation::on($this->db)->find($mainLocs['room']);
+        foreach (['SYR-5', 'GLOVE-M', 'MASK-3P'] as $code) {
+            $item = $box->convertToBoxes($admin, \App\Models\Tenant\InventoryItem::on($this->db)->where('code', $code)->first());
+            try {
+                foreach ($box->open($admin, $item, $room, 1, 'Treatment room trolley') as $i => $pack) {
+                    $pack->update(['opened_at' => now()->subDays(rand(1, 4))]);
+                }
+                // A couple of finished boxes so "a box usually lasts…" has data.
+                foreach ($box->open($admin, $item, $room, 2) as $pack) {
+                    $start = now()->subDays(rand(10, 20));
+                    $pack->update(['opened_at' => $start, 'finished_at' => $start->copy()->addDays(rand(3, 7)), 'finished_by' => $admin->id]);
+                }
+            } catch (\App\Inventory\InventoryException) {
+                // Not enough boxes in the room for the demo; skip.
+            }
+        }
     }
 
     /** A handful of purchase orders in different states, created through the real workflow. */
@@ -613,7 +638,7 @@ class DemoDataSeeder extends Seeder
         $po = $svc->save($admin, null, $head($sups[2], 6), [$line('GLOVE-M', 20), $line('DRESS-PK', 2), $line('SUT-30', 3)]);
         $po = $svc->markOrdered($admin, $svc->submit($admin, $po));
         $l = $po->lines()->get();
-        $svc->receive($admin, $po, [['po_line_id' => $l[0]->id, 'quantity' => 1000, 'lot_number' => 'GLV' . rand(1000, 9999)]],
+        $svc->receive($admin, $po, [['po_line_id' => $l[0]->id, 'quantity' => $l[0]->quantity, 'lot_number' => 'GLV' . rand(1000, 9999)]],
             ['supplier_invoice_number' => 'TTSD-' . rand(10000, 99999), 'received_on' => now()->subDays(2)->toDateString()]);
 
         // Ordered, waiting for delivery.

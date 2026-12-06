@@ -60,7 +60,7 @@ class StockService
 
     public function approvalLimit(): int
     {
-        return (int) $this->settings->get('inventory.approval_limit', 50000); // cents; default TTD 500
+        return app(InventorySettings::class)->get('inventory.approval_limit');
     }
 
     // ── Core ledger write ───────────────────────────────────────────────
@@ -188,7 +188,7 @@ class StockService
                 $total += $qty * $cost;
                 $written[] = ['purchase_order_line_id' => $l['po_line_id'] ?? null, 'item_id' => $item->id, 'batch_id' => $batch->id,
                     'location_id' => $loc->id, 'lot_number' => $batch->lot_number, 'expiry_date' => $batch->expiry_date?->toDateString(),
-                    'quantity' => $qty, 'unit_cost' => $cost, 'note' => isset($l['note']) ? mb_substr((string) $l['note'], 0, 255) : null, 'created_at' => now()];
+                    'quantity' => $qty, 'unit_cost' => $cost, 'unit_label' => $item->unit, 'note' => isset($l['note']) ? mb_substr((string) $l['note'], 0, 255) : null, 'created_at' => now()];
             }
 
             $receipt = InventoryReceipt::on('tenant')->create([

@@ -65,7 +65,7 @@
                             @php $needs = $line->item->needsBatchDetails(); @endphp
                             @foreach($rcv[$line->id] as $i => $lot)
                                 <tr wire:key="rcv-{{ $line->id }}-{{ $i }}" class="{{ $i ? 'bg-slate-50/60' : '' }}">
-                                    <td class="px-3 py-1.5">@if($i === 0){{ $line->description }} <span class="text-xs text-slate-500">({{ $line->item->unit }})</span>@else<span class="text-xs text-slate-500 pl-3">another lot</span>@endif</td>
+                                    <td class="px-3 py-1.5">@if($i === 0){{ $line->description }} <span class="text-xs text-slate-500">({{ $line->unit_label ?? $line->item->unit }})</span>@else<span class="text-xs text-slate-500 pl-3">another lot</span>@endif</td>
                                     <td class="px-3 py-1.5 text-right tabular-nums text-slate-600">{{ $i === 0 ? number_format($line->outstanding()) : '' }}</td>
                                     <td class="px-3 py-1.5"><input wire:model="rcv.{{ $line->id }}.{{ $i }}.qty" type="number" min="0" class="{{ $in }}"></td>
                                     <td class="px-3 py-1.5"><input wire:model="rcv.{{ $line->id }}.{{ $i }}.lot" type="text" placeholder="{{ $needs ? 'Required' : 'Optional' }}" class="{{ $in }} {{ $needs ? 'border-amber-300' : '' }}"></td>
@@ -124,7 +124,7 @@
                     @foreach($po->lines as $l)
                         <tr>
                             <td class="px-4 py-2">{{ $l->description }}@if($l->order_unit === 'pack')<p class="text-xs text-slate-500">{{ intdiv($l->quantity, max(1, $l->pack_size)) }} × {{ $l->item->pack_unit ?: 'pack' }} of {{ $l->pack_size }}</p>@endif</td>
-                            <td class="px-4 py-2 text-right tabular-nums">{{ number_format($l->quantity) }} <span class="text-xs text-slate-500">{{ $l->item->unit }}</span></td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ number_format($l->quantity) }} <span class="text-xs text-slate-500">{{ $l->unit_label ?? $l->item->unit }}</span></td>
                             <td class="px-4 py-2 text-right tabular-nums">{{ number_format($l->quantity_received) }}</td>
                             <td class="px-4 py-2 text-right tabular-nums {{ $l->outstanding() ? 'text-amber-700 font-medium' : 'text-slate-400' }}">{{ number_format($l->outstanding()) }}{{ $l->quantity_cancelled ? ' (' . $l->quantity_cancelled . ' cancelled)' : '' }}</td>
                             <td class="px-4 py-2 text-right tabular-nums">{{ number_format($l->unit_cost / 100, 2) }}</td>
@@ -155,7 +155,7 @@
                     @foreach($r->lines as $rl)
                         <tr><td class="px-4 py-1.5">{{ $rl->item?->name }}</td><td class="px-4 py-1.5 font-mono text-xs">lot {{ $rl->lot_number }}</td>
                             <td class="px-4 py-1.5 text-xs">{{ $rl->expiry_date ? 'exp ' . $rl->expiry_date->format('d M Y') : 'no expiry' }}</td>
-                            <td class="px-4 py-1.5 text-right tabular-nums">{{ number_format($rl->quantity) }} {{ $rl->item?->unit }}</td>
+                            <td class="px-4 py-1.5 text-right tabular-nums">{{ number_format($rl->quantity) }} {{ $rl->unit_label ?? $rl->item?->unit }}</td>
                             <td class="px-4 py-1.5 text-right tabular-nums text-xs">@ {{ number_format($rl->unit_cost / 100, 2) }}</td>
                             <td class="px-4 py-1.5 text-xs text-slate-500">{{ $rl->note }}</td></tr>
                     @endforeach
