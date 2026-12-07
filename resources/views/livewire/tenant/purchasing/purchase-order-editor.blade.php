@@ -17,7 +17,7 @@
 
         <div class="bg-white rounded-xl border border-slate-200 p-4 grid grid-cols-2 md:grid-cols-4 gap-3">
             <label class="col-span-2"><span class="{{ $lbl }}">Supplier</span>
-                <select wire:model.live="h.supplier_id" class="{{ $in }}"><option value="">Choose…</option>@foreach($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
+                <select wire:model.live="h.supplier_id" class="{{ $in }}"><option value="">Choose…</option>@foreach($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }} ({{ $s->supplier_number }})</option>@endforeach</select>
                 @if($suppliers->isEmpty())<span class="text-xs text-amber-700">No suppliers yet. <a href="{{ route('tenant.purchasing.suppliers.create') }}" class="underline">Add one</a>.</span>@endif</label>
             <label class="col-span-2"><span class="{{ $lbl }}">Deliver to</span>
                 <select wire:model="h.location_id" class="{{ $in }}">@foreach($locations as $l)<option value="{{ $l->id }}">{{ $l->name }} · {{ $l->branch?->name }}</option>@endforeach</select></label>

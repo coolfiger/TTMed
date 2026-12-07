@@ -53,6 +53,7 @@ class PurchaseOrderPrintController extends Controller
             'required_by' => $po->expected_date?->format('d M Y') ?? '—',
             'supplier_reference' => $po->supplier_reference ?: '—',
             'supplier_name' => $po->supplier->name,
+            'supplier_number' => $po->supplier->supplier_number,
             'payment_terms' => $po->supplier->payment_terms_days ? 'Net ' . $po->supplier->payment_terms_days . ' days' : 'Cash on delivery',
             'total' => 'TTD ' . $this->money($po->total),
             'notes' => $po->notes ? 'Notes: ' . $po->notes : '',
@@ -72,7 +73,8 @@ class PurchaseOrderPrintController extends Controller
             . ($s->contact_name ? '<br>Attn: ' . e($s->contact_name) : '')
             . (($s->address || $s->city) ? '<br>' . e(trim($s->address . ($s->city ? ', ' . $s->city : ''), ', ')) : '')
             . (($s->phone || $supEmail) ? '<br>' . e(implode(' · ', array_filter([$s->phone, $supEmail]))) : '')
-            . ($s->account_number ? '<br>Our account no.: ' . e($s->account_number) : '');
+            . ($s->account_number ? '<br>Our account no.: ' . e($s->account_number) : '')
+            . '<br>Supplier no.: ' . e($s->supplier_number);
 
         $deliver = '<strong>' . e($po->location?->branch?->name) . '</strong><br>' . e($po->location?->name);
 

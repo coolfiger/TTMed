@@ -13,6 +13,7 @@ use Livewire\Component;
 class SupplierForm extends Component
 {
     public ?int $supplierId = null;
+    public ?string $supplierNumber = null;
     public array $f = [];
 
     private const FIELDS = ['name', 'code', 'contact_name', 'phone', 'email', 'order_email', 'address', 'city', 'website',
@@ -27,6 +28,7 @@ class SupplierForm extends Component
         if ($id) {
             $s = InventorySupplier::on('tenant')->findOrFail($id);
             $this->supplierId = $s->id;
+            $this->supplierNumber = $s->supplier_number;
             foreach (self::FIELDS as $k) $this->f[$k] = $s->{$k} ?? '';
             $this->f['is_active'] = (bool) $s->is_active;
         }
@@ -64,8 +66,8 @@ class SupplierForm extends Component
         $s->fill($data)->save();
         $audit->logTenant($old ? 'purchasing.supplier_updated' : 'purchasing.supplier_created', 'inventory_supplier', $s->id,
             $before ? array_diff_assoc(array_map('strval', $before), array_map('strval', $s->only(self::FIELDS))) : null,
-            $old ? array_diff_assoc(array_map('strval', $s->only(self::FIELDS)), array_map('strval', $before)) : ['name' => $s->name]);
-        session()->flash('message', "Saved {$s->name}.");
+            $old ? array_diff_assoc(array_map('strval', $s->only(self::FIELDS)), array_map('strval', $before)) : ['name' => $s->name, 'supplier_number' => $s->supplier_number]);
+        session()->flash('message', $old ? "Saved {$s->name}." : "Added {$s->name} as supplier {$s->supplier_number}.");
         return $this->redirectRoute('tenant.purchasing.suppliers.show', $s->id, navigate: false);
     }
 

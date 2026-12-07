@@ -94,7 +94,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="bg-white rounded-xl border border-slate-200 p-4 text-sm space-y-0.5">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">Supplier</p>
-                <a href="{{ route('tenant.purchasing.suppliers.show', $po->supplier_id) }}" class="font-medium text-blue-700 hover:underline">{{ $po->supplier?->name }}</a>
+                <a href="{{ route('tenant.purchasing.suppliers.show', $po->supplier_id) }}" class="font-medium text-blue-700 hover:underline">{{ $po->supplier?->name }}</a> <span class="font-mono text-xs text-slate-500">{{ $po->supplier?->supplier_number }}</span>
                 <p class="text-slate-600">{{ $po->supplier?->contact_name }} {{ $po->supplier?->phone }}</p>
                 <p class="text-xs text-slate-500">{{ $po->supplier?->payment_terms_days ? 'Net ' . $po->supplier->payment_terms_days . ' days' : 'Cash on delivery' }}{{ $po->supplier_reference ? ' · their ref ' . $po->supplier_reference : '' }}</p>
             </div>

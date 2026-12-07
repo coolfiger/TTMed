@@ -20,7 +20,7 @@
     </div>
     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
         <div class="flex items-center gap-3">
-            <input wire:model.live.debounce.300ms="search" type="search" placeholder="PO number or supplier reference" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm w-72">
+            <input wire:model.live.debounce.300ms="search" type="search" placeholder="PO no., supplier no., supplier or reference" class="rounded-md border border-slate-300 px-3 py-1.5 text-sm w-80">
             <select wire:model.live="supplier" class="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm"><option value="0">All suppliers</option>@foreach($suppliers as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select>
         </div>
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
@@ -33,7 +33,7 @@
                         @php $late = $o->expected_date && $o->expected_date->isPast() && in_array($o->status, ['approved','ordered','partially_received']); @endphp
                         <tr class="hover:bg-slate-50 cursor-pointer" onclick="window.location='{{ route('tenant.purchasing.show', $o->id) }}'">
                             <td class="px-4 py-2.5 font-mono text-blue-700">{{ $o->po_number }}</td>
-                            <td class="px-4 py-2.5">{{ $o->supplier?->name }}@if($o->supplier_reference)<p class="text-xs text-slate-500">ref {{ $o->supplier_reference }}</p>@endif</td>
+                            <td class="px-4 py-2.5">{{ $o->supplier?->name }} <span class="font-mono text-xs text-slate-400">{{ $o->supplier?->supplier_number }}</span>@if($o->supplier_reference)<p class="text-xs text-slate-500">ref {{ $o->supplier_reference }}</p>@endif</td>
                             <td class="px-4 py-2.5 text-xs">{{ $o->order_date->format('d M Y') }}</td>
                             <td class="px-4 py-2.5 text-xs {{ $late ? 'text-red-700 font-semibold' : '' }}">{{ $o->expected_date?->format('d M Y') ?? '—' }}{{ $late ? ' · late' : '' }}</td>
                             <td class="px-4 py-2.5 text-xs">{{ $o->location?->name }}</td>

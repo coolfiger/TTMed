@@ -19,7 +19,7 @@ class ReportExportController extends Controller
         $user = auth()->guard('tenant')->user();
         $runner->authorize($user, $def, true);
 
-        $filters = $runner->filters($request->only(['from', 'to', 'branch_id', 'doctor_id']), $def);
+        $filters = $runner->filters($request->only(['from', 'to', 'branch_id', 'doctor_id', 'q']), $def);
         $result  = $runner->run($user, $def, $filters, 'exported');
         $csv     = $runner->csv($def, $result, $filters, $user);
         $name    = $def->key() . ($def->usesDateRange() ? '_' . $filters->from->toDateString() . '_to_' . $filters->to->toDateString() : '_' . now()->toDateString()) . '.csv';

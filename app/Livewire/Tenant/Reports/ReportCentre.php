@@ -25,6 +25,7 @@ class ReportCentre extends Component
     #[Url] public string $to = '';
     #[Url(as: 'branch')] public int $branchId = 0;
     #[Url(as: 'doctor')] public int $doctorId = 0;
+    #[Url(as: 'q')] public string $search = '';
 
     /** Signature of the last audited run, so redraws don't flood the audit log. */
     public string $lastAudited = '';
@@ -91,7 +92,7 @@ class ReportCentre extends Component
 
     private function query(): array
     {
-        return array_filter(['from' => $this->from, 'to' => $this->to, 'branch_id' => $this->branchId ?: null, 'doctor_id' => $this->doctorId ?: null]);
+        return array_filter(['from' => $this->from, 'to' => $this->to, 'branch_id' => $this->branchId ?: null, 'doctor_id' => $this->doctorId ?: null, 'q' => trim($this->search) ?: null]);
     }
 
     public function render(ReportRunner $runner)

@@ -29,7 +29,7 @@ class SupplierList extends Component
         $t = '%' . trim($this->search) . '%';
         $suppliers = InventorySupplier::on('tenant')
             ->when(!$this->inactive, fn ($q) => $q->where('is_active', true))
-            ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $t)->orWhere('code', 'like', $t)->orWhere('contact_name', 'like', $t)->orWhere('phone', 'like', $t)))
+            ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', $t)->orWhere('supplier_number', 'like', $t)->orWhere('code', 'like', $t)->orWhere('contact_name', 'like', $t)->orWhere('phone', 'like', $t)))
             ->withCount(['orders as open_orders' => fn ($q) => $q->whereIn('status', ['pending_approval', 'approved', 'ordered', 'partially_received'])])
             ->withMax('orders as last_order', 'order_date')
             ->orderBy('name')->paginate(30);

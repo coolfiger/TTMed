@@ -89,7 +89,12 @@ class ReportRunner
             }
         }
 
-        return new ReportFilters($from, $to, $branchId, $branchName, $doctorId);
+        $search = null;
+        if ($report->usesSearch() && isset($input['q']) && is_string($input['q'])) {
+            $search = mb_substr(trim($input['q']), 0, 100) ?: null;
+        }
+
+        return new ReportFilters($from, $to, $branchId, $branchName, $doctorId, $search);
     }
 
     /** Run a report for a user and audit it. $action: viewed | printed | exported */

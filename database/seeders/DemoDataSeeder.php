@@ -75,7 +75,7 @@ class DemoDataSeeder extends Seeder
             'vital_signs','queue_entries','queue_events','queue_number_sequences',
             'encounters','patient_medical_histories','patient_medications',
             'patient_conditions','patient_allergies','patients',
-            'purchase_order_events','purchase_order_lines','purchase_orders','purchase_order_sequences','inventory_receipt_lines',
+            'purchase_order_events','purchase_order_lines','purchase_orders','purchase_order_sequences','inventory_receipt_lines','number_sequences',
             'inventory_count_lines','inventory_counts','inventory_adjustments','inventory_receipts','inventory_movements',
             'inventory_levels','inventory_stock','inventory_batches','inventory_locations','inventory_suppliers',
             'inventory_transactions','inventory_items','inventory_categories',
@@ -473,10 +473,10 @@ class DemoDataSeeder extends Seeder
                  'CONS' => $cat('Clinical consumables', 'CONS', 4), 'PPE' => $cat('PPE', 'PPE', 5), 'LAB' => $cat('Point-of-care tests', 'LAB', 6)];
 
         $sup = fn (string $name, string $code, string $contact, string $phone, string $email, string $address, string $city, int $terms, int $lead)
-            => $db->table('inventory_suppliers')->insertGetId(['name' => $name, 'code' => $code, 'contact_name' => $contact, 'phone' => $phone,
+            => \App\Models\Tenant\InventorySupplier::on('tenant')->create(['name' => $name, 'code' => $code, 'contact_name' => $contact, 'phone' => $phone,
                 'email' => $email, 'order_email' => $email, 'address' => $address, 'city' => $city, 'payment_terms_days' => $terms, 'lead_time_days' => $lead,
                 'vat_number' => '1' . rand(10000000, 99999999), 'bir_number' => (string) rand(100000, 999999), 'account_number' => 'CUST-' . rand(1000, 9999),
-                'is_active' => true, 'created_at' => $now, 'updated_at' => $now]);
+                'is_active' => true])->id;
         $sups = [
             $sup('Caribbean Medical Supplies Ltd', 'CMS', 'Anil Persad', '868-623-1100', 'orders@cms-demo.tt', '14 Agra Street', 'St James', 30, 5),
             $sup('Island Pharma Distributors', 'IPD', 'Kerri-Ann Joseph', '868-657-2200', 'sales@ipd-demo.tt', 'Lot 3, O\'Meara Industrial Estate', 'Arima', 45, 7),

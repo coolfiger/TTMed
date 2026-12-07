@@ -50,6 +50,7 @@ class DocumentTemplate extends Model
         'required_by'        => 'Required-by date',
         'supplier_reference' => 'Supplier\'s quote or reference',
         'supplier_name'      => 'Supplier name',
+        'supplier_number'    => 'System supplier number',
         'supplier_details'   => 'Supplier contact, address and our account no.',
         'deliver_to'         => 'Delivery branch and store',
         'payment_terms'      => 'Payment terms',

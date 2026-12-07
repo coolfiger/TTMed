@@ -29,6 +29,7 @@ class InventoryPurchasingSettings extends Component
             'vat_standard' => (string) $s->get('purchasing.vat_standard'),
             'vat_medicine' => (string) $s->get('purchasing.vat_medicine'),
             'po_prefix' => $s->get('purchasing.po_prefix'),
+            'supplier_prefix' => $s->get('purchasing.supplier_prefix'),
             'po_footer' => $s->get('purchasing.po_footer'),
         ];
     }
@@ -38,6 +39,7 @@ class InventoryPurchasingSettings extends Component
         abort_unless(Auth::guard('tenant')->user()?->hasPermission('settings.manage'), 403);
         $this->saved = '';
         $this->f['po_prefix'] = strtoupper(trim((string) $this->f['po_prefix']));
+        $this->f['supplier_prefix'] = strtoupper(trim((string) ($this->f['supplier_prefix'] ?? '')));
         $this->validate([
             'f.inv_limit' => 'required|numeric|min:0|max:1000000',
             'f.slow_days' => 'required|integer|min:14|max:730',
@@ -48,11 +50,12 @@ class InventoryPurchasingSettings extends Component
             'f.vat_standard' => 'required|numeric|min:0|max:50',
             'f.vat_medicine' => 'required|numeric|min:0|max:50',
             'f.po_prefix' => 'required|string|max:8|regex:/^[A-Z0-9]+$/',
+            'f.supplier_prefix' => 'required|string|max:8|regex:/^[A-Z0-9]+$/',
             'f.po_footer' => 'nullable|string|max:600',
-        ], ['f.dead_days.gt' => 'Dead stock must be longer than slow-moving.', 'f.po_prefix.regex' => 'Use letters and numbers only.'], [
+        ], ['f.dead_days.gt' => 'Dead stock must be longer than slow-moving.', 'f.po_prefix.regex' => 'Use letters and numbers only.', 'f.supplier_prefix.regex' => 'Use letters and numbers only.'], [
             'f.inv_limit' => 'inventory approval limit', 'f.po_limit' => 'purchase order approval limit', 'f.slow_days' => 'slow-moving days',
             'f.dead_days' => 'dead stock days', 'f.overstock_months' => 'overstock months', 'f.expiry_warn' => 'expiry warning',
-            'f.vat_standard' => 'standard VAT rate', 'f.vat_medicine' => 'medicine VAT rate', 'f.po_prefix' => 'PO prefix',
+            'f.vat_standard' => 'standard VAT rate', 'f.vat_medicine' => 'medicine VAT rate', 'f.po_prefix' => 'PO prefix', 'f.supplier_prefix' => 'supplier number prefix',
         ]);
         $map = [
             'inventory.approval_limit' => [(int) round((float) $this->f['inv_limit'] * 100), 'integer'],
@@ -64,6 +67,7 @@ class InventoryPurchasingSettings extends Component
             'purchasing.vat_standard' => [round((float) $this->f['vat_standard'], 2), 'string'],
             'purchasing.vat_medicine' => [round((float) $this->f['vat_medicine'], 2), 'string'],
             'purchasing.po_prefix' => [$this->f['po_prefix'], 'string'],
+            'purchasing.supplier_prefix' => [$this->f['supplier_prefix'], 'string'],
             'purchasing.po_footer' => [trim((string) $this->f['po_footer']), 'string'],
         ];
         $before = [];

@@ -24,7 +24,8 @@ final class ReportRegistry
             // Most-used first within each category; anything new goes to the end.
             $order = ['revenue_summary', 'payments_by_method', 'outstanding_invoices', 'insurance_claims', 'revenue_by_service', 'revenue_by_doctor', 'cashier_shifts', 'cancellations',
                       'visits_summary', 'wait_times', 'doctor_activity', 'appointments', 'queue_outcomes', 'new_patients', 'follow_ups', 'observation_usage', 'inventory_stock', 'inventory_movements',
-                      'top_diagnoses', 'prescribing', 'lab_activity', 'imaging_activity', 'referrals', 'medical_certificates', 'vaccinations', 'specialty_activity'];
+                      'top_diagnoses', 'prescribing', 'lab_activity', 'imaging_activity', 'referrals', 'medical_certificates', 'vaccinations', 'specialty_activity',
+                      'purchase_orders', 'supplier_spend', 'goods_received', 'outstanding_deliveries'];
             uksort($r, fn ($a, $b) => (array_search($a, $order, true) === false ? 999 : array_search($a, $order, true)) <=> (array_search($b, $order, true) === false ? 999 : array_search($b, $order, true)));
             self::$reports = $r;
         }
@@ -42,6 +43,7 @@ final class ReportRegistry
             Report::FINANCIAL   => 'Financial',
             Report::OPERATIONAL => 'Operations',
             Report::CLINICAL    => 'Clinical activity',
+            Report::PURCHASING  => 'Purchasing',
         ];
     }
 }

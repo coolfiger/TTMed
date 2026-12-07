@@ -3,7 +3,7 @@
     <div class="page-topbar">
         <div>
             <h1 class="text-lg font-bold">{{ $s->name }} @unless($s->is_active)<span class="text-xs font-normal opacity-60">(inactive)</span>@endunless</h1>
-            <p class="text-xs mt-0.5 opacity-50">{{ $s->code ? $s->code . ' · ' : '' }}{{ $s->payment_terms_days ? 'Net ' . $s->payment_terms_days . ' days' : 'Cash on delivery' }}{{ $s->lead_time_days ? ' · usual delivery ' . $s->lead_time_days . ' days' : '' }}</p>
+            <p class="text-xs mt-0.5 opacity-50"><span class="font-mono">{{ $s->supplier_number }}</span> · {{ $s->code ? $s->code . ' · ' : '' }}{{ $s->payment_terms_days ? 'Net ' . $s->payment_terms_days . ' days' : 'Cash on delivery' }}{{ $s->lead_time_days ? ' · usual delivery ' . $s->lead_time_days . ' days' : '' }}</p>
         </div>
         <div class="flex items-center gap-3">
             <a href="{{ route('tenant.purchasing.suppliers.index') }}" class="text-sm opacity-80 hover:opacity-100">All suppliers</a>

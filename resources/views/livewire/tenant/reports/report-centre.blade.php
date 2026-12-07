@@ -91,6 +91,12 @@
                         </select>
                     </label>
                 @endif
+                @if($report->usesSearch())
+                    <label class="block">
+                        <span class="block text-xs font-medium text-slate-500 mb-1">Search</span>
+                        <input type="search" wire:model.live.debounce.400ms="search" maxlength="100" placeholder="{{ $report->searchHint() }}" class="rounded-md border border-slate-300 px-2.5 py-1.5 text-sm w-72">
+                    </label>
+                @endif
                 <span wire:loading class="text-xs text-slate-400 pb-2">Updating…</span>
             </div>
         </div>

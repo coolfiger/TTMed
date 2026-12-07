@@ -15,10 +15,11 @@
         <form wire:submit="save" class="max-w-4xl space-y-5">
             @if($errors->any())<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $errors->first() }}</div>@endif
             <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-                <p class="text-sm font-semibold text-slate-700">Company</p>
+                <div class="flex items-center justify-between"><p class="text-sm font-semibold text-slate-700">Company</p>
+                    <p class="text-xs text-slate-500">Supplier no. <span class="font-mono font-semibold text-slate-700">{{ $supplierNumber ?? 'assigned automatically when saved' }}</span></p></div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <label class="md:col-span-2"><span class="{{ $lbl }}">Name *</span><input wire:model="f.name" type="text" class="{{ $in }}">@if($err('name'))<span class="text-xs text-red-600">{{ $err('name') }}</span>@endif</label>
-                    <label><span class="{{ $lbl }}">Supplier code</span><input wire:model="f.code" type="text" class="{{ $in }} uppercase" placeholder="e.g. ISLPH">@if($err('code'))<span class="text-xs text-red-600">{{ $err('code') }}</span>@endif</label>
+                    <label><span class="{{ $lbl }}">Your own code (optional)</span><input wire:model="f.code" type="text" class="{{ $in }} uppercase" placeholder="e.g. ISLPH">@if($err('code'))<span class="text-xs text-red-600">{{ $err('code') }}</span>@endif</label>
                     <label class="md:col-span-2"><span class="{{ $lbl }}">Address</span><input wire:model="f.address" type="text" class="{{ $in }}"></label>
                     <label><span class="{{ $lbl }}">City / town</span><input wire:model="f.city" type="text" class="{{ $in }}"></label>
                     <label><span class="{{ $lbl }}">VAT registration no.</span><input wire:model="f.vat_number" type="text" class="{{ $in }}"></label>

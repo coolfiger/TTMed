@@ -223,4 +223,62 @@ class PurchasingTest extends TestCase
         $this->assertStringNotContainsString('{{unknown_token}}', $html);
         $this->assertStringNotContainsString('PURCHASE ORDER', $html);
     }
+
+    public function test_suppliers_get_permanent_sequential_numbers(): void
+    {
+        // setUp's supplier was the first one created in this centre.
+        $this->assertSame('SUP-00001', $this->supplier->supplier_number);
+        $b = InventorySupplier::on('tenant')->create(['name' => 'B Ltd', 'is_active' => true]);
+        app(\App\Services\CentreSettingsService::class)->set('purchasing.supplier_prefix', 'VEN', 'string');
+        $c = InventorySupplier::on('tenant')->create(['name' => 'C Ltd', 'is_active' => true, 'supplier_number' => 'HACK-1']);
+        $this->assertSame('SUP-00002', $b->supplier_number);
+        $this->assertSame('VEN-00003', $c->supplier_number);   // prefix change applies to new suppliers; count continues
+
+        $b->update(['supplier_number' => 'SUP-99999', 'name' => 'B Limited']);
+        $this->assertSame('SUP-00002', $b->fresh()->supplier_number);
+        $this->assertSame('B Limited', $b->fresh()->name);
+
+        $b->delete();   // numbers are never reused
+        $this->assertSame('VEN-00004', InventorySupplier::on('tenant')->create(['name' => 'D', 'is_active' => true])->supplier_number);
+    }
+
+    private function report(string $key, User $u, array $input = []): array
+    {
+        $runner = app(\App\Services\ReportRunner::class);
+        $r = \App\Reports\ReportRegistry::find($key);
+        return $runner->run($u, $r, $runner->filters($input + ['from' => now()->subMonth()->toDateString(), 'to' => now()->toDateString()], $r), 'viewed', false);
+    }
+
+    public function test_purchasing_reports_search_by_supplier_number(): void
+    {
+        $u = $this->buyer();
+        $other = InventorySupplier::on('tenant')->create(['name' => 'Other Co', 'is_active' => true]);
+        $po = $this->svc()->submit($u, $this->order($u, 2, 4500));
+        $this->svc()->submit($u, $this->svc()->save($u, null, ['supplier_id' => $other->id, 'location_id' => $this->store->id],
+            [['item_id' => $this->gloves->id, 'order_unit' => 'unit', 'quantity' => 10, 'unit_cost' => 40, 'vat_rate' => 0]]));
+
+        foreach (['purchase_orders', 'supplier_spend', 'outstanding_deliveries', 'goods_received'] as $key) {
+            $this->assertNotNull(\App\Reports\ReportRegistry::find($key), $key);
+        }
+        $all = $this->report('purchase_orders', $u);
+        $this->assertCount(2, $all['rows']);
+        $this->assertCount(2, array_unique(array_column($all['rows'], 'po_number')));
+        $mine = $this->report('purchase_orders', $u, ['q' => $this->supplier->supplier_number]);
+        $this->assertCount(1, $mine['rows']);
+        $this->assertSame($po->po_number, $mine['rows'][0]['po_number']);
+        $this->assertSame($this->supplier->supplier_number, $mine['rows'][0]['supplier_number']);
+
+        $out = $this->report('outstanding_deliveries', $u, ['q' => $other->supplier_number]);
+        $this->assertCount(1, $out['rows']);
+        $this->assertSame(10, $out['rows'][0]['outstanding']);
+
+        $spend = $this->report('supplier_spend', $u, ['q' => 'Other']);
+        $this->assertSame([$other->supplier_number], array_column($spend['rows'], 'supplier_number'));
+
+        // Search text is length-limited, and reports need purchasing access.
+        $r = \App\Reports\ReportRegistry::find('purchase_orders');
+        $this->assertSame(100, mb_strlen(app(\App\Services\ReportRunner::class)->filters(['q' => str_repeat('x', 500)], $r)->search));
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->report('purchase_orders', $this->user(['reports.financial']));
+    }
 }

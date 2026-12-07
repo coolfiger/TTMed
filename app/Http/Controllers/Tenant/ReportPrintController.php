@@ -19,7 +19,7 @@ class ReportPrintController extends Controller
         $user = auth()->guard('tenant')->user();
         $runner->authorize($user, $def);
 
-        $filters = $runner->filters($request->only(['from', 'to', 'branch_id', 'doctor_id']), $def);
+        $filters = $runner->filters($request->only(['from', 'to', 'branch_id', 'doctor_id', 'q']), $def);
         $result  = $runner->run($user, $def, $filters, 'printed');
 
         return response()->view('reports.print', [

@@ -20,6 +20,7 @@ class InventorySettings
         'purchasing.vat_standard'            => 12.5,
         'purchasing.vat_medicine'            => 0.0,
         'purchasing.po_prefix'               => 'PO',
+        'purchasing.supplier_prefix'         => 'SUP',
         'purchasing.po_footer'               => 'Please quote our purchase order number on your invoice and delivery note. Medicines and vaccines must show batch number and expiry date and should have at least 12 months shelf life on delivery unless agreed.',
     ];
 

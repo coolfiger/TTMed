@@ -40,12 +40,13 @@ class PurchaseOrderList extends Component
     public function render()
     {
         $statuses = self::VIEWS[$this->view][1] ?? null;
-        $orders = PurchaseOrder::on('tenant')->with(['supplier:id,name', 'location:id,name', 'creator:id,name'])
+        $orders = PurchaseOrder::on('tenant')->with(['supplier:id,name,supplier_number', 'location:id,name', 'creator:id,name'])
             ->withCount(['lines as lines_total', 'lines as lines_done' => fn ($q) => $q->whereRaw('quantity_received + quantity_cancelled >= quantity')])
             ->when($statuses, fn ($q) => $q->whereIn('status', $statuses))
             ->when($this->supplier, fn ($q) => $q->where('supplier_id', $this->supplier))
             ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($q) => $q->where('po_number', 'like', '%' . trim($this->search) . '%')
-                ->orWhere('supplier_reference', 'like', '%' . trim($this->search) . '%')))
+                ->orWhere('supplier_reference', 'like', '%' . trim($this->search) . '%')
+                ->orWhereHas('supplier', fn ($s) => $s->where('supplier_number', 'like', '%' . trim($this->search) . '%')->orWhere('name', 'like', '%' . trim($this->search) . '%'))))
             ->latest('order_date')->latest('id')->paginate(30);
         $counts = PurchaseOrder::on('tenant')->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
         return view('livewire.tenant.purchasing.purchase-order-list', [

@@ -50,8 +50,12 @@
 
             <div class="{{ $card }}">
                 <p class="font-semibold text-slate-800">Purchase orders</p>
-                <label class="block md:w-1/2"><span class="{{ $lbl }}">Order number prefix</span><input wire:model="f.po_prefix" type="text" maxlength="8" class="{{ $in }} mt-1 uppercase">
+                <div class="grid md:grid-cols-2 gap-4">
+                <label class="block"><span class="{{ $lbl }}">Order number prefix</span><input wire:model="f.po_prefix" type="text" maxlength="8" class="{{ $in }} mt-1 uppercase">
                     <span class="{{ $hint }}">e.g. PO gives PO-000123. Numbering continues from the last order.</span></label>
+                <label class="block"><span class="{{ $lbl }}">Supplier number prefix</span><input wire:model="f.supplier_prefix" type="text" maxlength="8" class="{{ $in }} mt-1 uppercase">
+                    <span class="{{ $hint }}">e.g. SUP gives SUP-00042. Applies to new suppliers; existing numbers never change.</span></label>
+                </div>
                 <label class="block"><span class="{{ $lbl }}">Note printed on every purchase order</span><textarea wire:model="f.po_footer" rows="3" class="{{ $in }} mt-1"></textarea></label>
             </div>
 

@@ -168,7 +168,7 @@ class PurchaseOrderEditor extends Component
         }
         $shipping = is_numeric($this->h['shipping']) ? (float) $this->h['shipping'] : 0;
         return view('livewire.tenant.purchasing.purchase-order-editor', [
-            'suppliers' => InventorySupplier::on('tenant')->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'suppliers' => InventorySupplier::on('tenant')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'supplier_number']),
             'locations' => InventoryLocation::on('tenant')->with('branch:id,name')->where('is_active', true)->orderBy('branch_id')->orderBy('sort_order')->get(),
             'items' => InventoryItem::on('tenant')->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'strength', 'unit', 'pack_size', 'pack_unit', 'supplier_id']),
             'totals' => ['subtotal' => $subtotal, 'vat' => $vat, 'shipping' => $shipping, 'total' => $subtotal + $vat + $shipping],

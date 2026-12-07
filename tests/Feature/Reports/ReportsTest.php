@@ -63,8 +63,8 @@ class ReportsTest extends TestCase
 
     public function test_every_report_runs_for_all_branches_and_one_branch(): void
     {
-        $user = $this->user(['reports.financial', 'reports.operational', 'reports.clinical']);
-        $this->assertCount(26, ReportRegistry::all());
+        $user = $this->user(['reports.financial', 'reports.operational', 'reports.clinical', 'purchasing.view']);
+        $this->assertCount(30, ReportRegistry::all());
         foreach (ReportRegistry::all() as $report) {
             foreach ([[], ['branch_id' => $this->branchA]] as $in) {
                 $result = $this->runner()->run($user, $report, $this->runner()->filters($in, $report));

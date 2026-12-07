@@ -23,6 +23,7 @@ abstract class Report
     public const FINANCIAL   = 'financial';
     public const OPERATIONAL = 'operational';
     public const CLINICAL    = 'clinical';
+    public const PURCHASING  = 'purchasing';
 
     abstract public function key(): string;
     abstract public function title(): string;
@@ -39,6 +40,8 @@ abstract class Report
     public function usesDateRange(): bool { return true; }
     public function usesBranch(): bool { return true; }
     public function usesDoctor(): bool { return false; }
+    public function usesSearch(): bool { return false; }
+    public function searchHint(): string { return 'Search'; }
 
     /** True when the output lists individual patients by name or number. */
     public function identifiesPatients(): bool { return false; }
