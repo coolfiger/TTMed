@@ -293,6 +293,10 @@ class TemplateManager extends Component
 
         $branches = Branch::where('is_active', true)->orderBy('name')->get();
 
-        return view('livewire.tenant.settings.template-manager', compact('templates', 'branches'));
+        $typeCounts = DocumentTemplate::on('tenant')->selectRaw('type, count(*) as n')->groupBy('type')->pluck('n', 'type')->all();
+        $typeDefaults = DocumentTemplate::on('tenant')->where('is_default', true)->where('is_active', true)
+            ->distinct()->pluck('type')->flip()->all();
+
+        return view('livewire.tenant.settings.template-manager', compact('templates', 'branches', 'typeCounts', 'typeDefaults'));
     }
 }

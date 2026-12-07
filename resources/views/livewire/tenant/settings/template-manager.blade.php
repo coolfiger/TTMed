@@ -295,84 +295,110 @@
     </div>
   @endif
 
-  <div class="flex-1 overflow-y-auto px-6 py-4">
+  @php
+    $types = \App\Models\Tenant\DocumentTemplate::TYPES;
+    $typeGroups = [
+      'Clinical'      => ['prescription', 'lab_report', 'imaging_report', 'referral'],
+      'Certificates'  => ['certificate', 'sick_leave', 'fit_to_work'],
+      'Billing'       => ['invoice', 'receipt'],
+      'Purchasing'    => ['purchase_order'],
+    ];
+    $grouped = array_merge(...array_values($typeGroups));
+    $typeGroups['Other'] = array_values(array_diff(array_keys($types), $grouped));
+  @endphp
 
-    {{-- Type tabs --}}
-    <div class="flex gap-1 mb-4 bg-white rounded-xl border border-slate-200 p-1 overflow-x-auto flex-shrink-0">
-      @foreach(\App\Models\Tenant\DocumentTemplate::TYPES as $val => $lbl)
-        <button wire:click="$set('activeTypeTab', '{{ $val }}')"
-                class="flex-shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition
-                       {{ $activeTypeTab === $val ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50' }}">
-          {{ $lbl }}
-        </button>
-      @endforeach
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row">
+
+    {{-- Document types: dropdown on small screens, list on large --}}
+    <div class="lg:hidden px-4 pt-4 flex-shrink-0">
+      <label class="block text-xs font-semibold text-slate-500 mb-1">Document type</label>
+      <select wire:model.live="activeTypeTab" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+        @foreach($typeGroups as $group => $keys)
+          @if($keys)
+            <optgroup label="{{ $group }}">
+              @foreach($keys as $val)
+                <option value="{{ $val }}">{{ $types[$val] }} ({{ $typeCounts[$val] ?? 0 }})</option>
+              @endforeach
+            </optgroup>
+          @endif
+        @endforeach
+      </select>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-      <table class="min-w-full divide-y divide-slate-100 text-sm">
-        <thead class="bg-slate-50">
-          <tr>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Name</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Branch</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Colour</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Layout</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase">Status</th>
-            <th class="px-4 py-3"></th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-50">
-          @forelse($templates as $tpl)
-            <tr class="hover:bg-slate-50 transition">
-              <td class="px-4 py-3">
-                <p class="font-semibold text-slate-800">{{ $tpl->name }}</p>
-                @if($tpl->is_default)
-                  <span class="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-semibold">Default</span>
-                @endif
-              </td>
-              <td class="px-4 py-3 text-sm text-slate-600">{{ $tpl->branch?->name ?? 'All Branches' }}</td>
-              <td class="px-4 py-3">
-                <div class="flex items-center gap-2">
-                  <div class="w-5 h-5 rounded border border-slate-200" style="background:{{ $tpl->primary_color }}"></div>
-                  <span class="text-xs font-mono text-slate-500">{{ $tpl->primary_color }}</span>
+    <nav class="hidden lg:block w-60 flex-shrink-0 border-r border-slate-200 bg-white overflow-y-auto py-3">
+      @foreach($typeGroups as $group => $keys)
+        @if($keys)
+          <p class="px-4 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $group }}</p>
+          @foreach($keys as $val)
+            <button wire:click="$set('activeTypeTab', '{{ $val }}')"
+                    class="w-full flex items-center justify-between gap-2 px-4 py-2 text-left text-sm transition
+                           {{ $activeTypeTab === $val ? 'bg-blue-50 text-blue-700 font-semibold border-r-2 border-blue-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+              <span class="truncate">{{ $types[$val] }}</span>
+              <span class="flex items-center gap-1.5 flex-shrink-0">
+                @if(!empty($typeDefaults[$val]))<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Has a default template"></span>@endif
+                <span class="text-xs tabular-nums {{ $activeTypeTab === $val ? 'text-blue-600' : 'text-slate-400' }}">{{ $typeCounts[$val] ?? 0 }}</span>
+              </span>
+            </button>
+          @endforeach
+        @endif
+      @endforeach
+    </nav>
+
+    {{-- Templates for the selected type --}}
+    <div class="flex-1 min-w-0 overflow-y-auto px-4 lg:px-6 py-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">{{ $types[$activeTypeTab] ?? 'Templates' }} templates</h2>
+          <p class="text-xs text-slate-500">{{ $templates->count() }} {{ \Illuminate\Support\Str::plural('template', $templates->count()) }} · the one marked Default is used when printing</p>
+        </div>
+        <button wire:click="newTemplate"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-700 bg-white border border-blue-200 hover:bg-blue-50 rounded-lg px-3 py-1.5 transition">
+          + New {{ strtolower($types[$activeTypeTab] ?? '') }} template
+        </button>
+      </div>
+
+      @if($templates->isEmpty())
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 px-6 py-14 text-center">
+          <p class="text-sm text-slate-500">No {{ strtolower($types[$activeTypeTab] ?? '') }} templates yet.</p>
+          <button wire:click="newTemplate" class="mt-3 text-sm font-semibold text-blue-600 hover:text-blue-800">Create one from the standard layout →</button>
+        </div>
+      @else
+        <div class="grid gap-4 grid-cols-1 md:grid-cols-2 2xl:grid-cols-3">
+          @foreach($templates as $tpl)
+            <div class="group bg-white rounded-2xl border {{ $tpl->is_default ? 'border-blue-300 ring-1 ring-blue-100' : 'border-slate-200' }} shadow-sm overflow-hidden flex flex-col">
+              <button wire:click="editTemplate({{ $tpl->id }})" class="text-left flex-1 flex" title="Edit layout">
+                <div class="w-2 flex-shrink-0" style="background:{{ $tpl->primary_color }}"></div>
+                <div class="flex-1 min-w-0 p-4">
+                  <div class="flex items-start justify-between gap-2">
+                    <p class="font-semibold text-slate-800 group-hover:text-blue-700 break-words">{{ $tpl->name }}</p>
+                    @if($tpl->is_default)
+                      <span class="flex-shrink-0 text-[11px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-semibold">Default</span>
+                    @endif
+                  </div>
+                  <div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+                    <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">{{ $tpl->branch?->name ?? 'All branches' }}</span>
+                    <span class="px-2 py-0.5 rounded {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">{{ $tpl->is_active ? 'Active' : 'Inactive' }}</span>
+                    <span class="px-2 py-0.5 rounded {{ is_null($tpl->created_by) ? 'bg-amber-50 text-amber-700' : 'bg-violet-50 text-violet-700' }}">{{ is_null($tpl->created_by) ? 'Built-in' : 'Customised' }}</span>
+                    @unless($tpl->body_html)<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-400">No layout</span>@endunless
+                  </div>
+                  <p class="mt-2 text-xs text-slate-400">{{ $tpl->page_size }} {{ $tpl->orientation }} · updated {{ $tpl->updated_at?->format('d M Y') ?? '—' }}</p>
                 </div>
-              </td>
-              <td class="px-4 py-3">
-                @if($tpl->body_html)
-                  <span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Layout saved</span>
-                @else
-                  <span class="text-xs text-slate-400">No layout</span>
-                @endif
-              </td>
-              <td class="px-4 py-3">
-                <span class="text-xs px-2.5 py-1 rounded-full font-semibold
-                             {{ $tpl->is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500' }}">
-                  {{ $tpl->is_active ? 'Active' : 'Inactive' }}
-                </span>
-              </td>
-              <td class="px-4 py-3 text-right whitespace-nowrap">
-                <button wire:click="editTemplate({{ $tpl->id }})"
-                        class="text-xs font-semibold text-blue-600 hover:text-blue-800 mr-3">
-                  Edit Layout
-                </button>
+              </button>
+              <div class="flex items-center justify-between border-t border-slate-100 px-4 py-2 bg-slate-50/60">
+                <button wire:click="editTemplate({{ $tpl->id }})" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Edit layout</button>
                 <button wire:click="deleteTemplate({{ $tpl->id }})"
                         wire:confirm="Delete this template? This cannot be undone."
                         class="text-xs text-red-500 hover:text-red-700">Delete</button>
-              </td>
-            </tr>
-          @empty
-            <tr>
-              <td colspan="6" class="px-6 py-16 text-center text-sm text-slate-400 italic">
-                No templates for this type yet. Click "+ New Template" to create one.
-              </td>
-            </tr>
-          @endforelse
-        </tbody>
-      </table>
-    </div>
+              </div>
+            </div>
+          @endforeach
+        </div>
+      @endif
 
-    <div class="mt-4 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs text-blue-700">
-      <strong>How it works:</strong> The default template for each type is used automatically when that document is generated.
-      A branch-specific default overrides the global default.
+      <div class="mt-5 bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 text-xs text-blue-700">
+        <strong>How it works:</strong> The default template for each type is used automatically when that document is generated.
+        A branch-specific default overrides the global default. Editing a built-in template saves a customised copy that becomes the default.
+      </div>
     </div>
   </div>
   @endif
