@@ -16,6 +16,7 @@ class DefaultTemplates
             'referral'       => self::referral(),
             'sick_leave'     => self::sickLeave(),
             'fit_to_work'    => self::fitToWork(),
+            'purchase_order' => self::purchaseOrder(),
             default          => self::generic(),
         };
     }
@@ -229,6 +230,45 @@ class DefaultTemplates
             . '</div>'
             . self::signature()
             . self::footer()
+            . '</div>';
+    }
+
+    private static function purchaseOrder(): string
+    {
+        $label = 'font-size:9px;text-transform:uppercase;color:#888;letter-spacing:.5px;margin-bottom:4px;font-weight:700;';
+        $box   = 'flex:1;border:1px solid #dde;border-radius:4px;padding:10px 14px;line-height:1.55;';
+
+        return '<div class="doc-page" style="font-family:DejaVu Sans,sans-serif;font-size:11px;color:#1a1a2e;padding:32px 40px;">'
+            . '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1e40af;padding-bottom:14px;margin-bottom:20px;">'
+            . '<div>'
+            . '<div style="font-size:22px;font-weight:700;color:#1e40af;">{{branch_name}}</div>'
+            . '<div style="font-size:10px;color:#555;margin-top:3px;">{{branch_address}}</div>'
+            . '<div style="font-size:10px;color:#555;">Tel: {{branch_phone}} &bull; {{branch_email}}</div>'
+            . '</div>'
+            . '<div style="text-align:right;line-height:1.6;">'
+            . '<div style="font-size:18px;font-weight:700;color:#1e40af;letter-spacing:1px;">PURCHASE ORDER</div>'
+            . '<div style="font-size:11px;font-weight:700;">{{document_number}}</div>'
+            . '<div style="font-size:10px;color:#555;">Date: {{date}}</div>'
+            . '<div style="font-size:10px;color:#555;">Required by: {{required_by}}</div>'
+            . '<div style="font-size:10px;color:#555;">Your ref: {{supplier_reference}}</div>'
+            . '</div>'
+            . '</div>'
+            . '<div style="display:flex;gap:16px;margin-bottom:18px;">'
+            . '<div style="' . $box . '"><div style="' . $label . '">Supplier</div>{{supplier_details}}</div>'
+            . '<div style="' . $box . '"><div style="' . $label . '">Deliver to</div>{{deliver_to}}'
+            . '<div style="margin-top:4px;">Payment terms: {{payment_terms}}</div></div>'
+            . '</div>'
+            . '<div style="margin-bottom:18px;">{{content}}</div>'
+            . '<div style="margin-bottom:10px;">{{notes}}</div>'
+            . '<div style="font-size:10px;color:#555;border:1px solid #dde;border-radius:4px;padding:10px 14px;margin-bottom:10px;">{{po_footer}} <strong>Order no. {{document_number}}</strong></div>'
+            . '<div style="margin-top:40px;display:flex;justify-content:space-between;gap:40px;">'
+            . '<div style="flex:1;border-top:1px solid #333;padding-top:6px;font-size:10px;color:#555;">Raised by: {{raised_by}}</div>'
+            . '<div style="flex:1;border-top:1px solid #333;padding-top:6px;font-size:10px;color:#555;">Authorised by: {{authorised_by}}</div>'
+            . '</div>'
+            . '<div style="margin-top:16px;padding-top:12px;border-top:1px solid #dde;display:flex;justify-content:space-between;font-size:9px;color:#888;">'
+            . '<span>{{branch_name}} &mdash; Purchasing</span>'
+            . '<span>{{document_number}} &mdash; printed {{printed_at}}</span>'
+            . '</div>'
             . '</div>';
     }
 

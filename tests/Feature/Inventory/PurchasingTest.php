@@ -188,4 +188,39 @@ class PurchasingTest extends TestCase
         $this->expectException(PurchasingException::class);
         $this->svc()->receive($u, $po->fresh(), [['po_line_id' => $po->lines()->first()->id, 'quantity' => 1, 'lot_number' => 'X', 'expiry_date' => now()->addYear()->toDateString()]]);
     }
+
+    private function printPo(PurchaseOrder $po): string
+    {
+        $controller = app(\App\Http\Controllers\Tenant\PurchaseOrderPrintController::class);
+        return app()->call([$controller, '__invoke'], ['id' => $po->id])->getContent();
+    }
+
+    public function test_print_uses_the_centres_purchase_order_template(): void
+    {
+        $u = $this->buyer();
+        $this->supplier->update(['name' => 'Island <b>Pharma</b> {{content}}']);
+        $po = $this->svc()->submit($u, $this->order($u, 1, 100));
+
+        // The built-in default added by the migration is used first.
+        $html = $this->printPo($po);
+        $this->assertStringContainsString('PURCHASE ORDER', $html);
+        $this->assertStringContainsString($po->po_number, $html);
+        $this->assertStringContainsString('Amoxicillin 500mg', $html);
+        $this->assertStringContainsString('Net 30 days', $html);
+        // Supplier text is escaped, and a token typed into data is never expanded.
+        $this->assertStringContainsString('Island &lt;b&gt;Pharma&lt;/b&gt;', $html);
+        $this->assertStringNotContainsString('<b>Pharma</b>', $html);
+        $this->assertSame(1, substr_count($html, 'Amoxicillin 500mg'));
+
+        // A centre-edited default replaces it.
+        \App\Models\Tenant\DocumentTemplate::on('tenant')->where('type', 'purchase_order')->update(['is_default' => false]);
+        \App\Models\Tenant\DocumentTemplate::on('tenant')->create(['name' => 'Ours', 'type' => 'purchase_order', 'is_default' => true, 'is_active' => true,
+            'primary_color' => '#047857', 'font_family' => 'DejaVu Sans', 'page_size' => 'A4', 'orientation' => 'portrait',
+            'body_html' => '<h1>ORDER {{document_number}}</h1><p>Pay {{total}} to {{supplier_name}}</p>{{content}}{{unknown_token}}', 'created_by' => $u->id]);
+        $html = $this->printPo($po);
+        $this->assertStringContainsString('<h1>ORDER ' . $po->po_number . '</h1>', $html);
+        $this->assertStringContainsString('Pay TTD ' . number_format($po->total / 100, 2), $html);
+        $this->assertStringNotContainsString('{{unknown_token}}', $html);
+        $this->assertStringNotContainsString('PURCHASE ORDER', $html);
+    }
 }

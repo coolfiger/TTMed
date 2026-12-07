@@ -405,7 +405,7 @@
     @if($isSystemTemplate)
     <div class="flex-shrink-0 bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-800 flex items-center gap-2">
       <svg class="w-4 h-4 text-amber-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-      <span>You are editing a system default. Saving will create a new <strong>Custom</strong> copy — the original default is preserved.</span>
+      <span>You are editing a system default. Saving creates a <strong>Custom</strong> copy that becomes the default and is used from then on. The original stays in the list, so you can make it the default again.</span>
     </div>
     @endif
 
@@ -556,21 +556,7 @@
         <div x-show="panel==='tokens'" class="flex-1 overflow-y-auto p-3 space-y-1.5">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Available Tokens</p>
           <p class="text-xs text-slate-400 mb-3">Type these into any text block. They are replaced with real values at print time.</p>
-          @foreach([
-            'branch_name'     => 'Branch name',
-            'branch_address'  => 'Branch address',
-            'branch_phone'    => 'Branch phone',
-            'branch_email'    => 'Branch email',
-            'patient_name'    => 'Patient full name',
-            'patient_number'  => 'Patient number',
-            'patient_dob'     => 'Date of birth',
-            'patient_gender'  => 'Gender',
-            'doctor_name'     => 'Doctor name',
-            'date'            => 'Document date',
-            'document_number' => 'Document number',
-            'content'         => 'Main content area',
-            'logo_url'        => 'Branch logo URL',
-          ] as $token => $desc)
+          @foreach(\App\Models\Tenant\DocumentTemplate::tokensFor($type) as $token => $desc)
           <div class="flex items-start gap-2 py-1.5 border-b border-slate-50">
             <code class="text-xs bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-mono whitespace-nowrap flex-shrink-0">
               &#123;&#123;{{ $token }}&#125;&#125;

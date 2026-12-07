@@ -116,19 +116,12 @@ class DocumentTemplateService
      * patient_name, patient_number, patient_dob, patient_gender,
      * doctor_name, date, document_number, content, logo_url.
      */
-    public function renderBody(DocumentTemplate $template, array $tokens = []): string
+    public function renderBody(DocumentTemplate $template, array $tokens = [], array $rawTokens = []): string
     {
-        $body = $template->body_html ?? '';
-        if (!$body) {
+        $body = $this->fillTokens($template, $tokens, $rawTokens);
+        if ($body === '') {
             return '';
         }
-
-        foreach ($tokens as $key => $value) {
-            $body = str_replace('{{' . $key . '}}', e((string) ($value ?? '')), $body);
-        }
-
-        // Strip any remaining unresolved tokens rather than show raw {{...}} in PDF
-        $body = preg_replace('/\{\{[a-z_]+\}\}/', '', $body);
 
         $baseStyle = "* { margin:0; padding:0; box-sizing:border-box; }"
             . " body { font-family:'DejaVu Sans',sans-serif; font-size:11px; color:#1a1a2e; background:#fff; }";
@@ -137,6 +130,45 @@ class DocumentTemplateService
             . "<meta charset=\"UTF-8\">\n"
             . "<style>{$baseStyle}</style>\n"
             . "</head>\n<body>\n{$body}\n</body>\n</html>";
+    }
+
+    /**
+     * Replace {{tokens}} in the template body in a single pass, so a value that
+     * happens to contain "{{...}}" is never expanded again. $tokens are escaped;
+     * $rawTokens are trusted HTML built by the application (never user input).
+     */
+    public function fillTokens(DocumentTemplate $template, array $tokens = [], array $rawTokens = []): string
+    {
+        $body = $template->body_html ?? '';
+        if ($body === '') {
+            return '';
+        }
+
+        $map = [];
+        foreach ($tokens as $key => $value) {
+            $map['{{' . $key . '}}'] = e((string) ($value ?? ''));
+        }
+        foreach ($rawTokens as $key => $html) {
+            $map['{{' . $key . '}}'] = (string) $html;
+        }
+        $body = strtr($body, $map);
+
+        // Strip any remaining unresolved tokens rather than show raw {{...}}
+        return preg_replace('/\{\{[a-z_]+\}\}/', '', $body);
+    }
+
+    /**
+     * The template to print with: the centre's own default for this branch or
+     * centre-wide, otherwise the built-in layout (unsaved).
+     */
+    public function resolveOrBuiltIn(string $type, ?int $branchId = null): DocumentTemplate
+    {
+        return $this->resolve($type, $branchId) ?? new DocumentTemplate([
+            'name' => 'Built-in', 'type' => $type, 'primary_color' => '#1e40af', 'font_family' => 'DejaVu Sans',
+            'body_html' => \App\Support\DefaultTemplates::forType($type),
+            'page_size' => 'A4', 'orientation' => 'portrait',
+            'margin_top' => 14, 'margin_right' => 12, 'margin_bottom' => 14, 'margin_left' => 12,
+        ]);
     }
 
     /**

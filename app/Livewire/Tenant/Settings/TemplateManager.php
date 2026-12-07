@@ -138,7 +138,9 @@ class TemplateManager extends Component
                 if (!str_ends_with(trim($this->name), ' Custom')) {
                     $this->name = trim($this->name) . ' Custom';
                 }
-                $this->isDefault = false;
+                // The edited copy takes over as the default, so the change is
+                // what actually prints. The built-in stays on the list to go back to.
+                $this->isDefault = true;
             }
         }
 
