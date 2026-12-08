@@ -24,6 +24,27 @@
                     <label><span class="{{ $lbl }}">Stock adjustment approval limit (TTD)</span><input wire:model="f.inv_limit" type="text" inputmode="decimal" class="{{ $in }} mt-1">
                         <span class="{{ $hint }}">Adjustments, write-offs and stock-take differences worth more than this need a second inventory master. Controlled drugs always do.</span></label>
                 </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-slate-100">
+                    @foreach($approvers as $slug => [$title, $people])
+                        <div>
+                            <div class="flex items-baseline justify-between gap-2 mt-3">
+                                <p class="text-xs font-semibold text-slate-600">Who can {{ strtolower($title) }}</p>
+                                @if($canManageUsers)<a href="{{ route('tenant.users.index', ['can' => $slug]) }}" class="text-xs text-blue-600 hover:text-blue-800">Manage →</a>@endif
+                            </div>
+                            <ul class="mt-1.5 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                                @forelse($people as $row)
+                                    <li class="flex items-center justify-between gap-2 px-3 py-1.5 text-sm">
+                                        @if($canManageUsers)<a href="{{ route('tenant.users.edit', $row['user']->id) }}" class="text-slate-800 hover:text-blue-700">{{ $row['user']->name }}</a>@else<span class="text-slate-800">{{ $row['user']->name }}</span>@endif
+                                        <span class="text-[11px] text-slate-500 text-right">{{ implode(', ', $row['via']) }}</span>
+                                    </li>
+                                @empty
+                                    <li class="px-3 py-2 text-sm text-amber-700">Nobody active has this permission.</li>
+                                @endforelse
+                            </ul>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="{{ $hint }}">Nobody can approve an order or adjustment they raised themselves. To add someone, give them a role with this permission or add the permission to their user.</p>
             </div>
 
             <div class="{{ $card }}">

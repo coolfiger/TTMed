@@ -74,11 +74,34 @@ class User extends Authenticatable
         return collect($permissionSlugs)->intersect($permissions)->isNotEmpty();
     }
 
+    /** Permissions given to this user individually, on top of their roles. */
+    public function directPermissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class, 'user_permissions')
+            ->withPivot(['granted_by', 'reason', 'created_at']);
+    }
+
+    /** Everything the user's roles give, plus any individually added permissions. */
     public function getAllPermissions(): Collection
     {
         return $this->roles
             ->flatMap(fn (Role $role) => $role->permissions)
-            ->unique('id');
+            ->merge($this->safeDirectPermissions())
+            ->unique('id')
+            ->values();
+    }
+
+    /**
+     * Individually added permissions. Returns none if the table does not exist yet
+     * (code deployed before the migration has run), so nobody is locked out.
+     */
+    private function safeDirectPermissions(): Collection
+    {
+        try {
+            return $this->directPermissions;
+        } catch (\Illuminate\Database\QueryException) {
+            return new Collection();
+        }
     }
 
     public function hasRole(string $roleSlug): bool

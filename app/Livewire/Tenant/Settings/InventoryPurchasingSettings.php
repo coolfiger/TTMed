@@ -84,6 +84,13 @@ class InventoryPurchasingSettings extends Component
 
     public function render()
     {
-        return view('livewire.tenant.settings.inventory-purchasing-settings');
+        $access = app(\App\Access\AccessService::class);
+        return view('livewire.tenant.settings.inventory-purchasing-settings', [
+            'approvers' => [
+                'purchasing.approve' => ['Approve purchase orders', $access->holders('purchasing.approve')],
+                'inventory.manage'   => ['Approve stock adjustments', $access->holders('inventory.manage')],
+            ],
+            'canManageUsers' => $access->canManageUsers(Auth::guard('tenant')->user()),
+        ]);
     }
 }

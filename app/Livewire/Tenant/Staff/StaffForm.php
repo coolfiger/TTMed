@@ -156,6 +156,20 @@ class StaffForm extends Component
 
         $this->validate($rules);
 
+        // Roles may only include access the person saving holds themselves.
+        $actor = \Illuminate\Support\Facades\Auth::guard('tenant')->user();
+        $access = app(\App\Access\AccessService::class);
+        try {
+            $access->assertRolesGrantable($actor, $this->selectedRoles);
+            if ($this->staffProfile && $this->staffProfile->user && $this->staffProfile->user->id !== $actor->id
+                && $access->missing($actor, $this->staffProfile->user->getAllPermissions()->pluck('slug'))) {
+                throw new \App\Access\AccessException("{$this->staffProfile->user->name} has access you do not have, so you cannot change their account.");
+            }
+        } catch (\App\Access\AccessException $e) {
+            $this->addError('selectedRoles', $e->getMessage());
+            return;
+        }
+
         // 1. Create/update user account
         $userData = [
             'name'                     => $this->name,
@@ -184,7 +198,12 @@ class StaffForm extends Component
             $user = User::create($userData);
         }
 
-        $user->roles()->sync($this->selectedRoles);
+        try {
+            $access->setRolesFromStaff($actor, $user, $this->selectedRoles);
+        } catch (\App\Access\AccessException $e) {
+            $this->addError('selectedRoles', $e->getMessage());
+            return;
+        }
 
         // 2. Create/update staff profile
         $profileData = [

@@ -2,72 +2,101 @@
 
 namespace App\Livewire\Tenant\Roles;
 
+use App\Access\AccessService;
 use App\Models\Tenant\Permission;
 use App\Models\Tenant\Role;
+use App\Models\Tenant\User;
+use App\Services\AuditService;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('layouts.app-workspace')]
 class RoleForm extends Component
 {
-    public ?Role $role = null;
+    #[Locked] public ?int $roleId = null;
+    #[Locked] public bool $isSystem = false;
 
     public string $name = '';
-    public string $slug = '';
     public string $description = '';
-    public bool $isSystem = false;
     public array $selectedPermissions = [];
+    public string $error = '';
 
-    public function mount(?int $id = null): void
+    public function mount(?int $role = null): void
     {
-        if ($id) {
-            $this->role = Role::with('permissions')->findOrFail($id);
-            $this->fill([
-                'name'                => $this->role->name,
-                'slug'                => $this->role->slug,
-                'description'         => $this->role->description ?? '',
-                'isSystem'            => $this->role->is_system,
-                'selectedPermissions' => $this->role->permissions->pluck('id')->toArray(),
-            ]);
+        abort_unless($this->actor()?->hasPermission('roles.manage'), 403);
+        $source = $role ? Role::with('permissions')->findOrFail($role)
+            : (request()->integer('from') ? Role::with('permissions')->find(request()->integer('from')) : null);
+        if ($role) {
+            $this->roleId = $source->id;
+            $this->isSystem = (bool) $source->is_system;
+        }
+        if ($source) {
+            $this->name = $role ? $source->name : 'Copy of ' . $source->name;
+            $this->description = (string) $source->description;
+            $this->selectedPermissions = $source->permissions->pluck('id')->map(fn ($i) => (string) $i)->all();
         }
     }
 
-    public function save(): void
+    private function actor(): ?User
     {
-        if ($this->role?->is_system) {
-            $this->addError('slug', 'System roles cannot be modified.');
-            return;
-        }
+        return Auth::guard('tenant')->user();
+    }
+
+    public function save()
+    {
+        $actor = $this->actor();
+        abort_unless($actor?->hasPermission('roles.manage'), 403);
+        $this->error = '';
+        if ($this->isSystem) { $this->error = 'Standard roles cannot be changed. Duplicate it to make your own version.'; return null; }
 
         $this->validate([
-            'name' => 'required|string|max:100',
-            'slug' => 'required|string|max:100|alpha_dash',
+            'name' => ['required', 'string', 'max:100', Rule::unique('tenant.roles', 'name')->ignore($this->roleId)],
+            'description' => 'nullable|string|max:255',
+            'selectedPermissions' => 'array',
+            'selectedPermissions.*' => ['integer', Rule::exists('tenant.permissions', 'id')],
         ]);
 
-        $data = [
-            'name'        => $this->name,
-            'slug'        => $this->slug,
-            'description' => $this->description,
-        ];
-
-        if ($this->role) {
-            $this->role->update($data);
-        } else {
-            $this->role = Role::create($data);
+        $role = $this->roleId ? Role::findOrFail($this->roleId) : null;
+        $before = $role ? $role->permissions()->pluck('permissions.id')->all() : [];
+        $after = array_map('intval', $this->selectedPermissions);
+        $changed = array_merge(array_diff($after, $before), array_diff($before, $after));
+        $slugs = Permission::whereIn('id', $changed)->pluck('slug');
+        if ($missing = app(AccessService::class)->missing($actor, $slugs)) {
+            $this->error = 'You can only add or remove permissions you hold yourself (' . Permission::whereIn('slug', $missing)->pluck('name')->take(3)->implode(', ') . ').';
+            return null;
         }
 
-        $this->role->permissions()->sync($this->selectedPermissions);
+        $data = ['name' => $this->name, 'description' => $this->description ?: null];
+        if (!$role) {
+            $slug = 'custom.' . Str::slug($this->name, '_');
+            $base = $slug; $n = 2;
+            while (Role::where('slug', $slug)->exists()) $slug = $base . '_' . $n++;
+            $role = Role::create($data + ['slug' => $slug, 'is_system' => false]);
+        } else {
+            $role->update($data);
+        }
+        $role->permissions()->sync($after);
 
-        session()->flash('message', 'Role saved.');
-        $this->redirect(route('tenant.roles.index'));
+        app(AuditService::class)->logTenant($this->roleId ? 'role.updated' : 'role.created', 'role', $role->id,
+            $this->roleId ? ['permissions' => Permission::whereIn('id', $before)->pluck('slug')->all()] : null,
+            ['name' => $role->name, 'permissions' => Permission::whereIn('id', $after)->pluck('slug')->all()],
+            ($this->roleId ? 'Updated' : 'Created') . " role {$role->name}");
+
+        session()->flash('message', "Saved {$role->name}.");
+        return $this->redirectRoute('tenant.roles.index', navigate: false);
     }
 
     public function render(): \Illuminate\View\View
     {
-        $permissions = Permission::orderBy('module')->orderBy('name')->get()->groupBy('module');
-
+        $held = $this->actor()->getAllPermissions()->pluck('slug')->all();
         return view('livewire.tenant.roles.role-form', [
-            'permissionGroups' => $permissions,
+            'permissionGroups' => Permission::orderBy('module')->orderBy('name')->get()->groupBy('module'),
+            'held' => $held,
+            'members' => $this->roleId ? User::whereHas('roles', fn ($q) => $q->where('roles.id', $this->roleId))->orderBy('name')->get(['id', 'name', 'username', 'is_active']) : collect(),
         ]);
     }
 }

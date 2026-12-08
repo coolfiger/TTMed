@@ -1,45 +1,36 @@
-<div>
-    <div class="flex justify-end mb-6">
-        <a href="{{ route('tenant.roles.create') }}"
-            class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500">
-            New Role
-        </a>
+<div class="flex flex-col h-full min-h-0 bg-slate-100">
+  <div class="page-topbar">
+    <div>
+      <h1 class="text-lg font-bold">Roles & permissions</h1>
+      <p class="text-xs mt-0.5 opacity-50">Standard access groups. Give people roles, and individual permissions, from their user page.</p>
     </div>
-
-    <div class="bg-white rounded-lg border border-slate-200">
-        <table class="min-w-full divide-y divide-slate-100">
-            <thead>
-                <tr>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Role</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Slug</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Permissions</th>
-                    <th class="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase">Type</th>
-                    <th class="px-6 py-3"></th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-                @forelse($roles as $role)
-                <tr class="hover:bg-slate-50">
-                    <td class="px-6 py-3 text-sm font-medium text-slate-800">{{ $role->name }}</td>
-                    <td class="px-6 py-3 text-sm font-mono text-slate-600">{{ $role->slug }}</td>
-                    <td class="px-6 py-3 text-sm text-slate-600">{{ $role->permissions_count }}</td>
-                    <td class="px-6 py-3 text-sm">
-                        <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium
-                            {{ $role->is_system ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600' }}">
-                            {{ $role->is_system ? 'System' : 'Custom' }}
-                        </span>
-                    </td>
-                    <td class="px-6 py-3 text-right">
-                        @if(!$role->is_system)
-                        <a href="{{ route('tenant.roles.edit', $role->id) }}"
-                            class="text-xs text-slate-500 hover:text-slate-800">Edit</a>
-                        @endif
-                    </td>
-                </tr>
-                @empty
-                <tr><td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">No roles.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="flex items-center gap-3">
+      <a href="{{ route('tenant.users.index') }}" class="text-sm opacity-80 hover:opacity-100">Users →</a>
+      <a href="{{ route('tenant.roles.create') }}" class="text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2">New role</a>
     </div>
+  </div>
+  <div class="flex-1 overflow-y-auto px-4 lg:px-6 py-5">
+    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden max-w-5xl">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 border-b border-slate-200"><tr class="text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <th class="px-4 py-2.5">Role</th><th class="px-4 py-2.5 text-right">Permissions</th><th class="px-4 py-2.5 text-right">Active users</th><th class="px-4 py-2.5">Type</th><th class="px-4 py-2.5"></th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          @foreach($roles as $role)
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5"><a href="{{ route('tenant.roles.edit', $role->id) }}" class="font-medium text-blue-700 hover:underline">{{ $role->name }}</a>
+                @if($role->description)<p class="text-xs text-slate-500">{{ $role->description }}</p>@endif</td>
+              <td class="px-4 py-2.5 text-right tabular-nums">{{ $role->permissions_count }}</td>
+              <td class="px-4 py-2.5 text-right tabular-nums"><a href="{{ route('tenant.users.index', ['role' => $role->id]) }}" class="hover:underline">{{ $role->members }}</a></td>
+              <td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $role->is_system ? 'bg-blue-50 text-blue-700' : 'bg-violet-50 text-violet-700' }}">{{ $role->is_system ? 'Standard' : 'Custom' }}</span></td>
+              <td class="px-4 py-2.5 text-right whitespace-nowrap text-xs">
+                <a href="{{ route('tenant.roles.edit', $role->id) }}" class="font-semibold text-blue-600 hover:text-blue-800">{{ $role->is_system ? 'View' : 'Edit' }}</a>
+                <a href="{{ route('tenant.roles.create', ['from' => $role->id]) }}" class="ml-3 text-slate-500 hover:text-slate-800">Duplicate</a>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-xs text-slate-500 max-w-5xl">Standard roles come with the system and can't be edited, so updates can keep them correct. To change one, duplicate it and give people the copy instead.</p>
+  </div>
 </div>

@@ -198,6 +198,7 @@
                 @php
                     $inSettings = request()->routeIs('tenant.settings.*')
                         || request()->routeIs('tenant.users.*')
+                        || request()->routeIs('tenant.roles.*')
                         || request()->routeIs('tenant.branches.*')
                         || request()->routeIs('tenant.services.*');
                 @endphp
@@ -218,12 +219,13 @@
                         </svg>
                     </button>
                     <ul x-show="open && !collapsed" x-cloak class="mt-0.5 ml-6 border-l border-slate-700 pl-2 space-y-0.5">
-                        @foreach([
+                        @foreach(array_filter([
                             ['tenant.settings.index'     => 'General'],
                             ['tenant.settings.templates' => 'Templates'],
-                            ['tenant.users.index'        => 'Users'],
+                            $user?->hasPermission('users.manage') ? ['tenant.users.index' => 'Users'] : null,
+                            $user?->hasPermission('roles.manage') ? ['tenant.roles.index' => 'Roles & permissions'] : null,
                             ['tenant.branches.index'     => 'Branches'],
-                        ] as $sub)
+                        ]) as $sub)
                             @php
                                 [$sr, $sl] = [array_key_first($sub), $sub[array_key_first($sub)]];
                                 $subActive = request()->routeIs($sr) || request()->routeIs($sr . '.*');

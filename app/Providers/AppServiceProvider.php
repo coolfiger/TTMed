@@ -78,5 +78,9 @@ class AppServiceProvider extends ServiceProvider
             return \Illuminate\Support\Facades\Route::post('/livewire/update', $handle)
                 ->middleware(['web', ResolveTenant::class, EnsureTenantActive::class]);
         });
+
+        // Re-check a page's permission middleware on every Livewire action, not only on first load,
+        // so access removed mid-session takes effect on the next click.
+        Livewire::addPersistentMiddleware([\App\Http\Middleware\CheckPermission::class]);
     }
 }
