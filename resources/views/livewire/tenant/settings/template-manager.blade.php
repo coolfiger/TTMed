@@ -1,7 +1,13 @@
 @push('head')
 <link rel="stylesheet" href="https://unpkg.com/grapesjs@0.21.7/dist/css/grapes.min.css">
 <style>
-  .gjs-cv-canvas { background: #e2e8f0 !important; overflow: auto !important; }
+  /* Our own panels replace GrapesJS's, so the canvas takes the whole centre area
+     (GrapesJS otherwise makes it 85% wide and offsets it for its built-in panels). */
+  .gjs-cv-canvas { background: #e2e8f0 !important; overflow: auto !important;
+                   width: 100% !important; height: 100% !important; top: 0 !important; left: 0 !important; }
+  /* GrapesJS scales the page around the canvas centre but pins it to the left edge,
+     so a page wider than the canvas spills off the right. Centre it instead. */
+  .gjs-frame-wrapper { left: 50% !important; transform: translateX(-50%); }
   .gjs-block-category .gjs-title { background:#f1f5f9!important;color:#334155!important;font-size:11px!important;font-weight:700!important;letter-spacing:.5px!important; }
   .gjs-block { border:1px solid #e2e8f0!important;border-radius:8px!important;padding:10px 8px!important;font-size:11px!important; }
   .gjs-block:hover { border-color:#3b82f6!important;background:#eff6ff!important; }
@@ -191,6 +197,10 @@
 
     var editor = grapesjs.init({
       container: '#gjs',
+      // GrapesJS defaults to a fixed 900px height, which overrides the container
+      // and pushes the bottom of the editor off smaller or zoomed screens.
+      height: '100%',
+      width: 'auto',
       fromElement: false,
       storageManager: false,
       components: initComponents,
@@ -198,6 +208,9 @@
       undoManager: { trackChanges: true },
       panels: { defaults: [] },
       canvas: {},
+      // Lay the canvas out at A4 width (794px at 96 dpi) so the page is never squeezed
+      // or cut off; the zoom then scales the whole page to fit the screen.
+      deviceManager: { devices: [{ id: 'a4', name: 'A4 page', width: '794px' }] },
       blockManager: { appendTo: '#gjs-blocks', blocks: medicalBlocks() },
       styleManager: { appendTo: '#gjs-styles', sectors: styleSectors() },
       layerManager:  { appendTo: '#gjs-layers' },
@@ -208,7 +221,13 @@
     });
 
     // Inject canvas CSS and load gjs_data (if any) once iframe is ready
-    editor.on('canvas:frame:load', function () {
+    // Runs once when the editor and its canvas are ready. ('canvas:frame:load' can
+    // fire before a listener is attached, so 'load' is the dependable hook.)
+    var ready = false;
+    function onReady() {
+      if (ready) return;
+      ready = true;
+
       try {
         var canvasDoc = editor.Canvas.getDocument();
         var s = canvasDoc.createElement('style');
@@ -220,24 +239,23 @@
         try { editor.loadProjectData(gjsData); } catch (e) {}
       }
 
-      // Default to 75% so the full A4 document is visible without scrolling
-      editor.Canvas.setZoom(75);
-      var label = document.getElementById('gjs-zoom-label');
-      if (label) label.textContent = '75%';
-
-      // Size the frame-wrapper to the document content height so the canvas scrolls
-      setTimeout(function () {
-        try {
-          var contentH = canvasDoc.body.scrollHeight || 1200;
-          var frameEl  = editor.Canvas.getFrameEl();
-          var fw       = frameEl && frameEl.parentElement; // .gjs-frame-wrapper
-          if (frameEl) frameEl.style.height = contentH + 'px';
-          if (fw)      fw.style.height      = contentH + 'px';
-        } catch (e) {}
-      }, 300);
-    });
+      try { editor.setDevice('a4'); } catch (e) {}
+      window.gjsFit();
+    }
+    editor.on('load', onReady);
+    editor.on('canvas:frame:load', onReady);
 
     window._ttGjsEditor = editor;
+
+    // Keep the canvas sized to the window when it is resized or zoomed
+    if (!window._ttGjsResizeBound) {
+      window._ttGjsResizeBound = true;
+      var t;
+      window.addEventListener('resize', function () {
+        clearTimeout(t);
+        t = setTimeout(function () { if (window._ttGjsEditor) { window._ttGjsEditor.refresh(); window.gjsFit(); } }, 150);
+      });
+    }
   }
 
   /* boot() is called from Alpine x-init on the editor wrapper div */
@@ -251,6 +269,18 @@
       gjsJson: JSON.stringify(window._ttGjsEditor.getProjectData()),
     };
   };
+  /* Zoom so the whole page width fits the canvas (never above 100%) */
+  window.gjsFit = function () {
+    var ed = window._ttGjsEditor;
+    var cvEl = document.querySelector('#gjs .gjs-cv-canvas');
+    if (!ed || !cvEl) return;
+    var fit = Math.floor((cvEl.clientWidth - 40) / 794 * 100 / 5) * 5;
+    fit = Math.max(40, Math.min(100, fit || 75));
+    ed.Canvas.setZoom(fit);
+    var label = document.getElementById('gjs-zoom-label');
+    if (label) label.textContent = fit + '%';
+  };
+
   window.gjsUndo   = function () { if (window._ttGjsEditor) window._ttGjsEditor.UndoManager.undo(); };
   window.gjsRedo   = function () { if (window._ttGjsEditor) window._ttGjsEditor.UndoManager.redo(); };
   window.gjsZoom   = function (delta) {
@@ -416,7 +446,7 @@
         const bodyHtml = @js($bodyHtml);
         const gjsData  = @js($gjsData ? json_decode($gjsData, true) : null);
         this.$nextTick(() => setTimeout(() => window.boot(gjsData, bodyHtml), 80));
-        this.$watch('fs', () => setTimeout(() => window._ttGjsEditor && window._ttGjsEditor.refresh(), 80));
+        this.$watch('fs', () => setTimeout(() => { if (window._ttGjsEditor) { window._ttGjsEditor.refresh(); window.gjsFit(); } }, 80));
       },
       async doSave() {
         if (!window._ttGjsEditor) { return; }
@@ -457,6 +487,8 @@
       <span id="gjs-zoom-label" class="text-xs text-slate-400 w-10 text-center">100%</span>
       <button onclick="window.gjsZoom(10)" title="Zoom in"
               class="text-slate-300 hover:text-white text-sm font-bold leading-none px-1">+</button>
+      <button onclick="window.gjsFit()" title="Fit the page to the screen"
+              class="text-xs text-slate-300 hover:text-white border border-slate-700 rounded px-1.5 py-0.5">Fit</button>
 
       <div class="w-px h-5 bg-slate-700 mx-1"></div>
 
@@ -541,20 +573,20 @@
     <div class="flex flex-1 min-h-0">
 
       {{-- Left — Blocks --}}
-      <div class="w-48 flex-shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden">
+      <div class="w-48 flex-shrink-0 min-h-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden">
         <div class="text-xs font-bold text-slate-500 uppercase tracking-wide px-3 py-2 border-b border-slate-100 flex-shrink-0">
           Blocks
         </div>
-        <div id="gjs-blocks" class="flex-1 overflow-y-auto"></div>
+        <div id="gjs-blocks" class="flex-1 min-h-0 overflow-y-auto"></div>
       </div>
 
       {{-- Centre — Canvas (wire:ignore protects GrapesJS from Livewire morphing) --}}
-      <div wire:ignore class="flex-1 min-w-0 overflow-hidden">
+      <div wire:ignore class="flex-1 min-w-0 min-h-0 overflow-hidden">
         <div id="gjs" style="height:100%;width:100%;"></div>
       </div>
 
       {{-- Right — Styles / Layers / Tokens --}}
-      <div class="w-64 flex-shrink-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden"
+      <div class="w-64 flex-shrink-0 min-h-0 bg-white border-l border-slate-200 flex flex-col overflow-hidden"
            x-data="{ panel: 'styles' }">
 
         {{-- Tab switcher --}}
@@ -571,15 +603,15 @@
         </div>
 
         {{-- Panels (all stay in DOM so GrapesJS can populate them) --}}
-        <div x-show="panel==='styles'" class="flex-1 overflow-y-auto">
+        <div x-show="panel==='styles'" class="flex-1 min-h-0 overflow-y-auto">
           <div id="gjs-styles"></div>
         </div>
 
-        <div x-show="panel==='layers'" class="flex-1 overflow-y-auto">
+        <div x-show="panel==='layers'" class="flex-1 min-h-0 overflow-y-auto">
           <div id="gjs-layers"></div>
         </div>
 
-        <div x-show="panel==='tokens'" class="flex-1 overflow-y-auto p-3 space-y-1.5">
+        <div x-show="panel==='tokens'" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
           <p class="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Available Tokens</p>
           <p class="text-xs text-slate-400 mb-3">Type these into any text block. They are replaced with real values at print time.</p>
           @foreach(\App\Models\Tenant\DocumentTemplate::tokensFor($type) as $token => $desc)

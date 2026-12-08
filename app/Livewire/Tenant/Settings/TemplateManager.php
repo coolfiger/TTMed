@@ -214,19 +214,23 @@ class TemplateManager extends Component
             $data['logo_path'] = $logoPath;
         }
 
-        if ($this->editingId) {
-            DocumentTemplate::on('tenant')->findOrFail($this->editingId)->update($data);
+        $isUpdate = (bool) $this->editingId;
+        if ($isUpdate) {
+            $saved = DocumentTemplate::on('tenant')->findOrFail($this->editingId);
+            $saved->update($data);
             $this->successMessage = 'Template saved.';
         } else {
-            DocumentTemplate::on('tenant')->create($data);
+            $saved = DocumentTemplate::on('tenant')->create($data);
             $this->successMessage = 'Template created.';
         }
 
         app(AuditService::class)->logTenant(
-            $user->id,
-            $this->editingId ? 'template.updated' : 'template.created',
+            $isUpdate ? 'template.updated' : 'template.created',
             'DocumentTemplate',
-            $this->editingId
+            $saved->id,
+            null,
+            ['name' => $saved->name, 'type' => $saved->type, 'is_default' => $saved->is_default],
+            ($isUpdate ? 'Updated' : 'Created') . ' document template: ' . $saved->name
         );
 
         $this->editing   = false;
