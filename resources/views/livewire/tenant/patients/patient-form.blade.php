@@ -49,7 +49,7 @@
     @endif
 
     <form wire:submit="checkDuplicates" class="space-y-6">
-        @unless($patient)
+        @php $currentPhoto = (!$photoRemove && $patient?->photo_path) ? $patient->photo_url : null; @endphp
         {{-- Photo (optional) --}}
         <div class="bg-white rounded-lg border border-slate-200 p-6" x-data="photoCapture()">
             <div class="flex flex-wrap items-start gap-5">
@@ -58,6 +58,8 @@
                     <img x-show="captured" :src="captured" class="w-full h-full object-cover" alt="">
                     @if($photoUpload && method_exists($photoUpload, 'isPreviewable') && $photoUpload->isPreviewable())
                         <img x-show="!stream && !captured" src="{{ $photoUpload->temporaryUrl() }}" class="w-full h-full object-cover" alt="New patient photo">
+                    @elseif($currentPhoto)
+                        <img x-show="!stream && !captured" src="{{ $currentPhoto }}" class="w-full h-full object-cover" alt="Current photo">
                     @else
                         <svg x-show="!stream && !captured" class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0A17.9 17.9 0 0112 21.75c-2.68 0-5.22-.58-7.5-1.65z"/></svg>
                     @endif
@@ -69,7 +71,7 @@
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button type="button" x-show="!stream && !captured" @click="startCam()"
-                            class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">{{ $photoUpload ? 'Retake with webcam' : 'Use webcam' }}</button>
+                            class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">{{ ($photoUpload || $currentPhoto) ? 'Retake with webcam' : 'Use webcam' }}</button>
                         <button type="button" x-show="stream" @click="capture()"
                             class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Take photo</button>
                         <button type="button" x-show="stream" @click="stopCam()"
@@ -83,18 +85,20 @@
                             Upload a photo
                             <input type="file" accept="image/jpeg,image/png,image/webp" wire:model="photoUpload" class="sr-only">
                         </label>
-                        @if($photoUpload)
+                        @if($photoUpload || $currentPhoto)
                             <button type="button" x-show="!stream && !captured" wire:click="removePhotoUpload"
                                 class="px-2 py-1.5 text-sm text-red-600 hover:text-red-700">Remove</button>
                         @endif
                     </div>
                     <p x-show="camError" x-text="camError" class="text-xs text-red-600"></p>
                     @error('photoUpload') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    @if($patient && ($photoUpload || $photoRemove))
+                        <p class="text-xs text-amber-700">{{ $photoRemove ? 'The photo will be removed' : 'The new photo will be used' }} when you save.</p>
+                    @endif
                     <p wire:loading wire:target="photoUpload" class="text-xs text-slate-500">Uploading…</p>
                 </div>
             </div>
         </div>
-        @endunless
 
         {{-- Personal information --}}
         <div class="bg-white rounded-lg border border-slate-200 p-6 space-y-4">

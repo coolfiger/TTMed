@@ -23,6 +23,8 @@ class PatientForm extends Component
 
     /** Optional photo taken while registering; stored once the patient exists. */
     public $photoUpload = null;
+    /** Editing: remove the patient's current photo on save. */
+    public bool $photoRemove = false;
 
     // Personal
     public string $title = '';
@@ -318,13 +320,16 @@ class PatientForm extends Component
             $patientId
         );
 
-        if ($this->photoUpload && !$this->patient) {
+        $photos = app(\App\Patients\PatientPhotoService::class);
+        if ($this->photoUpload) {
             try {
-                app(\App\Patients\PatientPhotoService::class)->store(Patient::find($patientId), $this->photoUpload);
+                $photos->store(Patient::find($patientId), $this->photoUpload);
             } catch (\Throwable $e) {
                 // The patient is saved; the photo can be added again from their profile.
                 report($e);
             }
+        } elseif ($this->photoRemove && $this->patient?->photo_path) {
+            $photos->remove($this->patient);
         }
 
         $this->redirectRoute('tenant.patients.show', ['id' => $patientId], navigate: false);
@@ -332,7 +337,13 @@ class PatientForm extends Component
 
     public function removePhotoUpload(): void
     {
+        if (!$this->photoUpload && $this->patient?->photo_path) $this->photoRemove = true;
         $this->photoUpload = null;
+    }
+
+    public function updatedPhotoUpload(): void
+    {
+        $this->photoRemove = false;
     }
 
     /** Server-side check: the page's route permission is not enough on its own. */

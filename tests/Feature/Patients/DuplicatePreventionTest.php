@@ -198,6 +198,25 @@ class DuplicatePreventionTest extends TestCase
         $this->assertNull(Patient::on('tenant')->where('last_name', 'File')->first());
     }
 
+    public function test_edit_page_shows_changes_and_removes_the_photo(): void
+    {
+        Storage::fake('local');
+        $edit = fn () => Livewire::actingAs($this->rec, 'tenant')->test(PatientForm::class, ['id' => $this->asha->id]);
+        $edit()->set('photoUpload', UploadedFile::fake()->image('a.jpg', 600, 600))->call('checkDuplicates')->assertHasNoErrors();
+        $first = $this->asha->fresh()->photo_path;
+        $this->assertNotNull($first);
+
+        $edit()->assertSee('alt="Current photo"', false)
+            ->set('photoUpload', UploadedFile::fake()->image('b.jpg', 600, 600))->call('checkDuplicates')->assertHasNoErrors();
+        $second = $this->asha->fresh()->photo_path;
+        $this->assertNotSame($first, $second);
+        Storage::disk('local')->assertMissing($first);
+
+        $edit()->call('removePhotoUpload')->assertSee('The photo will be removed when you save')->call('checkDuplicates')->assertHasNoErrors();
+        $this->assertNull($this->asha->fresh()->photo_path);
+        Storage::disk('local')->assertMissing($second);
+    }
+
     public function test_photo_needs_edit_permission(): void
     {
         Storage::fake('local');
