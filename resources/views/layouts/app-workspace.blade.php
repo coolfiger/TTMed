@@ -493,6 +493,7 @@ function navSidebar() {
 </script>
 
 @include('partials.growth-chart-scripts')
+@include('partials.photo-capture-js')
 @livewireScripts
 </body>
 </html>

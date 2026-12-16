@@ -181,6 +181,23 @@ class DuplicatePreventionTest extends TestCase
         $this->assertNull($p->fresh()->photo_path);
     }
 
+    public function test_photo_can_be_taken_while_registering(): void
+    {
+        Storage::fake('local');
+        $this->form()->set('firstName', 'Maya')->set('lastName', 'Joseph')->set('idNumber', '19920303003')
+            ->set('photoUpload', UploadedFile::fake()->image('webcam.jpg', 1280, 720))
+            ->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
+        $p = Patient::on('tenant')->where('last_name', 'Joseph')->first();
+        $this->assertNotNull($p->photo_path);
+        Storage::disk('local')->assertExists($p->photo_path);
+
+        // Not a photo: refused before anything is saved.
+        $this->form()->set('firstName', 'Bad')->set('lastName', 'File')->set('idNumber', '19920303004')
+            ->set('photoUpload', UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'))
+            ->call('checkDuplicates')->assertHasErrors('photoUpload');
+        $this->assertNull(Patient::on('tenant')->where('last_name', 'File')->first());
+    }
+
     public function test_photo_needs_edit_permission(): void
     {
         Storage::fake('local');

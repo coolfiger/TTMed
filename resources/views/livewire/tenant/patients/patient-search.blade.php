@@ -55,10 +55,14 @@
                         <tr onclick="window.location='{{ route('tenant.patients.show', $patient->id) }}'"
                             class="hover:bg-blue-50 cursor-pointer transition group">
                             <td class="px-5 py-3">
-                                <div class="w-9 h-9 rounded-full bg-blue-100 group-hover:bg-blue-200 flex items-center justify-center transition">
+                                <div class="w-9 h-9 rounded-full bg-blue-100 group-hover:bg-blue-200 flex items-center justify-center transition overflow-hidden">
+                                    @if($patient->photo_url)
+                                        <img src="{{ $patient->photo_url }}" alt="" loading="lazy" class="w-full h-full object-cover">
+                                    @else
                                     <span class="text-xs font-bold text-blue-700">
                                         {{ mb_strtoupper(mb_substr($patient->first_name, 0, 1) . mb_substr($patient->last_name, 0, 1)) }}
                                     </span>
+                                    @endif
                                 </div>
                             </td>
                             <td class="px-5 py-3">

@@ -9,37 +9,7 @@
         <div class="px-5 py-4 bg-gradient-to-br from-blue-600 to-blue-700 text-white flex-shrink-0">
             <div class="flex items-start gap-3">
                 @php $canEditPhoto = auth('tenant')->user()?->hasPermission('patients.edit'); @endphp
-                <div class="flex-shrink-0" x-data="{
-                        open: false, stream: null, camError: '', captured: null, busy: false,
-                        async startCam() {
-                            this.camError = ''; this.captured = null;
-                            if (!window.isSecureContext || !navigator.mediaDevices) { this.camError = 'The camera only works over a secure (https) connection. Upload a photo instead.'; return; }
-                            try {
-                                this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-                                this.$refs.video.srcObject = this.stream; await this.$refs.video.play();
-                            } catch (e) {
-                                this.camError = e && e.name === 'NotAllowedError'
-                                    ? 'Camera access was blocked. Allow the camera for this site in the browser address bar, or upload a photo instead.'
-                                    : 'No camera was found on this computer. Upload a photo instead.';
-                            }
-                        },
-                        stopCam() { if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; } },
-                        capture() {
-                            const v = this.$refs.video, side = Math.min(v.videoWidth, v.videoHeight), c = document.createElement('canvas');
-                            c.width = c.height = Math.min(side, 1024);
-                            c.getContext('2d').drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, c.width, c.height);
-                            this.captured = c.toDataURL('image/jpeg', 0.9); this.stopCam();
-                        },
-                        usePhoto() {
-                            this.busy = true;
-                            fetch(this.captured).then(r => r.blob()).then(b => {
-                                $wire.upload('photoUpload', new File([b], 'webcam.jpg', { type: 'image/jpeg' }),
-                                    () => $wire.savePhoto().finally(() => this.busy = false),
-                                    () => { this.busy = false; this.camError = 'The photo could not be uploaded. Please try again.'; });
-                            });
-                        },
-                        close() { this.stopCam(); this.open = false; this.captured = null; this.camError = ''; this.busy = false; }
-                    }" @photo-saved.window="close()" @keydown.escape.window="if (open) close()">
+                <div class="flex-shrink-0 flex flex-col items-center gap-1" x-data="photoCapture({ save: 'savePhoto' })" @photo-saved.window="close()" @keydown.escape.window="if (open) close()">
                     <button type="button" @if($canEditPhoto) @click="open = true" title="{{ $patient->photo_path ? 'Change photo' : 'Add a photo' }}" @else disabled @endif
                         class="group relative w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold overflow-hidden {{ $canEditPhoto ? 'cursor-pointer' : 'cursor-default' }}">
                         @if($patient->photo_url)
@@ -51,6 +21,12 @@
                             <span class="absolute inset-0 bg-black/45 text-[10px] font-semibold leading-tight flex items-center justify-center text-center opacity-0 group-hover:opacity-100 transition">{{ $patient->photo_path ? 'Change photo' : 'Add photo' }}</span>
                         @endif
                     </button>
+                    @if($canEditPhoto)
+                        <button type="button" @click="open = true" class="inline-flex items-center gap-1 text-[11px] font-medium text-blue-100 hover:text-white">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.66-.9l.82-1.2A2 2 0 0110.07 4h3.86a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            {{ $patient->photo_path ? 'Change' : 'Add photo' }}
+                        </button>
+                    @endif
 
                     @if($canEditPhoto)
                     <template x-teleport="body">
@@ -64,7 +40,7 @@
                                     <div class="mx-auto w-64 h-64 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
                                         <video x-ref="video" x-show="stream && !captured" playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
                                         <img x-show="captured" :src="captured" class="w-full h-full object-cover" alt="">
-                                        @if($photoUpload && method_exists($photoUpload, 'temporaryUrl'))
+                                        @if($photoUpload && method_exists($photoUpload, 'isPreviewable') && $photoUpload->isPreviewable())
                                             <img x-show="!stream && !captured" src="{{ $photoUpload->temporaryUrl() }}" class="w-full h-full object-cover" alt="">
                                         @elseif($patient->photo_url)
                                             <img x-show="!stream && !captured" src="{{ $patient->photo_url }}" class="w-full h-full object-cover" alt="">

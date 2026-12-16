@@ -49,6 +49,53 @@
     @endif
 
     <form wire:submit="checkDuplicates" class="space-y-6">
+        @unless($patient)
+        {{-- Photo (optional) --}}
+        <div class="bg-white rounded-lg border border-slate-200 p-6" x-data="photoCapture()">
+            <div class="flex flex-wrap items-start gap-5">
+                <div class="w-32 h-32 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center flex-shrink-0">
+                    <video x-ref="video" x-show="stream && !captured" playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
+                    <img x-show="captured" :src="captured" class="w-full h-full object-cover" alt="">
+                    @if($photoUpload && method_exists($photoUpload, 'isPreviewable') && $photoUpload->isPreviewable())
+                        <img x-show="!stream && !captured" src="{{ $photoUpload->temporaryUrl() }}" class="w-full h-full object-cover" alt="New patient photo">
+                    @else
+                        <svg x-show="!stream && !captured" class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.5 20.1a7.5 7.5 0 0115 0A17.9 17.9 0 0112 21.75c-2.68 0-5.22-.58-7.5-1.65z"/></svg>
+                    @endif
+                </div>
+                <div class="flex-1 min-w-[16rem] space-y-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Photo <span class="font-normal text-slate-400">(optional)</span></h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Helps staff confirm they have the right file. Stored privately and only shown to signed-in staff.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" x-show="!stream && !captured" @click="startCam()"
+                            class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">{{ $photoUpload ? 'Retake with webcam' : 'Use webcam' }}</button>
+                        <button type="button" x-show="stream" @click="capture()"
+                            class="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700">Take photo</button>
+                        <button type="button" x-show="stream" @click="stopCam()"
+                            class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Cancel</button>
+                        <button type="button" x-show="captured" @click="usePhoto()" :disabled="busy"
+                            class="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                            x-text="busy ? 'Adding…' : 'Use this photo'"></button>
+                        <button type="button" x-show="captured" @click="startCam()"
+                            class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Retake</button>
+                        <label x-show="!stream && !captured" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+                            Upload a photo
+                            <input type="file" accept="image/jpeg,image/png,image/webp" wire:model="photoUpload" class="sr-only">
+                        </label>
+                        @if($photoUpload)
+                            <button type="button" x-show="!stream && !captured" wire:click="removePhotoUpload"
+                                class="px-2 py-1.5 text-sm text-red-600 hover:text-red-700">Remove</button>
+                        @endif
+                    </div>
+                    <p x-show="camError" x-text="camError" class="text-xs text-red-600"></p>
+                    @error('photoUpload') <p class="text-xs text-red-600">{{ $message }}</p> @enderror
+                    <p wire:loading wire:target="photoUpload" class="text-xs text-slate-500">Uploading…</p>
+                </div>
+            </div>
+        </div>
+        @endunless
+
         {{-- Personal information --}}
         <div class="bg-white rounded-lg border border-slate-200 p-6 space-y-4">
             <h3 class="text-sm font-semibold text-slate-800">Personal Information</h3>

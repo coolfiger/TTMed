@@ -12,11 +12,17 @@ use App\Patients\PatientIdentity;
 use App\Services\PatientNumberService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Layout('layouts.app-workspace')]
 class PatientForm extends Component
 {
+    use WithFileUploads;
+
     public ?Patient $patient = null;
+
+    /** Optional photo taken while registering; stored once the patient exists. */
+    public $photoUpload = null;
 
     // Personal
     public string $title = '';
@@ -200,6 +206,7 @@ class PatientForm extends Component
     private function rules(): array
     {
         return [
+            'photoUpload'  => 'nullable|image|mimes:jpg,jpeg,png,webp|max:8192',
             'firstName'    => 'required|string|max:80',
             'lastName'     => 'required|string|max:80',
             'dateOfBirth'  => 'nullable|date|before:today',
@@ -311,7 +318,21 @@ class PatientForm extends Component
             $patientId
         );
 
+        if ($this->photoUpload && !$this->patient) {
+            try {
+                app(\App\Patients\PatientPhotoService::class)->store(Patient::find($patientId), $this->photoUpload);
+            } catch (\Throwable $e) {
+                // The patient is saved; the photo can be added again from their profile.
+                report($e);
+            }
+        }
+
         $this->redirectRoute('tenant.patients.show', ['id' => $patientId], navigate: false);
+    }
+
+    public function removePhotoUpload(): void
+    {
+        $this->photoUpload = null;
     }
 
     /** Server-side check: the page's route permission is not enough on its own. */
