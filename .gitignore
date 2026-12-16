@@ -24,3 +24,7 @@ yarn-error.log
 /storage/framework/views/
 /storage/framework/cache/
 /storage/framework/sessions/
+
+# Uploaded and patient files never belong in git
+/storage/app/
+/storage/framework/testing/
