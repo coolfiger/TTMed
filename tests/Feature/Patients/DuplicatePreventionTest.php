@@ -219,6 +219,40 @@ class DuplicatePreventionTest extends TestCase
             ->set('editPhone', '868-555-3333')->call('saveContact')->assertHasNoErrors();
     }
 
+    public function test_drivers_permit_with_or_without_its_letter_is_the_same_permit(): void
+    {
+        $this->assertSame('DP:733149', PatientIdentity::key('drivers_permit', '733149F'));
+        $this->assertSame('DP:733149', PatientIdentity::key('drivers_permit', '733149'));
+        $this->assertSame('FDP:733149F', PatientIdentity::key('drivers_permit', '733149F', true)); // foreign permits kept as typed
+
+        $this->form()->set('firstName', 'Kevin')->set('lastName', 'Ali')->set('idType', 'drivers_permit')->set('idNumber', '733149F')
+            ->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
+        $kevin = Patient::on('tenant')->where('last_name', 'Ali')->first();
+        $this->assertSame('733149F', $kevin->id_number);                        // stored as entered
+
+        $this->form()->set('idType', 'drivers_permit')->set('idNumber', '733149')
+            ->assertHasErrors('idNumber')->assertSee('already exists for Kevin Ali');
+        // The owner can still add the missing letter to their own file.
+        $kevin->update(['id_number' => '733149']);
+        $this->assertSame('DP:733149', $kevin->fresh()->id_key);
+    }
+
+    public function test_migration_rekeys_permits_and_flags_ones_that_now_match(): void
+    {
+        $db = DB::connection('tenant');
+        foreach ([['PT-000020', '555123F', 'DP:555123F'], ['PT-000021', '555123', 'DP:555123'], ['PT-000022', '777000K', 'DP:777000K']] as [$n, $dp, $key]) {
+            $db->table('patients')->insert(['patient_number' => $n, 'first_name' => 'B', 'last_name' => $n, 'id_type' => 'drivers_permit',
+                'id_number' => $dp, 'id_key' => $key, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        (require base_path('database/migrations/tenant/2026_12_18_000001_rekey_drivers_permits.php'))->up();
+
+        $keys = $db->table('patients')->whereIn('patient_number', ['PT-000020', 'PT-000021', 'PT-000022'])->orderBy('patient_number')->pluck('id_key')->all();
+        $this->assertSame(['DP:555123', null, 'DP:777000'], $keys);           // older file keeps it; the newer one is flagged
+        $this->assertSame('555123', $db->table('patients')->where('patient_number', 'PT-000021')->value('id_number')); // nothing deleted
+        $logs = $db->table('audit_logs')->where('action', 'patient.duplicate_ids_found')->pluck('description')->implode(' ');
+        $this->assertSame(1, substr_count($logs, 'PT-000021'));
+    }
+
     private function err(?string $type, ?string $n, bool $foreign = false, ?string $dob = null): ?string
     {
         return PatientIdentity::formatError($type, $n, $foreign, $dob);
@@ -231,8 +265,13 @@ class DuplicatePreventionTest extends TestCase
         $this->assertStringContainsString('digits only', $this->err('national_id', '1985010100A'));
         $this->assertStringContainsString('no spaces', $this->err('national_id', '19850101 001'));
         $this->assertStringContainsString('no spaces', $this->err('passport', 'TA-123456'));
-        $this->assertNull($this->err('drivers_permit', '1234567'));
-        $this->assertNotNull($this->err('drivers_permit', '12345'));
+        $this->assertNull($this->err('drivers_permit', '733149F'));
+        $this->assertNull($this->err('drivers_permit', '733149f'));
+        $this->assertNull($this->err('drivers_permit', '733149'));
+        $this->assertStringContainsString('6 digits, sometimes with a letter at the end (this one has 5)', $this->err('drivers_permit', '73314F'));
+        $this->assertNotNull($this->err('drivers_permit', '7331490'));
+        $this->assertStringContainsString('at most one letter at the end', $this->err('drivers_permit', 'F733149'));
+        $this->assertNotNull($this->err('drivers_permit', '733149FF'));
         $this->assertNull($this->err('passport', 'TA123456'));
         $this->assertNull($this->err('passport', 'T1234567'));
         $this->assertNotNull($this->err('passport', 'TA12345678'));
@@ -278,7 +317,9 @@ class DuplicatePreventionTest extends TestCase
         $settings = app(\App\Services\CentreSettingsService::class);
         $settings->set('patient_id.drivers_permit.min', '9', 'integer');
         $settings->set('patient_id.drivers_permit.max', '9', 'integer');
+        $settings->set('patient_id.drivers_permit.chars', 'digits', 'string');
         $this->assertStringContainsString('9 digits', $this->err('drivers_permit', '1234567'));
+        $this->assertStringContainsString('digits only', $this->err('drivers_permit', '12345678F'));
         $settings->set('patient_id.required', '0', 'boolean');
         $this->assertNull($this->err('national_id', ''));
         $settings->set('patient_id.required', '1', 'boolean');
@@ -290,9 +331,10 @@ class DuplicatePreventionTest extends TestCase
     {
         $admin = $this->user(['settings.manage']);
         Livewire::actingAs($admin, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)
-            ->set('rules.drivers_permit.min', 7)->set('rules.drivers_permit.max', 7)->call('save')->assertHasNoErrors()
+            ->set('rules.drivers_permit.min', 7)->set('rules.drivers_permit.max', 7)->set('rules.drivers_permit.chars', 'digits')->call('save')->assertHasNoErrors()
+            ->set('rules.passport.chars', 'emoji')->call('save')->assertHasErrors('rules.passport.chars')->set('rules.passport.chars', 'any')
             ->set('rules.passport.min', 9)->set('rules.passport.max', 6)->call('save')->assertHasErrors('rules.passport.max');
-        $this->assertSame(['min' => 7, 'max' => 7, 'digits' => true], PatientIdentity::rule('drivers_permit'));
+        $this->assertSame(['min' => 7, 'max' => 7, 'chars' => 'digits'], PatientIdentity::rule('drivers_permit'));
         Livewire::actingAs($this->rec, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)->assertForbidden();
     }
 

@@ -1,5 +1,5 @@
 @php
-    $in = 'w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-center';
+    $in = 'w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-center';
     $card = 'bg-white rounded-xl border border-slate-200 p-5 space-y-4';
 @endphp
 <div class="flex flex-col h-full min-h-0 bg-slate-100">
@@ -10,7 +10,7 @@
         </div>
     </div>
     <div class="flex-1 overflow-y-auto px-6 py-5">
-        <form wire:submit="save" class="max-w-3xl space-y-5">
+        <form wire:submit="save" class="max-w-4xl space-y-5">
             @if($saved)<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">{{ $saved }}</div>@endif
             @if($errors->any())<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $errors->first() }}</div>@endif
 
@@ -35,15 +35,17 @@
                 </div>
                 <div class="divide-y divide-slate-100">
                     @foreach($kinds as $k => $label)
-                        <div class="py-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-                            <p class="w-56 text-sm font-medium text-slate-800">{{ $label }}</p>
+                        <div class="py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <p class="w-full lg:w-44 text-sm font-medium text-slate-800">{{ $label }}</p>
                             <label class="text-sm text-slate-600 flex items-center gap-1.5">Shortest <input wire:model="rules.{{ $k }}.min" type="number" min="1" max="30" class="{{ $in }}"></label>
                             <label class="text-sm text-slate-600 flex items-center gap-1.5">Longest <input wire:model="rules.{{ $k }}.max" type="number" min="1" max="30" class="{{ $in }}"></label>
-                            <label class="text-sm text-slate-600 flex items-center gap-1.5"><input wire:model="rules.{{ $k }}.digits" type="checkbox" class="rounded"> Digits only</label>
+                            <select wire:model="rules.{{ $k }}.chars" aria-label="{{ $label }} characters" class="w-56 text-sm border border-slate-300 rounded-lg pl-2 pr-8 py-1.5">
+                                @foreach ($charOptions as $cv => $cl)<option value="{{ $cv }}">{{ $cl }}</option>@endforeach
+                            </select>
                         </div>
                     @endforeach
                 </div>
-                <p class="text-xs text-slate-500">Defaults: National ID 11 digits. Passport 6 to 9 letters or numbers (current passports are two letters and six digits, e.g. TA123456). Driver's permit 6 to 8 digits: check this against a real permit and adjust. Foreign 4 to 20 letters or numbers.</p>
+                <p class="text-xs text-slate-500">Defaults: National ID 11 digits. Passport 6 to 9 letters or numbers (current passports are two letters and six digits, e.g. TA123456). Driver's permit 6 digits, sometimes with a letter at the end (733149F); the letter is ignored when checking for duplicates, so 733149 and 733149F are the same permit. Foreign 4 to 20 letters or numbers.</p>
             </div>
 
             <div class="flex items-center gap-3">

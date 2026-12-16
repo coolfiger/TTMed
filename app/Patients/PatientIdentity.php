@@ -27,13 +27,22 @@ class PatientIdentity
      * Default format rules, adjustable in Settings → Patient IDs.
      * National ID: 11 digits (date of birth + 3). Passport: current T&T passports are two letters
      * and six digits; older ones six digits or one letter and six or seven digits.
-     * Driver's permit: no published format, so a range the centre can tighten.
+     * Driver's permit: six digits, often with a letter on the end (733149F) that people sometimes leave off.
+     *
+     * chars: 'digits', 'digits_letter' (digits, optionally one letter at the end; lengths count the digits)
+     * or 'any' (letters and numbers).
      */
+    public const CHARS = [
+        'digits'        => 'Digits only',
+        'digits_letter' => 'Digits, may end in a letter',
+        'any'           => 'Letters or numbers',
+    ];
+
     public const DEFAULT_RULES = [
-        'national_id'    => ['min' => 11, 'max' => 11, 'digits' => true],
-        'drivers_permit' => ['min' => 6,  'max' => 8,  'digits' => true],
-        'passport'       => ['min' => 6,  'max' => 9,  'digits' => false],
-        'foreign'        => ['min' => 4,  'max' => 20, 'digits' => false],
+        'national_id'    => ['min' => 11, 'max' => 11, 'chars' => 'digits'],
+        'drivers_permit' => ['min' => 6,  'max' => 6,  'chars' => 'digits_letter'],
+        'passport'       => ['min' => 6,  'max' => 9,  'chars' => 'any'],
+        'foreign'        => ['min' => 4,  'max' => 20, 'chars' => 'any'],
     ];
     public const DEFAULT_OPTIONAL_UNDER = 18;
 
@@ -45,11 +54,13 @@ class PatientIdentity
     /**
      * "19850101001", " 1985-0101 001 " → "NID:19850101001". Null when there is no usable number.
      * Foreign documents get their own space ("FPP:…"), so a foreign passport never clashes with a T&T one.
+     * A T&T driver's permit is matched without its trailing letter: 733149F and 733149 are the same permit.
      */
     public static function key(?string $type, ?string $number, bool $foreign = false): ?string
     {
         $n = self::normalise($number);
         if ($n === '' || !isset(self::PREFIX[$type])) return null;
+        if ($type === 'drivers_permit' && !$foreign) $n = preg_replace('/^(\d+)[A-Z]$/', '$1', $n);
         return ($foreign ? 'F' : '') . self::PREFIX[$type] . ':' . $n;
     }
 
@@ -61,14 +72,25 @@ class PatientIdentity
         $s = app(\App\Services\CentreSettingsService::class);
         $min = (int) $s->get("patient_id.$k.min", $d['min']);
         $max = max($min, (int) $s->get("patient_id.$k.max", $d['max']));
-        return ['min' => $min, 'max' => $max, 'digits' => (bool) $s->get("patient_id.$k.digits", $d['digits'])];
+        $chars = (string) $s->get("patient_id.$k.chars", $d['chars']);
+        return ['min' => $min, 'max' => $max, 'chars' => isset(self::CHARS[$chars]) ? $chars : $d['chars']];
     }
 
-    /** "11 digits", "6 to 8 digits", "6 to 9 letters or numbers". */
+    /** Longest the box should accept, counting the optional trailing letter. */
+    public static function maxLength(array $rule): int
+    {
+        return $rule['max'] + ($rule['chars'] === 'digits_letter' ? 1 : 0);
+    }
+
+    /** "11 digits", "6 digits, sometimes with a letter at the end", "6 to 9 letters or numbers". */
     public static function describe(array $rule): string
     {
         $len = $rule['min'] === $rule['max'] ? (string) $rule['min'] : "{$rule['min']} to {$rule['max']}";
-        return $len . ($rule['digits'] ? ' digits' : ' letters or numbers');
+        return match ($rule['chars']) {
+            'digits'        => "$len digits",
+            'digits_letter' => "$len digits, sometimes with a letter at the end",
+            default         => "$len letters or numbers",
+        };
     }
 
     /** True when this patient must have an ID (adults, or anyone without a date of birth). */
@@ -98,8 +120,11 @@ class PatientIdentity
         if (!preg_match('/^[A-Za-z0-9]+$/', $raw)) return 'Use letters and numbers only: no spaces, dashes or other symbols.';
         $rule = self::rule($type, $foreign);
         $label = $foreign ? 'A foreign ' . mb_strtolower(self::label($type)) . ' number' : 'A Trinidad and Tobago ' . self::label($type) . ' number';
-        if ($rule['digits'] && !ctype_digit($raw)) return "$label is digits only.";
-        $len = strlen($raw);
+        if ($rule['chars'] === 'digits' && !ctype_digit($raw)) return "$label is digits only.";
+        if ($rule['chars'] === 'digits_letter' && !preg_match('/^\d+[A-Za-z]?$/', $raw)) {
+            return "$label is digits, with at most one letter at the end (like 733149F).";
+        }
+        $len = strlen($rule['chars'] === 'digits_letter' ? rtrim($raw, 'A..Za..z') : $raw);
         if ($len < $rule['min'] || $len > $rule['max']) {
             return "$label is " . self::describe($rule) . " (this one has $len)."
                 . ($foreign ? '' : ' If the patient is not from Trinidad and Tobago, tick Foreign resident.');

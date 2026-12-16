@@ -27,7 +27,7 @@ class PatientIdSettings extends Component
         $this->optionalUnder = (int) $s->get('patient_id.optional_under', PatientIdentity::DEFAULT_OPTIONAL_UNDER);
         foreach (array_keys(self::KINDS) as $k) {
             $r = PatientIdentity::rule($k === 'foreign' ? 'national_id' : $k, $k === 'foreign');
-            $this->rules[$k] = ['min' => $r['min'], 'max' => $r['max'], 'digits' => $r['digits']];
+            $this->rules[$k] = ['min' => $r['min'], 'max' => $r['max'], 'chars' => $r['chars']];
         }
     }
 
@@ -47,7 +47,7 @@ class PatientIdSettings extends Component
         foreach (array_keys(self::KINDS) as $k) {
             $v["rules.$k.min"] = 'required|integer|min:1|max:30';
             $v["rules.$k.max"] = "required|integer|min:1|max:30|gte:rules.$k.min";
-            $v["rules.$k.digits"] = 'boolean';
+            $v["rules.$k.chars"] = 'required|in:' . implode(',', array_keys(PatientIdentity::CHARS));
         }
         $names = [];
         foreach (self::KINDS as $k => $label) { $names["rules.$k.min"] = "$label shortest"; $names["rules.$k.max"] = "$label longest"; }
@@ -60,7 +60,7 @@ class PatientIdSettings extends Component
             $before[$k] = PatientIdentity::rule($k === 'foreign' ? 'national_id' : $k, $k === 'foreign');
             $s->set("patient_id.$k.min", (string) (int) $r['min'], 'integer');
             $s->set("patient_id.$k.max", (string) (int) $r['max'], 'integer');
-            $s->set("patient_id.$k.digits", !empty($r['digits']) ? '1' : '0', 'boolean');
+            $s->set("patient_id.$k.chars", (string) $r['chars'], 'string');
         }
         $audit->logTenant('settings.patient_ids_updated', null, null, $before,
             ['required' => $this->required, 'optional_under' => $this->optionalUnder] + $this->rules, 'Changed patient ID rules');
@@ -69,6 +69,6 @@ class PatientIdSettings extends Component
 
     public function render()
     {
-        return view('livewire.tenant.settings.patient-id-settings', ['kinds' => self::KINDS]);
+        return view('livewire.tenant.settings.patient-id-settings', ['kinds' => self::KINDS, 'charOptions' => PatientIdentity::CHARS]);
     }
 }

@@ -135,7 +135,7 @@
                         </label>
                     </div>
                     <input wire:model.live.blur="idNumber" type="text" autocomplete="off" spellcheck="false"
-                        maxlength="{{ $idRule['max'] }}" inputmode="{{ $idRule['digits'] ? 'numeric' : 'text' }}"
+                        maxlength="{{ \App\Patients\PatientIdentity::maxLength($idRule) }}" inputmode="{{ $idRule['chars'] === 'digits' ? 'numeric' : 'text' }}"
                         x-on:input="$el.value = $el.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
                         placeholder="{{ $idForeign ? 'Foreign ID number' : ($idType === 'passport' ? 'e.g. TA123456' : ($idType === 'drivers_permit' ? 'Driver\'s permit number' : 'e.g. 19850101001')) }}"
                         class="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono uppercase focus:border-blue-500 focus:outline-none @error('idNumber') border-red-500 @enderror">
