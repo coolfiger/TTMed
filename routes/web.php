@@ -207,6 +207,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
             Route::get('/settings/integrations', IntegrationSettings::class)->name('tenant.settings.integrations');
             Route::get('/settings/templates',    TemplateManager::class)->name('tenant.settings.templates');
             Route::get('/settings/inventory',    InventoryPurchasingSettings::class)->name('tenant.settings.inventory');
+            Route::get('/settings/patient-ids',  \App\Livewire\Tenant\Settings\PatientIdSettings::class)->name('tenant.settings.patient-ids');
         });
         Route::middleware('permission:settings.view')->group(function () {
             Route::get('/settings/observation-rooms', ObservationRoomManager::class)->name('tenant.settings.observation-rooms');

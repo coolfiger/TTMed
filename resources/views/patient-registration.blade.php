@@ -82,7 +82,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-slate-600 mb-1">ID number</label>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">ID number <span class="text-red-500">*</span> <span class="font-normal text-slate-400">(optional for children)</span></label>
                     <div class="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-sm text-slate-700">
                         @foreach(\App\Patients\PatientIdentity::TYPES as $val => $label)
                             <label class="inline-flex items-center gap-1.5">
@@ -90,7 +90,11 @@
                             </label>
                         @endforeach
                     </div>
-                    <input type="text" name="id_number" value="{{ old('id_number') }}"
+                    <label class="inline-flex items-center gap-1.5 mb-2 text-sm font-medium text-slate-700">
+                        <input type="checkbox" name="id_foreign" value="1" {{ old('id_foreign') ? 'checked' : '' }}> I am not from Trinidad and Tobago (foreign resident)
+                    </label>
+                    <input type="text" name="id_number" value="{{ old('id_number') }}" maxlength="20" spellcheck="false"
+                           oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
                            autocomplete="off"
                            class="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 transition">
                 </div>

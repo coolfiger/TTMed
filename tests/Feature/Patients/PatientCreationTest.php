@@ -45,7 +45,7 @@ class PatientCreationTest extends TestCase
     {
         Livewire::actingAs($this->receptionist, 'tenant')->test(PatientForm::class)
             ->set('firstName', 'Asha')->set('lastName', 'Persad')->set('gender', 'F')->set('dateOfBirth', '1990-04-02')
-            ->set('phonePrimary', '868-555-0101')
+            ->set('phonePrimary', '868-555-0101')->set('idNumber', '19900402001')
             ->set('familyHistories', [['id' => null, 'relationship' => 'mother', 'condition' => 'Diabetes', 'notes' => '']])
             ->call('checkDuplicates')
             ->assertHasNoErrors()
@@ -62,7 +62,7 @@ class PatientCreationTest extends TestCase
     {
         $p = Patient::on('tenant')->create(['patient_number' => 'PT-000099', 'first_name' => 'Old', 'last_name' => 'Name']);
         Livewire::actingAs($this->receptionist, 'tenant')->test(PatientForm::class, ['id' => $p->id])
-            ->set('firstName', 'New')->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
+            ->set('firstName', 'New')->set('idNumber', '19800101009')->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
         $this->assertSame('New', $p->fresh()->first_name);
     }
 
@@ -70,7 +70,7 @@ class PatientCreationTest extends TestCase
     {
         $t = $this->token();
         $req = Request::create("/register/$t", 'POST', [
-            'first_name' => 'Kiran', 'last_name' => 'Maharaj', 'gender' => 'M', 'date_of_birth' => '1985-01-01',
+            'first_name' => 'Kiran', 'last_name' => 'Maharaj', 'gender' => 'M', 'date_of_birth' => '1985-01-01', 'id_type' => 'national_id', 'id_number' => '19850101001',
             'phone_primary' => '868-555-0199', 'emergency_name' => 'Devi Maharaj', 'emergency_phone' => '868-555-0100', 'emergency_relation' => 'Wife',
         ]);
         $res = app(PatientIntakeController::class)->submitRegistration($req, $t);

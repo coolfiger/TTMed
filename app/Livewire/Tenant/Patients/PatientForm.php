@@ -28,6 +28,7 @@ class PatientForm extends Component
     public string $dateOfBirth = '';
     public string $idType = 'national_id';
     public string $idNumber = '';
+    public bool $idForeign = false;
     public string $maritalStatus = '';
     public string $bloodType = '';
 
@@ -73,6 +74,7 @@ class PatientForm extends Component
                 'dateOfBirth'            => $this->patient->date_of_birth?->format('Y-m-d') ?? '',
                 'idType'                 => $this->patient->id_type ?: 'national_id',
                 'idNumber'               => $this->patient->id_number ?? '',
+                'idForeign'              => (bool) $this->patient->id_foreign,
                 'maritalStatus'          => $this->patient->marital_status ?? '',
                 'bloodType'              => $this->patient->blood_type ?? '',
                 'phonePrimary'           => $this->patient->phone_primary ?? '',
@@ -126,21 +128,24 @@ class PatientForm extends Component
         array_splice($this->familyHistories, $index, 1);
     }
 
-    /** Live check as soon as the ID is typed: a taken ID is shown straight away. */
+    /** Live check as soon as the ID is typed: a wrong format or a taken ID shows straight away. */
     public function updatedIdNumber(): void
     {
         $this->resetErrorBag('idNumber');
-        $this->checkIdAvailable();
+        if (trim($this->idNumber) !== '') $this->checkId();
     }
 
-    public function updatedIdType(): void
-    {
-        $this->updatedIdNumber();
-    }
+    public function updatedIdType(): void { $this->updatedIdNumber(); }
+    public function updatedIdForeign(): void { $this->updatedIdNumber(); }
 
-    private function checkIdAvailable(): bool
+    /** Format rules first (from Settings → Patient IDs), then uniqueness. */
+    private function checkId(): bool
     {
-        $owner = app(PatientIdentity::class)->owner($this->idType, $this->idNumber, $this->patient?->id);
+        if ($msg = PatientIdentity::formatError($this->idType, $this->idNumber, $this->idForeign, $this->dateOfBirth ?: null)) {
+            $this->addError('idNumber', $msg);
+            return false;
+        }
+        $owner = app(PatientIdentity::class)->owner($this->idType, $this->idNumber, $this->patient?->id, $this->idForeign);
         if ($owner) {
             $this->addError('idNumber', PatientIdentity::takenMessage($owner));
             return false;
@@ -151,7 +156,7 @@ class PatientForm extends Component
     public function checkDuplicates(): void
     {
         $this->validate($this->rules());
-        if (!$this->checkIdAvailable()) return;
+        if (!$this->checkId()) return;
 
         if ($this->patient) {
             // Editing — the ID check above still applies; name matches are not re-asked.
@@ -162,7 +167,7 @@ class PatientForm extends Component
         $found = app(PatientIdentity::class)->possibleMatches([
             'first_name' => $this->firstName, 'last_name' => $this->lastName, 'date_of_birth' => $this->dateOfBirth ?: null,
             'phone_primary' => $this->phonePrimary, 'phone_secondary' => $this->phoneSecondary, 'email' => $this->email,
-            'id_type' => $this->idType, 'id_number' => $this->idNumber,
+            'id_type' => $this->idType, 'id_number' => $this->idNumber, 'id_foreign' => $this->idForeign,
         ]);
 
         if ($found->isNotEmpty() && !$this->confirmedNoDuplicate) {
@@ -203,6 +208,7 @@ class PatientForm extends Component
             'gender'       => 'nullable|in:M,F,O',
             'idType'       => 'required|in:' . implode(',', array_keys(PatientIdentity::TYPES)),
             'idNumber'     => 'nullable|string|max:50',
+            'idForeign'    => 'boolean',
             'familyHistories.*.relationship' => 'nullable|in:mother,father,maternal_grandmother,maternal_grandfather,paternal_grandmother,paternal_grandfather,sibling,other',
             'familyHistories.*.condition'    => 'nullable|string|max:200',
         ];
@@ -212,7 +218,7 @@ class PatientForm extends Component
     {
         $this->authorizeSave();
         $this->validate($this->rules());
-        if (!$this->checkIdAvailable()) {
+        if (!$this->checkId()) {
             $this->showDuplicateWarning = false;
             return;
         }
@@ -227,6 +233,7 @@ class PatientForm extends Component
             'date_of_birth'          => $this->dateOfBirth ?: null,
             'id_type'                => $this->idNumber !== '' ? $this->idType : null,
             'id_number'              => $this->idNumber !== '' ? $this->idNumber : null,
+            'id_foreign'             => $this->idNumber !== '' && $this->idForeign,
             'marital_status'         => $this->maritalStatus ?: null,
             'blood_type'             => $this->bloodType ?: null,
             'phone_primary'          => $this->phonePrimary ?: null,
@@ -255,7 +262,7 @@ class PatientForm extends Component
                 $patient = Patient::create($data);
             } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
                 // Someone else saved the same ID a moment ago.
-                $this->checkIdAvailable();
+                $this->checkId();
                 $this->showDuplicateWarning = false;
                 return;
             }
@@ -321,6 +328,8 @@ class PatientForm extends Component
             'doctors'   => Doctor::with('staffProfile')->get(),
             'insurers'  => InsuranceProvider::where('is_active', true)->orderBy('name')->get(),
             'idTypes'   => PatientIdentity::TYPES,
+            'idRule'    => PatientIdentity::rule($this->idType, $this->idForeign),
+            'idRequired'=> PatientIdentity::required($this->dateOfBirth ?: null),
         ]);
     }
 }

@@ -23,17 +23,88 @@ class PatientIdentity
 
     private const PREFIX = ['national_id' => 'NID', 'drivers_permit' => 'DP', 'passport' => 'PP'];
 
+    /**
+     * Default format rules, adjustable in Settings → Patient IDs.
+     * National ID: 11 digits (date of birth + 3). Passport: current T&T passports are two letters
+     * and six digits; older ones six digits or one letter and six or seven digits.
+     * Driver's permit: no published format, so a range the centre can tighten.
+     */
+    public const DEFAULT_RULES = [
+        'national_id'    => ['min' => 11, 'max' => 11, 'digits' => true],
+        'drivers_permit' => ['min' => 6,  'max' => 8,  'digits' => true],
+        'passport'       => ['min' => 6,  'max' => 9,  'digits' => false],
+        'foreign'        => ['min' => 4,  'max' => 20, 'digits' => false],
+    ];
+    public const DEFAULT_OPTIONAL_UNDER = 18;
+
     public static function label(?string $type): string
     {
         return self::TYPES[$type] ?? 'ID';
     }
 
-    /** "19850101001", " 1985-0101 001 " → "NID:19850101001". Null when there is no usable number. */
-    public static function key(?string $type, ?string $number): ?string
+    /**
+     * "19850101001", " 1985-0101 001 " → "NID:19850101001". Null when there is no usable number.
+     * Foreign documents get their own space ("FPP:…"), so a foreign passport never clashes with a T&T one.
+     */
+    public static function key(?string $type, ?string $number, bool $foreign = false): ?string
     {
         $n = self::normalise($number);
         if ($n === '' || !isset(self::PREFIX[$type])) return null;
-        return self::PREFIX[$type] . ':' . $n;
+        return ($foreign ? 'F' : '') . self::PREFIX[$type] . ':' . $n;
+    }
+
+    /** The format rule for a document type (or for any foreign document), from Settings. */
+    public static function rule(string $type, bool $foreign = false): array
+    {
+        $k = $foreign ? 'foreign' : (isset(self::DEFAULT_RULES[$type]) ? $type : 'national_id');
+        $d = self::DEFAULT_RULES[$k];
+        $s = app(\App\Services\CentreSettingsService::class);
+        $min = (int) $s->get("patient_id.$k.min", $d['min']);
+        $max = max($min, (int) $s->get("patient_id.$k.max", $d['max']));
+        return ['min' => $min, 'max' => $max, 'digits' => (bool) $s->get("patient_id.$k.digits", $d['digits'])];
+    }
+
+    /** "11 digits", "6 to 8 digits", "6 to 9 letters or numbers". */
+    public static function describe(array $rule): string
+    {
+        $len = $rule['min'] === $rule['max'] ? (string) $rule['min'] : "{$rule['min']} to {$rule['max']}";
+        return $len . ($rule['digits'] ? ' digits' : ' letters or numbers');
+    }
+
+    /** True when this patient must have an ID (adults, or anyone without a date of birth). */
+    public static function required(?string $dateOfBirth): bool
+    {
+        $s = app(\App\Services\CentreSettingsService::class);
+        if (!(bool) $s->get('patient_id.required', true)) return false;
+        $under = (int) $s->get('patient_id.optional_under', self::DEFAULT_OPTIONAL_UNDER);
+        if ($under <= 0 || !$dateOfBirth) return true;
+        try {
+            return \Carbon\Carbon::parse($dateOfBirth)->age >= $under;
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    /** The reason this ID is not acceptable, or null when it is. Format only; uniqueness is owner(). */
+    public static function formatError(?string $type, ?string $number, bool $foreign, ?string $dateOfBirth): ?string
+    {
+        $raw = (string) $number;
+        if (trim($raw) === '') {
+            if (!self::required($dateOfBirth)) return null;
+            $under = (int) app(\App\Services\CentreSettingsService::class)->get('patient_id.optional_under', self::DEFAULT_OPTIONAL_UNDER);
+            return 'Enter an ID number.' . ($under > 0 ? " It is only optional for patients under {$under} (enter their date of birth)." : '');
+        }
+        if (!isset(self::TYPES[$type])) return 'Choose the type of ID.';
+        if (!preg_match('/^[A-Za-z0-9]+$/', $raw)) return 'Use letters and numbers only: no spaces, dashes or other symbols.';
+        $rule = self::rule($type, $foreign);
+        $label = $foreign ? 'A foreign ' . mb_strtolower(self::label($type)) . ' number' : 'A Trinidad and Tobago ' . self::label($type) . ' number';
+        if ($rule['digits'] && !ctype_digit($raw)) return "$label is digits only.";
+        $len = strlen($raw);
+        if ($len < $rule['min'] || $len > $rule['max']) {
+            return "$label is " . self::describe($rule) . " (this one has $len)."
+                . ($foreign ? '' : ' If the patient is not from Trinidad and Tobago, tick Foreign resident.');
+        }
+        return null;
     }
 
     public static function normalise(?string $number): string
@@ -42,9 +113,9 @@ class PatientIdentity
     }
 
     /** The patient (including archived ones) already holding this ID, if any. */
-    public function owner(?string $type, ?string $number, ?int $exceptId = null): ?Patient
+    public function owner(?string $type, ?string $number, ?int $exceptId = null, bool $foreign = false): ?Patient
     {
-        $key = self::key($type, $number);
+        $key = self::key($type, $number, $foreign);
         if (!$key) return null;
         return Patient::withTrashed()->where('id_key', $key)
             ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))->first();
@@ -53,7 +124,7 @@ class PatientIdentity
     /** Message for a taken ID, worded for staff. */
     public static function takenMessage(Patient $owner): string
     {
-        return 'This ' . self::label($owner->id_type) . " number already exists for {$owner->display_name} ({$owner->patient_number})"
+        return 'This ' . ($owner->id_foreign ? 'foreign ' : '') . self::label($owner->id_type) . " number already exists for {$owner->display_name} ({$owner->patient_number})"
             . ($owner->trashed() ? ', whose file is archived. Restore that file instead of creating a new one.' : '.');
     }
 
@@ -109,8 +180,8 @@ class PatientIdentity
         }
         if ($idNorm !== '') {
             // Same number recorded under a different document type (wrong type picked, or a typo).
-            $type = $in['id_type'] ?? null;
-            $keys = collect(self::PREFIX)->except($type)->map(fn ($p) => "$p:$idNorm")->values()->all();
+            $own = self::key($in['id_type'] ?? null, $idNorm, (bool) ($in['id_foreign'] ?? false));
+            $keys = collect(self::PREFIX)->flatMap(fn ($p) => ["$p:$idNorm", "F$p:$idNorm"])->reject(fn ($k) => $k === $own)->values()->all();
             $add($base()->whereIn('id_key', $keys)->limit(10)->get(), 'Same ID number under another document type');
         }
 

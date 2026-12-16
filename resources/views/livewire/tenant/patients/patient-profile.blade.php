@@ -273,7 +273,10 @@
                             <label class="inline-flex items-center gap-1"><input type="radio" wire:model="editIdType" value="{{ $val }}"> {{ $label }}</label>
                         @endforeach
                     </div>
-                    <input wire:model="editIdNumber" type="text" class="w-full text-sm font-mono border border-slate-200 rounded px-2 py-1.5 mt-1 @error('editIdNumber') border-red-400 @enderror" />
+                    <label class="mt-1 inline-flex items-center gap-1 text-xs font-medium text-slate-700"><input type="checkbox" wire:model="editIdForeign" class="rounded"> Foreign resident</label>
+                    <input wire:model="editIdNumber" type="text" autocomplete="off" spellcheck="false" maxlength="20"
+                        x-on:input="$el.value = $el.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                        class="w-full text-sm font-mono uppercase border border-slate-200 rounded px-2 py-1.5 mt-1 @error('editIdNumber') border-red-400 @enderror" />
                     @error('editIdNumber') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>

@@ -122,21 +122,30 @@
                     </select>
                 </div>
                 <div class="col-span-3 md:col-span-2">
-                    <label class="block text-sm font-medium text-slate-700">ID number</label>
+                    <label class="block text-sm font-medium text-slate-700">ID number @if($idRequired)<span class="text-red-500">*</span>@endif</label>
                     <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                         @foreach($idTypes as $val => $label)
                             <label class="inline-flex items-center gap-1.5 cursor-pointer">
                                 <input type="radio" wire:model.live="idType" value="{{ $val }}" class="text-blue-600"> {{ $label }}
                             </label>
                         @endforeach
+                        <span class="hidden sm:inline text-slate-300">|</span>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                            <input type="checkbox" wire:model.live="idForeign" class="rounded text-blue-600"> Foreign resident
+                        </label>
                     </div>
-                    <input wire:model.live.blur="idNumber" type="text" autocomplete="off"
-                        placeholder="{{ $idType === 'passport' ? 'e.g. TA1234567' : ($idType === 'drivers_permit' ? 'Driver\'s permit number' : 'e.g. 19850101001') }}"
-                        class="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono focus:border-blue-500 focus:outline-none @error('idNumber') border-red-500 @enderror">
+                    <input wire:model.live.blur="idNumber" type="text" autocomplete="off" spellcheck="false"
+                        maxlength="{{ $idRule['max'] }}" inputmode="{{ $idRule['digits'] ? 'numeric' : 'text' }}"
+                        x-on:input="$el.value = $el.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                        placeholder="{{ $idForeign ? 'Foreign ID number' : ($idType === 'passport' ? 'e.g. TA123456' : ($idType === 'drivers_permit' ? 'Driver\'s permit number' : 'e.g. 19850101001')) }}"
+                        class="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono uppercase focus:border-blue-500 focus:outline-none @error('idNumber') border-red-500 @enderror">
                     @error('idNumber')
                         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                     @else
-                        <p class="mt-1 text-xs text-slate-400">Optional. Each ID number can belong to one patient only.</p>
+                        <p class="mt-1 text-xs text-slate-400">
+                            {{ $idForeign ? 'Foreign ID' : 'Trinidad and Tobago ' . $idTypes[$idType] }}: {{ \App\Patients\PatientIdentity::describe($idRule) }}, no spaces or symbols.
+                            @unless($idRequired) Optional for this patient because of their age. @endunless
+                        </p>
                     @enderror
                 </div>
             </div>

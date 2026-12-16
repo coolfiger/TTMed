@@ -69,6 +69,8 @@ class DuplicatePreventionTest extends TestCase
     public function test_duplicate_id_is_blocked_with_the_owners_name_even_when_typed_differently(): void
     {
         $this->form()->set('idNumber', '1990 0402-001')
+            ->assertHasErrors(['idNumber'])->assertSee('no spaces, dashes or other symbols')
+            ->set('idNumber', '19900402001')
             ->assertHasErrors('idNumber')
             ->assertSee('already exists for Asha Persad (PT-000001)')
             ->set('firstName', 'Someone')->set('lastName', 'Else')->call('checkDuplicates')
@@ -84,7 +86,7 @@ class DuplicatePreventionTest extends TestCase
 
     public function test_same_name_prompts_with_existing_id_and_phone_then_can_proceed(): void
     {
-        $c = $this->form()->set('firstName', 'asha')->set('lastName', 'PERSAD')->call('checkDuplicates')
+        $c = $this->form()->set('firstName', 'asha')->set('lastName', 'PERSAD')->set('idNumber', '19911111001')->call('checkDuplicates')
             ->assertSet('showDuplicateWarning', true)
             ->assertSee('already exists')->assertSee('19900402001')->assertSee('868-555-0101')->assertSee('Same name')
             ->assertNoRedirect();
@@ -140,7 +142,7 @@ class DuplicatePreventionTest extends TestCase
         $t = Str::random(40);
         PatientIntakeToken::on('tenant')->create(['type' => 'registration', 'token' => $t, 'expires_at' => now()->addHour(), 'created_by' => $this->rec->id]);
         app(PatientIntakeController::class)->submitRegistration(Request::create("/register/$t", 'POST',
-            ['first_name' => 'Asha', 'last_name' => 'Persad', 'phone_primary' => '8685550101']), $t);
+            ['first_name' => 'Asha', 'last_name' => 'Persad', 'phone_primary' => '8685550101', 'id_type' => 'national_id', 'id_number' => '19911111001']), $t);
         $this->assertSame(2, Patient::on('tenant')->count());
 
         Livewire::actingAs($this->rec, 'tenant')->test(ReceptionDashboard::class)
@@ -215,5 +217,94 @@ class DuplicatePreventionTest extends TestCase
         $this->assertNull($flagged->fresh()->id_key);
         Livewire::actingAs($this->rec, 'tenant')->test(PatientProfile::class, ['id' => $flagged->id])
             ->set('editPhone', '868-555-3333')->call('saveContact')->assertHasNoErrors();
+    }
+
+    private function err(?string $type, ?string $n, bool $foreign = false, ?string $dob = null): ?string
+    {
+        return PatientIdentity::formatError($type, $n, $foreign, $dob);
+    }
+
+    public function test_id_format_rules_by_type(): void
+    {
+        $this->assertNull($this->err('national_id', '19850101001'));
+        $this->assertStringContainsString('11 digits (this one has 10)', $this->err('national_id', '1985010100'));
+        $this->assertStringContainsString('digits only', $this->err('national_id', '1985010100A'));
+        $this->assertStringContainsString('no spaces', $this->err('national_id', '19850101 001'));
+        $this->assertStringContainsString('no spaces', $this->err('passport', 'TA-123456'));
+        $this->assertNull($this->err('drivers_permit', '1234567'));
+        $this->assertNotNull($this->err('drivers_permit', '12345'));
+        $this->assertNull($this->err('passport', 'TA123456'));
+        $this->assertNull($this->err('passport', 'T1234567'));
+        $this->assertNotNull($this->err('passport', 'TA12345678'));
+        $this->assertStringContainsString('tick Foreign resident', $this->err('passport', 'X1234567890'));
+    }
+
+    public function test_foreign_resident_overrides_length_and_has_its_own_number_space(): void
+    {
+        $this->assertNull($this->err('passport', 'X1234567890', true));          // 11 chars: too long for T&T, fine as foreign
+        $this->assertNull($this->err('national_id', 'AB12', true));
+        $this->assertNotNull($this->err('national_id', 'AB1', true));            // still has a minimum
+        $this->assertStringContainsString('no spaces', $this->err('passport', 'X 123', true)); // never symbols
+
+        $this->form()->set('firstName', 'Lena')->set('lastName', 'Fischer')->set('idType', 'passport')->set('idForeign', true)
+            ->set('idNumber', 'C01X00T478')->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
+        $p = Patient::on('tenant')->where('last_name', 'Fischer')->first();
+        $this->assertTrue($p->id_foreign);
+        $this->assertSame('FPP:C01X00T478', $p->id_key);
+        $this->assertSame('Foreign passport', $p->id_label);
+        $this->assertNull($p->national_id);
+
+        // A T&T passport with the same characters is a different document, not a clash (but is flagged as a possible match).
+        $this->assertNull(app(PatientIdentity::class)->owner('passport', 'C01X00T478'));
+        $reasons = app(PatientIdentity::class)->possibleMatches(['first_name' => 'Q', 'last_name' => 'Z', 'id_type' => 'passport', 'id_number' => 'C01X00T478'])
+            ->flatMap(fn ($h) => $h['reasons'])->all();
+        $this->assertContains('Same ID number under another document type', $reasons);
+    }
+
+    public function test_id_is_required_for_adults_and_optional_for_children(): void
+    {
+        $this->assertStringContainsString('Enter an ID number', $this->err('national_id', ''));
+        $this->assertStringContainsString('Enter an ID number', $this->err('national_id', '', false, now()->subYears(30)->toDateString()));
+        $this->assertNull($this->err('national_id', '', false, now()->subYears(6)->toDateString()));
+
+        $this->form()->set('firstName', 'Baby')->set('lastName', 'Ramdial')->set('dateOfBirth', now()->subYears(2)->toDateString())
+            ->call('checkDuplicates')->assertHasNoErrors()->assertRedirect();
+        $this->form()->set('firstName', 'Grown')->set('lastName', 'Up')->set('dateOfBirth', '1980-01-01')
+            ->call('checkDuplicates')->assertHasErrors('idNumber')->assertNoRedirect();
+    }
+
+    public function test_settings_change_the_rules(): void
+    {
+        $settings = app(\App\Services\CentreSettingsService::class);
+        $settings->set('patient_id.drivers_permit.min', '9', 'integer');
+        $settings->set('patient_id.drivers_permit.max', '9', 'integer');
+        $this->assertStringContainsString('9 digits', $this->err('drivers_permit', '1234567'));
+        $settings->set('patient_id.required', '0', 'boolean');
+        $this->assertNull($this->err('national_id', ''));
+        $settings->set('patient_id.required', '1', 'boolean');
+        $settings->set('patient_id.optional_under', '0', 'integer');
+        $this->assertNotNull($this->err('national_id', '', false, now()->subYears(3)->toDateString()));
+    }
+
+    public function test_settings_page_saves_and_rejects_impossible_ranges(): void
+    {
+        $admin = $this->user(['settings.manage']);
+        Livewire::actingAs($admin, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)
+            ->set('rules.drivers_permit.min', 7)->set('rules.drivers_permit.max', 7)->call('save')->assertHasNoErrors()
+            ->set('rules.passport.min', 9)->set('rules.passport.max', 6)->call('save')->assertHasErrors('rules.passport.max');
+        $this->assertSame(['min' => 7, 'max' => 7, 'digits' => true], PatientIdentity::rule('drivers_permit'));
+        Livewire::actingAs($this->rec, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)->assertForbidden();
+    }
+
+    public function test_self_registration_applies_the_same_rules(): void
+    {
+        $t = Str::random(40);
+        PatientIntakeToken::on('tenant')->create(['type' => 'registration', 'token' => $t, 'expires_at' => now()->addHour(), 'created_by' => $this->rec->id]);
+        app(PatientIntakeController::class)->submitRegistration(Request::create("/register/$t", 'POST',
+            ['first_name' => 'Short', 'last_name' => 'Id', 'id_type' => 'national_id', 'id_number' => '123']), $t);
+        $this->assertStringContainsString('11 digits', session('errors')->first('id_number'));
+        app(PatientIntakeController::class)->submitRegistration(Request::create("/register/$t", 'POST',
+            ['first_name' => 'Visiting', 'last_name' => 'Guest', 'id_type' => 'passport', 'id_number' => 'X1234567890', 'id_foreign' => '1']), $t);
+        $this->assertTrue(Patient::on('tenant')->where('last_name', 'Guest')->first()->id_foreign);
     }
 }

@@ -47,6 +47,7 @@ class PatientProfile extends Component
     public string $photoError = '';
     public string $editIdType       = 'national_id';
     public string $editIdNumber     = '';
+    public bool   $editIdForeign    = false;
     public string $editMaritalStatus = '';
     public string $editBloodType    = '';
     public string $editPhone        = '';
@@ -143,6 +144,7 @@ class PatientProfile extends Component
         $this->editDob           = $p->date_of_birth?->format('Y-m-d') ?? '';
         $this->editIdType        = $p->id_type ?: 'national_id';
         $this->editIdNumber      = $p->id_number ?? '';
+        $this->editIdForeign     = (bool) $p->id_foreign;
         $this->editMaritalStatus = $p->marital_status ?? '';
         $this->editBloodType     = $p->blood_type ?? '';
         $this->editPhone         = $p->phone_primary ?? '';
@@ -188,7 +190,11 @@ class PatientProfile extends Component
             'editIdNumber'   => 'nullable|string|max:50',
         ]);
 
-        $owner = app(\App\Patients\PatientIdentity::class)->owner($this->editIdType, $this->editIdNumber, $this->patient->id);
+        if ($msg = \App\Patients\PatientIdentity::formatError($this->editIdType, $this->editIdNumber, $this->editIdForeign, $this->editDob ?: null)) {
+            $this->addError('editIdNumber', $msg);
+            return;
+        }
+        $owner = app(\App\Patients\PatientIdentity::class)->owner($this->editIdType, $this->editIdNumber, $this->patient->id, $this->editIdForeign);
         if ($owner) {
             $this->addError('editIdNumber', \App\Patients\PatientIdentity::takenMessage($owner));
             return;
@@ -204,6 +210,7 @@ class PatientProfile extends Component
             'date_of_birth'    => $this->editDob ?: null,
             'id_type'          => trim($this->editIdNumber) !== '' ? $this->editIdType : null,
             'id_number'        => trim($this->editIdNumber) !== '' ? trim($this->editIdNumber) : null,
+            'id_foreign'       => trim($this->editIdNumber) !== '' && $this->editIdForeign,
             'marital_status'   => $this->editMaritalStatus ?: null,
             'blood_type'       => $this->editBloodType ?: null,
         ]);

@@ -109,6 +109,13 @@ class PatientIntakeController extends Controller
 
     public function submitRegistration(Request $request, string $token)
     {
+        // Check the link before anything else, so a used or expired link can never be used
+        // to probe whether an ID number is registered here.
+        $live = PatientIntakeToken::on('tenant')->where('token', $token)->where('type', 'registration')->first();
+        if (!$live || !$live->isValidRegistration()) {
+            return view('patient-registration-expired');
+        }
+
         $data = $request->validate([
             'first_name'       => 'required|string|max:80',
             'last_name'        => 'required|string|max:80',
@@ -121,6 +128,7 @@ class PatientIntakeController extends Controller
             'occupation'       => 'nullable|string|max:100',
             'id_type'          => 'nullable|in:' . implode(',', array_keys(\App\Patients\PatientIdentity::TYPES)),
             'id_number'        => 'nullable|string|max:50',
+            'id_foreign'       => 'nullable|boolean',
             'emergency_name'   => 'nullable|string|max:100',
             'emergency_phone'  => 'nullable|string|max:30',
             'emergency_relation' => 'nullable|string|max:50',
@@ -128,16 +136,20 @@ class PatientIntakeController extends Controller
 
         $idType = $data['id_type'] ?? 'national_id';
         $idNumber = trim((string) ($data['id_number'] ?? ''));
+        $idForeign = (bool) ($data['id_foreign'] ?? false);
+        if ($msg = \App\Patients\PatientIdentity::formatError($idType, $idNumber, $idForeign, $data['date_of_birth'] ?? null)) {
+            return back()->withErrors(['id_number' => $msg])->withInput();
+        }
         // Never name the other patient here: this page is filled in by a member of the public.
         $idTaken = fn () => back()->withErrors(['id_number' => 'This ID number is already registered at this centre. Please speak to the receptionist, who will find your file.'])->withInput();
-        if ($idNumber !== '' && app(\App\Patients\PatientIdentity::class)->owner($idType, $idNumber)) {
+        if ($idNumber !== '' && app(\App\Patients\PatientIdentity::class)->owner($idType, $idNumber, null, $idForeign)) {
             return $idTaken();
         }
 
         // One transaction with the token row locked: a double tap or a failure part-way
         // can never leave a half-made or duplicate patient.
         try {
-        $created = DB::connection('tenant')->transaction(function () use ($token, $data, $idType, $idNumber) {
+        $created = DB::connection('tenant')->transaction(function () use ($token, $data, $idType, $idNumber, $idForeign) {
             $record = PatientIntakeToken::on('tenant')
                 ->where('token', $token)
                 ->where('type', 'registration')
@@ -161,6 +173,7 @@ class PatientIntakeController extends Controller
                 'occupation'      => $data['occupation'] ?? null,
                 'id_type'         => $idNumber !== '' ? $idType : null,
                 'id_number'       => $idNumber !== '' ? $idNumber : null,
+                'id_foreign'      => $idNumber !== '' && $idForeign,
                 'registered_by'   => $record->created_by,
             ]);
 

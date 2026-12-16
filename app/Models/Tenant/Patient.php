@@ -27,6 +27,7 @@ class Patient extends Model
         'passport_number',
         'id_type',
         'id_number',
+        'id_foreign',
         'phone_primary',
         'phone_secondary',
         'email',
@@ -55,6 +56,7 @@ class Patient extends Model
         'is_active'      => 'boolean',
         'is_deceased'    => 'boolean',
         'photo_updated_at' => 'datetime',
+        'id_foreign'     => 'boolean',
     ];
 
     protected static function booted(): void
@@ -66,23 +68,26 @@ class Patient extends Model
                 elseif (filled($p->passport_number)) { $p->id_type = 'passport'; $p->id_number = $p->passport_number; }
             }
             // Only when the ID itself changes: a patient flagged as sharing an ID keeps saving other details.
-            if ($p->isDirty(['id_type', 'id_number'])) {
-                $p->id_number = filled($p->id_number) ? trim($p->id_number) : null;
-                $p->id_type   = $p->id_number ? ($p->id_type ?: 'national_id') : null;
-                $p->id_key    = \App\Patients\PatientIdentity::key($p->id_type, $p->id_number);
+            if ($p->isDirty(['id_type', 'id_number', 'id_foreign'])) {
+                $n = \App\Patients\PatientIdentity::normalise($p->id_number);
+                $p->id_number  = $n !== '' ? $n : null;
+                $p->id_type    = $p->id_number ? ($p->id_type ?: 'national_id') : null;
+                $p->id_foreign = $p->id_number ? (bool) $p->id_foreign : false;
+                $p->id_key     = \App\Patients\PatientIdentity::key($p->id_type, $p->id_number, $p->id_foreign);
                 // Keep the older columns in step for search, imports and document matching.
-                $old = $p->getOriginal('id_number');
-                if ($p->id_type === 'national_id') $p->national_id = $p->id_number;
-                elseif ($old && $p->national_id === $old) $p->national_id = null;
+                // national_id means a T&T national ID to the importer, so foreign IDs are not copied there.
+                $wasType = $p->getOriginal('id_type');
+                if ($p->id_type === 'national_id' && !$p->id_foreign) $p->national_id = $p->id_number;
+                elseif ($wasType === 'national_id') $p->national_id = null;
                 if ($p->id_type === 'passport') $p->passport_number = $p->id_number;
-                elseif ($old && $p->passport_number === $old) $p->passport_number = null;
+                elseif ($wasType === 'passport') $p->passport_number = null;
             }
         });
     }
 
     public function getIdLabelAttribute(): string
     {
-        return \App\Patients\PatientIdentity::label($this->id_type);
+        return ($this->id_foreign ? 'Foreign ' . mb_strtolower(\App\Patients\PatientIdentity::label($this->id_type)) : \App\Patients\PatientIdentity::label($this->id_type));
     }
 
     public function getGenderLabelAttribute(): ?string
