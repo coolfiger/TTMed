@@ -7,6 +7,7 @@ use App\Models\Tenant\Patient;
 use App\Models\Tenant\PatientIntakeToken;
 use App\Services\PatientNumberService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PatientIntakeController extends Controller
 {
@@ -40,7 +41,7 @@ class PatientIntakeController extends Controller
             'first_name'       => 'required|string|max:80',
             'last_name'        => 'required|string|max:80',
             'date_of_birth'    => 'nullable|date|before:today',
-            'gender'           => 'nullable|in:male,female,other',
+            'gender'           => 'nullable|in:M,F,O',
             'phone_primary'    => 'nullable|string|max:30',
             'email'            => 'nullable|email|max:150',
             'address'          => 'nullable|string|max:500',
@@ -53,35 +54,37 @@ class PatientIntakeController extends Controller
             'current_medications' => 'nullable|string|max:1000',
         ]);
 
-        if ($data['pin'] !== $record->pin) {
+        if (!hash_equals((string) $record->pin, (string) $data['pin'])) {
             return back()->withErrors(['pin' => 'Incorrect PIN. Please try again.'])->withInput();
         }
 
-        $record->patient->update([
-            'first_name'    => $data['first_name'],
-            'last_name'     => $data['last_name'],
-            'date_of_birth' => $data['date_of_birth'] ?? $record->patient->date_of_birth,
-            'gender'        => $data['gender'] ?? $record->patient->gender,
-            'phone_primary' => $data['phone_primary'] ?? $record->patient->phone_primary,
-            'email'         => $data['email'] ?? $record->patient->email,
-            'address'       => $data['address'] ?? $record->patient->address,
-            'city'          => $data['city'] ?? $record->patient->city,
-            'occupation'    => $data['occupation'] ?? $record->patient->occupation,
-        ]);
+        DB::connection('tenant')->transaction(function () use ($record, $data) {
+            $patient = $record->patient;
+            $patient->update([
+                'first_name'    => $data['first_name'],
+                'last_name'     => $data['last_name'],
+                'date_of_birth' => $data['date_of_birth'] ?? $patient->date_of_birth,
+                'gender'        => $data['gender'] ?? $patient->gender,
+                'phone_primary' => $data['phone_primary'] ?? $patient->phone_primary,
+                'email'         => $data['email'] ?? $patient->email,
+                'address'       => $data['address'] ?? $patient->address,
+                'city'          => $data['city'] ?? $patient->city,
+                'occupation'    => $data['occupation'] ?? $patient->occupation,
+            ]);
 
-        if (!empty($data['emergency_name'])) {
-            $record->patient->contacts()->updateOrCreate(
-                ['contact_type' => 'emergency'],
-                [
-                    'contact_name'     => $data['emergency_name'],
-                    'contact_phone'    => $data['emergency_phone'] ?? null,
-                    'relationship'     => $data['emergency_relation'] ?? null,
-                    'is_primary'       => true,
-                ]
-            );
-        }
+            if (!empty($data['emergency_name'])) {
+                $patient->contacts()->updateOrCreate(
+                    ['is_emergency_contact' => true],
+                    [
+                        'name'         => $data['emergency_name'],
+                        'phone'        => $data['emergency_phone'] ?? null,
+                        'relationship' => $data['emergency_relation'] ?? null,
+                    ]
+                );
+            }
 
-        $record->update(['used_at' => now()]);
+            $record->update(['used_at' => now()]);
+        });
 
         return view('patient-intake-done');
     }
@@ -106,21 +109,11 @@ class PatientIntakeController extends Controller
 
     public function submitRegistration(Request $request, string $token)
     {
-        $record = PatientIntakeToken::on('tenant')
-            ->where('token', $token)
-            ->where('type', 'registration')
-            ->lockForUpdate()
-            ->first();
-
-        if (!$record || !$record->isValidRegistration()) {
-            abort(410, 'This registration link has expired or already been used.');
-        }
-
         $data = $request->validate([
             'first_name'       => 'required|string|max:80',
             'last_name'        => 'required|string|max:80',
             'date_of_birth'    => 'nullable|date|before:today',
-            'gender'           => 'nullable|in:male,female,other',
+            'gender'           => 'nullable|in:M,F,O',
             'phone_primary'    => 'nullable|string|max:30',
             'email'            => 'nullable|email|max:150',
             'address'          => 'nullable|string|max:500',
@@ -132,33 +125,51 @@ class PatientIntakeController extends Controller
             'emergency_relation' => 'nullable|string|max:50',
         ]);
 
-        $patient = Patient::on('tenant')->create([
-            'patient_number'  => app(PatientNumberService::class)->generate(),
-            'first_name'      => $data['first_name'],
-            'last_name'       => $data['last_name'],
-            'date_of_birth'   => $data['date_of_birth'] ?? null,
-            'gender'          => $data['gender'] ?? null,
-            'phone_primary'   => $data['phone_primary'] ?? null,
-            'email'           => $data['email'] ?? null,
-            'address'         => $data['address'] ?? null,
-            'city'            => $data['city'] ?? null,
-            'occupation'      => $data['occupation'] ?? null,
-            'national_id'     => $data['national_id'] ?? null,
-            'registered_by'   => $record->created_by,
-        ]);
+        // One transaction with the token row locked: a double tap or a failure part-way
+        // can never leave a half-made or duplicate patient.
+        $created = DB::connection('tenant')->transaction(function () use ($token, $data) {
+            $record = PatientIntakeToken::on('tenant')
+                ->where('token', $token)
+                ->where('type', 'registration')
+                ->lockForUpdate()
+                ->first();
 
-        if (!empty($data['emergency_name'])) {
-            $patient->contacts()->create([
-                'contact_type'  => 'emergency',
-                'contact_name'  => $data['emergency_name'],
-                'contact_phone' => $data['emergency_phone'] ?? null,
-                'relationship'  => $data['emergency_relation'] ?? null,
-                'is_primary'    => true,
+            if (!$record || !$record->isValidRegistration()) {
+                return false;
+            }
+
+            $patient = Patient::on('tenant')->create([
+                'patient_number'  => app(PatientNumberService::class)->generate(),
+                'first_name'      => $data['first_name'],
+                'last_name'       => $data['last_name'],
+                'date_of_birth'   => $data['date_of_birth'] ?? null,
+                'gender'          => $data['gender'] ?? null,
+                'phone_primary'   => $data['phone_primary'] ?? null,
+                'email'           => $data['email'] ?? null,
+                'address'         => $data['address'] ?? null,
+                'city'            => $data['city'] ?? null,
+                'occupation'      => $data['occupation'] ?? null,
+                'national_id'     => $data['national_id'] ?? null,
+                'registered_by'   => $record->created_by,
             ]);
-        }
 
-        // Link token to new patient — receptionist polls for this
-        $record->update(['patient_id' => $patient->id, 'used_at' => now()]);
+            if (!empty($data['emergency_name'])) {
+                $patient->contacts()->create([
+                    'name'                 => $data['emergency_name'],
+                    'phone'                => $data['emergency_phone'] ?? null,
+                    'relationship'         => $data['emergency_relation'] ?? null,
+                    'is_emergency_contact' => true,
+                ]);
+            }
+
+            // Link token to new patient — receptionist polls for this
+            $record->update(['patient_id' => $patient->id, 'used_at' => now()]);
+            return true;
+        });
+
+        if (!$created) {
+            return view('patient-registration-expired');
+        }
 
         return view('patient-registration-done');
     }

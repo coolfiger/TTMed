@@ -74,9 +74,9 @@
                         <select name="gender"
                                 class="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 transition bg-white">
                             <option value="">Select…</option>
-                            <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>Male</option>
-                            <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>Female</option>
-                            <option value="other" {{ old('gender') === 'other' ? 'selected' : '' }}>Other</option>
+                            <option value="M" {{ old('gender') === 'M' ? 'selected' : '' }}>Male</option>
+                            <option value="F" {{ old('gender') === 'F' ? 'selected' : '' }}>Female</option>
+                            <option value="O" {{ old('gender') === 'O' ? 'selected' : '' }}>Other</option>
                         </select>
                     </div>
                 </div>

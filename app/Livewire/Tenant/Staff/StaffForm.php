@@ -248,7 +248,6 @@ class StaffForm extends Component
         }
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             $this->staffProfile ? 'staff.updated' : 'staff.created',
             'StaffProfile',
             $profile->id

@@ -177,6 +177,9 @@ class PatientForm extends Component
             'dateOfBirth'  => 'nullable|date|before:today',
             'email'        => 'nullable|email|max:150',
             'phonePrimary' => 'nullable|string|max:30',
+            'gender'       => 'nullable|in:M,F,O',
+            'familyHistories.*.relationship' => 'nullable|in:mother,father,maternal_grandmother,maternal_grandfather,paternal_grandmother,paternal_grandfather,sibling,other',
+            'familyHistories.*.condition'    => 'nullable|string|max:200',
         ]);
 
         $data = [
@@ -254,7 +257,6 @@ class PatientForm extends Component
         $deleteQuery->delete();
 
         app(AuditService::class)->logTenant(
-            $userId,
             $this->patient ? 'patient.updated' : 'patient.registered',
             'Patient',
             $patientId

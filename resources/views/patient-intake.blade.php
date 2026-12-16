@@ -71,9 +71,9 @@
                     <label class="block text-xs font-semibold text-slate-500 mb-1">Gender</label>
                     <select name="gender" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none bg-white">
                         <option value="">Select…</option>
-                        <option value="male" {{ old('gender', $record->patient->gender) === 'male' ? 'selected' : '' }}>Male</option>
-                        <option value="female" {{ old('gender', $record->patient->gender) === 'female' ? 'selected' : '' }}>Female</option>
-                        <option value="other" {{ old('gender', $record->patient->gender) === 'other' ? 'selected' : '' }}>Other</option>
+                        <option value="M" {{ old('gender', $record->patient->gender) === 'M' ? 'selected' : '' }}>Male</option>
+                        <option value="F" {{ old('gender', $record->patient->gender) === 'F' ? 'selected' : '' }}>Female</option>
+                        <option value="O" {{ old('gender', $record->patient->gender) === 'O' ? 'selected' : '' }}>Other</option>
                     </select>
                 </div>
             </div>

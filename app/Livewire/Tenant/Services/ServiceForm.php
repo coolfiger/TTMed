@@ -74,7 +74,6 @@ class ServiceForm extends Component
         }
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             $this->service ? 'service.updated' : 'service.created',
             'Service',
             $id

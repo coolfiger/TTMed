@@ -26,7 +26,6 @@ class ServiceList extends Component
         $service->update(['is_active' => !$service->is_active]);
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             'service.' . ($service->is_active ? 'activated' : 'deactivated'),
             'Service',
             $id

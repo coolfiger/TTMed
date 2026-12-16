@@ -93,7 +93,6 @@ class BranchForm extends Component
         $this->saveOperatingHours($branchId);
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             $this->branch ? 'branch.updated' : 'branch.created',
             'Branch',
             $branchId

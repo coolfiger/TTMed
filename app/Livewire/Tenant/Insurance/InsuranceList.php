@@ -88,7 +88,6 @@ class InsuranceList extends Component
         ]);
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             'insurance.template.uploaded',
             'InsuranceProvider',
             $this->selectedProviderId
@@ -117,7 +116,6 @@ class InsuranceList extends Component
         }
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             'insurance.template.deleted',
             'InsuranceProvider',
             $template->insurance_provider_id

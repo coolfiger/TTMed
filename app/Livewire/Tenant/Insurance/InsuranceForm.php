@@ -65,7 +65,6 @@ class InsuranceForm extends Component
         }
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             $this->provider ? 'insurance.updated' : 'insurance.created',
             'InsuranceProvider',
             $id

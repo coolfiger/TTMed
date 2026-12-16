@@ -22,7 +22,6 @@ class BranchList extends Component
         $branch->update(['is_active' => !$branch->is_active]);
 
         app(AuditService::class)->logTenant(
-            auth()->guard('tenant')->id(),
             'branch.' . ($branch->is_active ? 'activated' : 'deactivated'),
             'Branch',
             $id

@@ -31,12 +31,18 @@ class PatientNumberServiceTest extends TestCase
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(branch_id, key)
         )');
+
+        DB::connection('tenant')->statement('CREATE TABLE IF NOT EXISTS patients (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patient_number VARCHAR(30) NOT NULL UNIQUE
+        )');
     }
 
     protected function tearDown(): void
     {
         DB::connection('tenant')->statement('DROP TABLE IF EXISTS patient_number_sequences');
         DB::connection('tenant')->statement('DROP TABLE IF EXISTS centre_settings');
+        DB::connection('tenant')->statement('DROP TABLE IF EXISTS patients');
         parent::tearDown();
     }
 
