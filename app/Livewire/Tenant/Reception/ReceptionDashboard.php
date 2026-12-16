@@ -63,6 +63,7 @@ class ReceptionDashboard extends Component
     public ?string $regToken           = null;
     public string  $regStatus          = '';  // '' | 'pending' | 'complete'
     public ?int    $regPatientId       = null;
+    public array   $regMatches         = [];
     public string  $regExpiresAt       = '';
 
     // Queue display
@@ -208,6 +209,7 @@ class ReceptionDashboard extends Component
         $this->regToken          = null;
         $this->regStatus         = '';
         $this->regPatientId      = null;
+        $this->regMatches        = [];
     }
 
     public function closeRegisterPanel(): void
@@ -217,6 +219,7 @@ class ReceptionDashboard extends Component
         $this->regToken          = null;
         $this->regStatus         = '';
         $this->regPatientId      = null;
+        $this->regMatches        = [];
     }
 
     public function generateRegQr(): void
@@ -266,6 +269,15 @@ class ReceptionDashboard extends Component
         if ($record && $record->patient_id) {
             $this->regPatientId = $record->patient_id;
             $this->regStatus    = 'complete';
+
+            // The patient could not be told about existing files, so reception checks here.
+            $p = \App\Models\Tenant\Patient::find($record->patient_id);
+            $this->regMatches = $p ? app(\App\Patients\PatientIdentity::class)->possibleMatches($p->only([
+                'first_name', 'last_name', 'phone_primary', 'phone_secondary', 'email', 'id_type', 'id_number',
+            ]) + ['date_of_birth' => $p->date_of_birth?->format('Y-m-d')], $p->id)
+                ->map(fn ($h) => ['id' => $h['patient']->id, 'name' => $h['patient']->display_name,
+                    'number' => $h['patient']->patient_number, 'phone' => $h['patient']->phone_primary,
+                    'reasons' => implode(', ', $h['reasons'])])->all() : [];
         }
     }
 

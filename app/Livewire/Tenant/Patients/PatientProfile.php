@@ -43,8 +43,10 @@ class PatientProfile extends Component
     public string $editTitle        = '';
     public string $editGender       = '';
     public string $editDob          = '';
-    public string $editNationalId   = '';
-    public string $editPassport     = '';
+    public $photoUpload = null;
+    public string $photoError = '';
+    public string $editIdType       = 'national_id';
+    public string $editIdNumber     = '';
     public string $editMaritalStatus = '';
     public string $editBloodType    = '';
     public string $editPhone        = '';
@@ -139,8 +141,8 @@ class PatientProfile extends Component
         $this->editTitle         = $p->title ?? '';
         $this->editGender        = $p->gender ?? '';
         $this->editDob           = $p->date_of_birth?->format('Y-m-d') ?? '';
-        $this->editNationalId    = $p->national_id ?? '';
-        $this->editPassport      = $p->passport_number ?? '';
+        $this->editIdType        = $p->id_type ?: 'national_id';
+        $this->editIdNumber      = $p->id_number ?? '';
         $this->editMaritalStatus = $p->marital_status ?? '';
         $this->editBloodType     = $p->blood_type ?? '';
         $this->editPhone         = $p->phone_primary ?? '';
@@ -181,7 +183,16 @@ class PatientProfile extends Component
             'editLastName'   => 'required|string|max:80',
             'editDob'        => 'nullable|date|before:today',
             'editEmail'      => 'nullable|email|max:150',
+            'editGender'     => 'nullable|in:M,F,O',
+            'editIdType'     => 'required|in:' . implode(',', array_keys(\App\Patients\PatientIdentity::TYPES)),
+            'editIdNumber'   => 'nullable|string|max:50',
         ]);
+
+        $owner = app(\App\Patients\PatientIdentity::class)->owner($this->editIdType, $this->editIdNumber, $this->patient->id);
+        if ($owner) {
+            $this->addError('editIdNumber', \App\Patients\PatientIdentity::takenMessage($owner));
+            return;
+        }
 
         $this->patient->update([
             'title'            => $this->editTitle ?: null,
@@ -191,8 +202,8 @@ class PatientProfile extends Component
             'preferred_name'   => $this->editPreferredName ?: null,
             'gender'           => $this->editGender ?: null,
             'date_of_birth'    => $this->editDob ?: null,
-            'national_id'      => $this->editNationalId ?: null,
-            'passport_number'  => $this->editPassport ?: null,
+            'id_type'          => trim($this->editIdNumber) !== '' ? $this->editIdType : null,
+            'id_number'        => trim($this->editIdNumber) !== '' ? trim($this->editIdNumber) : null,
             'marital_status'   => $this->editMaritalStatus ?: null,
             'blood_type'       => $this->editBloodType ?: null,
         ]);
@@ -547,6 +558,38 @@ class PatientProfile extends Component
             'encounters', 'imagingOrders', 'documents', 'branches', 'doctors', 'insurers',
             'vaccineModuleEnabled', 'pediatricModuleEnabled', 'specialtyTabs', 'hasSpecialtyRecords', 'hasExternalRecords'
         ))->layout('layouts.app-workspace');
+    }
+
+    // ── Photo ────────────────────────────────────────────────────────
+
+    public function savePhoto(): void
+    {
+        $this->checkPermission('patients.edit');
+        $this->photoError = '';
+        $this->validate(['photoUpload' => 'required|image|mimes:jpg,jpeg,png,webp|max:8192'], [
+            'photoUpload.required' => 'Take or choose a photo first.',
+            'photoUpload.image'    => 'That file is not a photo.',
+            'photoUpload.max'      => 'The photo must be smaller than 8 MB.',
+        ]);
+        try {
+            app(\App\Patients\PatientPhotoService::class)->store($this->patient, $this->photoUpload);
+        } catch (\RuntimeException $e) {
+            $this->photoError = $e->getMessage();
+            return;
+        }
+        $this->photoUpload = null;
+        $this->patient->refresh();
+        $this->dispatch('photo-saved');
+        $this->successMessage = 'Photo saved.';
+    }
+
+    public function removePhoto(): void
+    {
+        $this->checkPermission('patients.edit');
+        app(\App\Patients\PatientPhotoService::class)->remove($this->patient);
+        $this->patient->refresh();
+        $this->dispatch('photo-saved');
+        $this->successMessage = 'Photo removed.';
     }
 
     private function checkPermission(string $perm): void

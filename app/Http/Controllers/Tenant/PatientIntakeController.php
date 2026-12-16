@@ -119,15 +119,25 @@ class PatientIntakeController extends Controller
             'address'          => 'nullable|string|max:500',
             'city'             => 'nullable|string|max:100',
             'occupation'       => 'nullable|string|max:100',
-            'national_id'      => 'nullable|string|max:30',
+            'id_type'          => 'nullable|in:' . implode(',', array_keys(\App\Patients\PatientIdentity::TYPES)),
+            'id_number'        => 'nullable|string|max:50',
             'emergency_name'   => 'nullable|string|max:100',
             'emergency_phone'  => 'nullable|string|max:30',
             'emergency_relation' => 'nullable|string|max:50',
         ]);
 
+        $idType = $data['id_type'] ?? 'national_id';
+        $idNumber = trim((string) ($data['id_number'] ?? ''));
+        // Never name the other patient here: this page is filled in by a member of the public.
+        $idTaken = fn () => back()->withErrors(['id_number' => 'This ID number is already registered at this centre. Please speak to the receptionist, who will find your file.'])->withInput();
+        if ($idNumber !== '' && app(\App\Patients\PatientIdentity::class)->owner($idType, $idNumber)) {
+            return $idTaken();
+        }
+
         // One transaction with the token row locked: a double tap or a failure part-way
         // can never leave a half-made or duplicate patient.
-        $created = DB::connection('tenant')->transaction(function () use ($token, $data) {
+        try {
+        $created = DB::connection('tenant')->transaction(function () use ($token, $data, $idType, $idNumber) {
             $record = PatientIntakeToken::on('tenant')
                 ->where('token', $token)
                 ->where('type', 'registration')
@@ -149,7 +159,8 @@ class PatientIntakeController extends Controller
                 'address'         => $data['address'] ?? null,
                 'city'            => $data['city'] ?? null,
                 'occupation'      => $data['occupation'] ?? null,
-                'national_id'     => $data['national_id'] ?? null,
+                'id_type'         => $idNumber !== '' ? $idType : null,
+                'id_number'       => $idNumber !== '' ? $idNumber : null,
                 'registered_by'   => $record->created_by,
             ]);
 
@@ -166,6 +177,9 @@ class PatientIntakeController extends Controller
             $record->update(['patient_id' => $patient->id, 'used_at' => now()]);
             return true;
         });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return $idTaken();
+        }
 
         if (!$created) {
             return view('patient-registration-expired');

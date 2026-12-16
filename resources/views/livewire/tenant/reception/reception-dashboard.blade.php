@@ -139,6 +139,17 @@
                                             </svg>
                                         </div>
                                         <p class="text-sm font-semibold text-slate-700">Patient registered!</p>
+                                        @if(!empty($regMatches))
+                                            <div class="mt-3 text-left rounded-lg border border-amber-300 bg-amber-50 p-2.5">
+                                                <p class="text-xs font-semibold text-amber-900">Check: this may be an existing patient</p>
+                                                @foreach($regMatches as $m)
+                                                    <a href="{{ route('tenant.patients.show', $m['id']) }}" class="block mt-1.5 text-xs text-slate-700 hover:text-blue-700">
+                                                        <span class="font-semibold">{{ $m['name'] }}</span> · {{ $m['number'] }}@if($m['phone']) · {{ $m['phone'] }}@endif
+                                                        <span class="block text-amber-800">{{ $m['reasons'] }}</span>
+                                                    </a>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                         <div class="flex gap-2 mt-3">
                                             <a href="{{ route('tenant.patients.show', $regPatientId) }}"
                                                class="flex-1 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition text-center">

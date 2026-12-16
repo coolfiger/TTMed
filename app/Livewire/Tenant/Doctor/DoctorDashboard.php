@@ -211,7 +211,7 @@ class DoctorDashboard extends Component
             ->with('patient')
             ->forBranchToday($this->branchId)
             ->whereIn('status', ['awaiting_doctor', 'with_doctor', 'in_observation', 'observation_review'])
-            ->orderByRaw("FIELD(status, 'observation_review', 'with_doctor', 'awaiting_doctor', 'in_observation')")
+            ->orderByRaw("CASE status WHEN 'observation_review' THEN 1 WHEN 'with_doctor' THEN 2 WHEN 'awaiting_doctor' THEN 3 WHEN 'in_observation' THEN 4 ELSE 0 END")
             ->orderBy('is_priority', 'desc')
             ->orderBy('queue_number')
             ->get()

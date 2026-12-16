@@ -173,6 +173,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::middleware('permission:patients.view')->group(function () {
             Route::get('/patients',                  PatientSearch::class)->name('tenant.patients.index');
             Route::get('/patients/{id}',             PatientProfile::class)->name('tenant.patients.show')->whereNumber('id');
+            Route::get('/patients/{id}/photo',       \App\Http\Controllers\Tenant\PatientPhotoController::class)->name('tenant.patients.photo')->whereNumber('id');
         });
         Route::middleware('permission:patients.create')->group(function () {
             Route::get('/patients/create',           PatientForm::class)->name('tenant.patients.create');

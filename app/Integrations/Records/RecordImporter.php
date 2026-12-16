@@ -95,6 +95,11 @@ class RecordImporter
             if (empty($p['first_name']) || empty($p['last_name'])) throw new RecordFormatException('First and last name are required to create a patient.');
             $data = array_intersect_key($p, array_flip(PatientMatcher::DEMOGRAPHICS));
             $data['is_deceased'] = !empty($p['is_deceased']);
+            foreach ([['national_id', $p['national_id'] ?? null], ['passport', $p['passport_number'] ?? null]] as [$type, $num]) {
+                if ($num && ($owner = app(\App\Patients\PatientIdentity::class)->owner($type, $num))) {
+                    throw new RecordFormatException("ID {$num} already belongs to {$owner->display_name} ({$owner->patient_number}). Link to that patient instead.");
+                }
+            }
             $pt = Patient::on('tenant')->create($data + [
                 'patient_number' => $this->numbers->generate(),
                 'branch_id'      => $source->setting('default_branch_id') ?: Branch::on('tenant')->orderByDesc('is_main')->value('id'),

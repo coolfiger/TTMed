@@ -8,7 +8,7 @@ use App\Models\Tenant\InsuranceProvider;
 use App\Models\Tenant\Patient;
 use App\Models\Tenant\PatientFamilyHistory;
 use App\Services\AuditService;
-use App\Services\PatientDuplicateDetector;
+use App\Patients\PatientIdentity;
 use App\Services\PatientNumberService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -26,8 +26,8 @@ class PatientForm extends Component
     public string $preferredName = '';
     public string $gender = '';
     public string $dateOfBirth = '';
-    public string $nationalId = '';
-    public string $passportNumber = '';
+    public string $idType = 'national_id';
+    public string $idNumber = '';
     public string $maritalStatus = '';
     public string $bloodType = '';
 
@@ -71,8 +71,8 @@ class PatientForm extends Component
                 'preferredName'          => $this->patient->preferred_name ?? '',
                 'gender'                 => $this->patient->gender ?? '',
                 'dateOfBirth'            => $this->patient->date_of_birth?->format('Y-m-d') ?? '',
-                'nationalId'             => $this->patient->national_id ?? '',
-                'passportNumber'         => $this->patient->passport_number ?? '',
+                'idType'                 => $this->patient->id_type ?: 'national_id',
+                'idNumber'               => $this->patient->id_number ?? '',
                 'maritalStatus'          => $this->patient->marital_status ?? '',
                 'bloodType'              => $this->patient->blood_type ?? '',
                 'phonePrimary'           => $this->patient->phone_primary ?? '',
@@ -126,34 +126,57 @@ class PatientForm extends Component
         array_splice($this->familyHistories, $index, 1);
     }
 
+    /** Live check as soon as the ID is typed: a taken ID is shown straight away. */
+    public function updatedIdNumber(): void
+    {
+        $this->resetErrorBag('idNumber');
+        $this->checkIdAvailable();
+    }
+
+    public function updatedIdType(): void
+    {
+        $this->updatedIdNumber();
+    }
+
+    private function checkIdAvailable(): bool
+    {
+        $owner = app(PatientIdentity::class)->owner($this->idType, $this->idNumber, $this->patient?->id);
+        if ($owner) {
+            $this->addError('idNumber', PatientIdentity::takenMessage($owner));
+            return false;
+        }
+        return true;
+    }
+
     public function checkDuplicates(): void
     {
-        $this->validate([
-            'firstName' => 'required|string|max:80',
-            'lastName'  => 'required|string|max:80',
-        ]);
+        $this->validate($this->rules());
+        if (!$this->checkIdAvailable()) return;
 
         if ($this->patient) {
-            // Editing — skip duplicate check
+            // Editing — the ID check above still applies; name matches are not re-asked.
             $this->save();
             return;
         }
 
-        $found = app(PatientDuplicateDetector::class)->findPotentialDuplicates(
-            $this->firstName,
-            $this->lastName,
-            $this->dateOfBirth ?: null,
-            $this->phonePrimary ?: null
-        );
+        $found = app(PatientIdentity::class)->possibleMatches([
+            'first_name' => $this->firstName, 'last_name' => $this->lastName, 'date_of_birth' => $this->dateOfBirth ?: null,
+            'phone_primary' => $this->phonePrimary, 'phone_secondary' => $this->phoneSecondary, 'email' => $this->email,
+            'id_type' => $this->idType, 'id_number' => $this->idNumber,
+        ]);
 
         if ($found->isNotEmpty() && !$this->confirmedNoDuplicate) {
-            $this->duplicates = $found->map(fn ($p) => [
-                'id'             => $p->id,
-                'patient_number' => $p->patient_number,
-                'display_name'   => $p->display_name,
-                'date_of_birth'  => $p->date_of_birth?->format('d M Y'),
-                'phone_primary'  => $p->phone_primary,
-            ])->toArray();
+            $this->duplicates = $found->map(fn ($h) => [
+                'id'             => $h['patient']->id,
+                'patient_number' => $h['patient']->patient_number,
+                'display_name'   => $h['patient']->display_name,
+                'date_of_birth'  => $h['patient']->date_of_birth?->format('d M Y'),
+                'phone_primary'  => $h['patient']->phone_primary,
+                'id_label'       => $h['patient']->id_number ? $h['patient']->id_label : null,
+                'id_number'      => $h['patient']->id_number,
+                'photo_url'      => $h['patient']->photo_url,
+                'reasons'        => $h['reasons'],
+            ])->all();
 
             $this->showDuplicateWarning = true;
             return;
@@ -169,18 +192,30 @@ class PatientForm extends Component
         $this->save();
     }
 
-    public function save(): void
+    private function rules(): array
     {
-        $this->validate([
+        return [
             'firstName'    => 'required|string|max:80',
             'lastName'     => 'required|string|max:80',
             'dateOfBirth'  => 'nullable|date|before:today',
             'email'        => 'nullable|email|max:150',
             'phonePrimary' => 'nullable|string|max:30',
             'gender'       => 'nullable|in:M,F,O',
+            'idType'       => 'required|in:' . implode(',', array_keys(PatientIdentity::TYPES)),
+            'idNumber'     => 'nullable|string|max:50',
             'familyHistories.*.relationship' => 'nullable|in:mother,father,maternal_grandmother,maternal_grandfather,paternal_grandmother,paternal_grandfather,sibling,other',
             'familyHistories.*.condition'    => 'nullable|string|max:200',
-        ]);
+        ];
+    }
+
+    public function save(): void
+    {
+        $this->authorizeSave();
+        $this->validate($this->rules());
+        if (!$this->checkIdAvailable()) {
+            $this->showDuplicateWarning = false;
+            return;
+        }
 
         $data = [
             'title'                  => $this->title ?: null,
@@ -190,8 +225,8 @@ class PatientForm extends Component
             'preferred_name'         => $this->preferredName ?: null,
             'gender'                 => $this->gender ?: null,
             'date_of_birth'          => $this->dateOfBirth ?: null,
-            'national_id'            => $this->nationalId ?: null,
-            'passport_number'        => $this->passportNumber ?: null,
+            'id_type'                => $this->idNumber !== '' ? $this->idType : null,
+            'id_number'              => $this->idNumber !== '' ? $this->idNumber : null,
             'marital_status'         => $this->maritalStatus ?: null,
             'blood_type'             => $this->bloodType ?: null,
             'phone_primary'          => $this->phonePrimary ?: null,
@@ -216,7 +251,14 @@ class PatientForm extends Component
         } else {
             $data['patient_number'] = app(PatientNumberService::class)->generate();
             $data['registered_by']  = auth()->guard('tenant')->id();
-            $patient = Patient::create($data);
+            try {
+                $patient = Patient::create($data);
+            } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+                // Someone else saved the same ID a moment ago.
+                $this->checkIdAvailable();
+                $this->showDuplicateWarning = false;
+                return;
+            }
             $patientId = $patient->id;
         }
 
@@ -265,12 +307,20 @@ class PatientForm extends Component
         $this->redirectRoute('tenant.patients.show', ['id' => $patientId], navigate: false);
     }
 
+    /** Server-side check: the page's route permission is not enough on its own. */
+    private function authorizeSave(): void
+    {
+        $user = auth()->guard('tenant')->user();
+        abort_unless($user && $user->hasPermission($this->patient ? 'patients.edit' : 'patients.create'), 403);
+    }
+
     public function render(): \Illuminate\View\View
     {
         return view('livewire.tenant.patients.patient-form', [
             'branches'  => Branch::where('is_active', true)->orderBy('name')->get(),
             'doctors'   => Doctor::with('staffProfile')->get(),
             'insurers'  => InsuranceProvider::where('is_active', true)->orderBy('name')->get(),
+            'idTypes'   => PatientIdentity::TYPES,
         ]);
     }
 }

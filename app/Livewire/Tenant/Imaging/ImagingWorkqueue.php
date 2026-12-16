@@ -118,7 +118,7 @@ class ImagingWorkqueue extends Component
             ->when($this->dateTo, fn ($q) => $q->whereDate('ordered_at', '<=', $this->dateTo))
             ->when($this->sourceFilter, fn ($q) => $q->whereHas('report', fn ($r) => $r->where('source', $this->sourceFilter)))
             ->when($this->criticalOnly, fn ($q) => $q->whereHas('report', fn ($r) => $r->where('is_critical', true)))
-            ->orderByRaw("FIELD(status, 'report_available', 'report_preliminary', 'in_progress', 'sent_to_ris', 'scheduled', 'pending', 'report_final', 'report_reviewed', 'cancelled')")
+            ->orderByRaw("CASE status WHEN 'report_available' THEN 1 WHEN 'report_preliminary' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'sent_to_ris' THEN 4 WHEN 'scheduled' THEN 5 WHEN 'pending' THEN 6 WHEN 'report_final' THEN 7 WHEN 'report_reviewed' THEN 8 WHEN 'cancelled' THEN 9 ELSE 0 END")
             ->orderByDesc('ordered_at')
             ->paginate(30);
 

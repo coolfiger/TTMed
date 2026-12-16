@@ -1,34 +1,47 @@
 <div class="max-w-4xl space-y-6">
     {{-- Duplicate warning --}}
     @if($showDuplicateWarning)
-    <div class="rounded-lg border border-amber-300 bg-amber-50 p-5">
-        <h3 class="text-sm font-semibold text-amber-800 mb-2">Possible duplicate patients found</h3>
-        <p class="text-sm text-amber-700 mb-3">The following existing patients may match the information you entered:</p>
+    <div class="rounded-lg border border-amber-300 bg-amber-50 p-5 scroll-mt-4" id="duplicate-warning" x-data x-init="$el.scrollIntoView({ behavior: 'smooth', block: 'start' })">
+        <h3 class="text-sm font-semibold text-amber-900 mb-1">
+            {{ count($duplicates) === 1 ? 'This person may already be registered' : count($duplicates) . ' existing patients may be this person' }}
+        </h3>
+        <p class="text-sm text-amber-800 mb-3">Check before creating a new file. Opening the existing file is almost always the right choice.</p>
         <div class="space-y-2 mb-4">
             @foreach($duplicates as $dup)
-            <div class="flex items-center justify-between bg-white rounded-md border border-amber-200 px-4 py-2">
-                <div>
-                    <span class="text-sm font-medium text-slate-800">{{ $dup['display_name'] }}</span>
-                    <span class="ml-2 text-xs font-mono text-slate-500">{{ $dup['patient_number'] }}</span>
-                    @if($dup['date_of_birth'])
-                        <span class="ml-2 text-xs text-slate-500">DOB: {{ $dup['date_of_birth'] }}</span>
-                    @endif
-                    @if($dup['phone_primary'])
-                        <span class="ml-2 text-xs text-slate-500">{{ $dup['phone_primary'] }}</span>
-                    @endif
+            <div class="flex items-center gap-3 bg-white rounded-md border border-amber-200 px-4 py-3">
+                @if($dup['photo_url'])
+                    <img src="{{ $dup['photo_url'] }}" alt="" class="w-11 h-11 rounded-full object-cover flex-shrink-0">
+                @else
+                    <div class="w-11 h-11 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-semibold flex-shrink-0">
+                        {{ mb_strtoupper(mb_substr($dup['display_name'], 0, 1)) }}</div>
+                @endif
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm text-slate-800">
+                        <span class="font-semibold">{{ $dup['display_name'] }}</span> already exists
+                        @if($dup['id_number']) with {{ $dup['id_label'] }} <span class="font-mono">{{ $dup['id_number'] }}</span>@endif
+                        @if($dup['phone_primary']) and contact number <span class="font-mono">{{ $dup['phone_primary'] }}</span>@endif.
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        <span class="font-mono">{{ $dup['patient_number'] }}</span>
+                        @if($dup['date_of_birth']) · born {{ $dup['date_of_birth'] }} @endif
+                        @foreach($dup['reasons'] as $r)
+                            <span class="ml-1 inline-block rounded bg-amber-100 text-amber-800 px-1.5 py-0.5">{{ $r }}</span>
+                        @endforeach
+                    </p>
                 </div>
-                <a href="{{ route('tenant.patients.show', $dup['id']) }}" target="_blank"
-                    class="text-xs text-blue-600 hover:underline">View</a>
+                <a href="{{ route('tenant.patients.show', $dup['id']) }}"
+                    class="text-xs font-semibold text-blue-600 hover:underline flex-shrink-0">Open this file</a>
             </div>
             @endforeach
         </div>
-        <div class="flex gap-3">
-            <button wire:click="confirmAndSave"
+        <p class="text-sm text-amber-900 mb-3">Do you want to proceed and create a new patient?</p>
+        <div class="flex flex-wrap gap-3">
+            <button wire:click="confirmAndSave" type="button"
                 class="rounded-md bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-500">
-                Register as new patient anyway
+                Yes, this is a different person
             </button>
-            <button wire:click="$set('showDuplicateWarning', false)"
-                class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <button wire:click="$set('showDuplicateWarning', false)" type="button"
+                class="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
                 Go back and review
             </button>
         </div>
@@ -108,15 +121,23 @@
                         @endforeach
                     </select>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">National ID</label>
-                    <input wire:model="nationalId" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono focus:border-blue-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">Passport Number</label>
-                    <input wire:model="passportNumber" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono focus:border-blue-500 focus:outline-none">
+                <div class="col-span-3 md:col-span-2">
+                    <label class="block text-sm font-medium text-slate-700">ID number</label>
+                    <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                        @foreach($idTypes as $val => $label)
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input type="radio" wire:model.live="idType" value="{{ $val }}" class="text-blue-600"> {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                    <input wire:model.live.blur="idNumber" type="text" autocomplete="off"
+                        placeholder="{{ $idType === 'passport' ? 'e.g. TA1234567' : ($idType === 'drivers_permit' ? 'Driver\'s permit number' : 'e.g. 19850101001') }}"
+                        class="mt-1.5 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm font-mono focus:border-blue-500 focus:outline-none @error('idNumber') border-red-500 @enderror">
+                    @error('idNumber')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @else
+                        <p class="mt-1 text-xs text-slate-400">Optional. Each ID number can belong to one patient only.</p>
+                    @enderror
                 </div>
             </div>
         </div>
@@ -284,6 +305,9 @@
             </div>
         </div>
 
+        @error('idNumber')
+            <p class="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ $message }}</p>
+        @enderror
         <div class="flex gap-3">
             <button type="submit"
                 class="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-500">

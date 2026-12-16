@@ -8,8 +8,109 @@
         {{-- Patient identity header --}}
         <div class="px-5 py-4 bg-gradient-to-br from-blue-600 to-blue-700 text-white flex-shrink-0">
             <div class="flex items-start gap-3">
-                <div class="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 text-xl font-bold">
-                    {{ mb_strtoupper(mb_substr($patient->first_name, 0, 1) . mb_substr($patient->last_name, 0, 1)) }}
+                @php $canEditPhoto = auth('tenant')->user()?->hasPermission('patients.edit'); @endphp
+                <div class="flex-shrink-0" x-data="{
+                        open: false, stream: null, camError: '', captured: null, busy: false,
+                        async startCam() {
+                            this.camError = ''; this.captured = null;
+                            if (!window.isSecureContext || !navigator.mediaDevices) { this.camError = 'The camera only works over a secure (https) connection. Upload a photo instead.'; return; }
+                            try {
+                                this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+                                this.$refs.video.srcObject = this.stream; await this.$refs.video.play();
+                            } catch (e) {
+                                this.camError = e && e.name === 'NotAllowedError'
+                                    ? 'Camera access was blocked. Allow the camera for this site in the browser address bar, or upload a photo instead.'
+                                    : 'No camera was found on this computer. Upload a photo instead.';
+                            }
+                        },
+                        stopCam() { if (this.stream) { this.stream.getTracks().forEach(t => t.stop()); this.stream = null; } },
+                        capture() {
+                            const v = this.$refs.video, side = Math.min(v.videoWidth, v.videoHeight), c = document.createElement('canvas');
+                            c.width = c.height = Math.min(side, 1024);
+                            c.getContext('2d').drawImage(v, (v.videoWidth - side) / 2, (v.videoHeight - side) / 2, side, side, 0, 0, c.width, c.height);
+                            this.captured = c.toDataURL('image/jpeg', 0.9); this.stopCam();
+                        },
+                        usePhoto() {
+                            this.busy = true;
+                            fetch(this.captured).then(r => r.blob()).then(b => {
+                                $wire.upload('photoUpload', new File([b], 'webcam.jpg', { type: 'image/jpeg' }),
+                                    () => $wire.savePhoto().finally(() => this.busy = false),
+                                    () => { this.busy = false; this.camError = 'The photo could not be uploaded. Please try again.'; });
+                            });
+                        },
+                        close() { this.stopCam(); this.open = false; this.captured = null; this.camError = ''; this.busy = false; }
+                    }" @photo-saved.window="close()" @keydown.escape.window="if (open) close()">
+                    <button type="button" @if($canEditPhoto) @click="open = true" title="{{ $patient->photo_path ? 'Change photo' : 'Add a photo' }}" @else disabled @endif
+                        class="group relative w-14 h-14 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold overflow-hidden {{ $canEditPhoto ? 'cursor-pointer' : 'cursor-default' }}">
+                        @if($patient->photo_url)
+                            <img src="{{ $patient->photo_url }}" alt="Photo of {{ $patient->display_name }}" class="w-full h-full object-cover">
+                        @else
+                            {{ mb_strtoupper(mb_substr($patient->first_name, 0, 1) . mb_substr($patient->last_name, 0, 1)) }}
+                        @endif
+                        @if($canEditPhoto)
+                            <span class="absolute inset-0 bg-black/45 text-[10px] font-semibold leading-tight flex items-center justify-center text-center opacity-0 group-hover:opacity-100 transition">{{ $patient->photo_path ? 'Change photo' : 'Add photo' }}</span>
+                        @endif
+                    </button>
+
+                    @if($canEditPhoto)
+                    <template x-teleport="body">
+                        <div x-show="open" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" @click.self="close()">
+                            <div class="w-full max-w-md rounded-xl bg-white shadow-xl text-slate-800" role="dialog" aria-label="Patient photo">
+                                <div class="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+                                    <h2 class="text-sm font-semibold">Photo · {{ $patient->display_name }}</h2>
+                                    <button type="button" @click="close()" class="text-slate-400 hover:text-slate-600 text-lg leading-none">✕</button>
+                                </div>
+                                <div class="p-5 space-y-4">
+                                    <div class="mx-auto w-64 h-64 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center">
+                                        <video x-ref="video" x-show="stream && !captured" playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
+                                        <img x-show="captured" :src="captured" class="w-full h-full object-cover" alt="">
+                                        @if($photoUpload && method_exists($photoUpload, 'temporaryUrl'))
+                                            <img x-show="!stream && !captured" src="{{ $photoUpload->temporaryUrl() }}" class="w-full h-full object-cover" alt="">
+                                        @elseif($patient->photo_url)
+                                            <img x-show="!stream && !captured" src="{{ $patient->photo_url }}" class="w-full h-full object-cover" alt="">
+                                        @else
+                                            <span x-show="!stream && !captured" class="text-sm text-slate-400">No photo yet</span>
+                                        @endif
+                                    </div>
+
+                                    <p x-show="camError" x-text="camError" class="text-xs text-red-600 text-center"></p>
+                                    @error('photoUpload') <p class="text-xs text-red-600 text-center">{{ $message }}</p> @enderror
+                                    @if($photoError) <p class="text-xs text-red-600 text-center">{{ $photoError }}</p> @endif
+
+                                    <div class="flex flex-wrap justify-center gap-2">
+                                        <button type="button" x-show="!stream && !captured" @click="startCam()"
+                                            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Use webcam</button>
+                                        <button type="button" x-show="stream" @click="capture()"
+                                            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Take photo</button>
+                                        <button type="button" x-show="captured" @click="usePhoto()" :disabled="busy"
+                                            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                            x-text="busy ? 'Saving…' : 'Use this photo'"></button>
+                                        <button type="button" x-show="captured" @click="startCam()"
+                                            class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Retake</button>
+
+                                        <label x-show="!stream && !captured" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
+                                            Upload a photo
+                                            <input type="file" accept="image/jpeg,image/png,image/webp" wire:model="photoUpload" class="sr-only">
+                                        </label>
+                                        @if($photoUpload)
+                                            <button type="button" x-show="!stream && !captured" wire:click="savePhoto" wire:loading.attr="disabled"
+                                                class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Save photo</button>
+                                        @endif
+                                    </div>
+                                    <div wire:loading wire:target="photoUpload" class="text-xs text-slate-500 text-center w-full">Uploading…</div>
+
+                                    @if($patient->photo_path)
+                                        <div class="pt-3 border-t border-slate-100 text-center">
+                                            <button type="button" wire:click="removePhoto" wire:confirm="Remove this patient's photo?"
+                                                class="text-xs text-red-600 hover:text-red-700">Remove photo</button>
+                                        </div>
+                                    @endif
+                                    <p class="text-[11px] text-slate-400 text-center">Optional. Stored privately with the patient's file and only shown to signed-in staff.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    @endif
                 </div>
                 <div class="min-w-0 flex-1">
                     <h1 class="text-base font-bold leading-tight">{{ $patient->display_name }}</h1>
@@ -114,9 +215,11 @@
 
             <div x-show="!editing" class="space-y-1.5 text-sm">
                 <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Date of Birth</span><span class="text-slate-800">{{ $patient->date_of_birth?->format('d M Y') ?? '—' }} {{ $patient->age ? '('.$patient->age.' yrs)' : '' }}</span></div>
-                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Gender</span><span class="text-slate-800">{{ ucfirst($patient->gender ?? '—') }}</span></div>
-                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">National ID</span><span class="text-slate-800">{{ $patient->national_id ?? '—' }}</span></div>
-                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Passport</span><span class="text-slate-800">{{ $patient->passport_number ?? '—' }}</span></div>
+                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Gender</span><span class="text-slate-800">{{ $patient->gender_label ?? '—' }}</span></div>
+                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">{{ $patient->id_number ? $patient->id_label : 'ID' }}</span><span class="text-slate-800 font-mono">{{ $patient->id_number ?? '—' }}</span></div>
+                @if($patient->passport_number && $patient->id_type !== 'passport')
+                <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Passport</span><span class="text-slate-500 font-mono">{{ $patient->passport_number }} <span class="font-sans text-xs">(older record)</span></span></div>
+                @endif
                 <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Marital</span><span class="text-slate-800">{{ ucfirst(str_replace('_', ' ', $patient->marital_status ?? '—')) }}</span></div>
                 <div class="flex gap-2"><span class="text-slate-400 w-24 flex-shrink-0">Blood Type</span><span class="text-slate-800 font-semibold">{{ $patient->blood_type ?? '—' }}</span></div>
             </div>
@@ -134,9 +237,9 @@
                         <label class="text-xs text-slate-400">Gender</label>
                         <select wire:model="editGender" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5 bg-white">
                             <option value="">—</option>
-                            <option value="male">Male</option>
-                            <option value="female">Female</option>
-                            <option value="other">Other</option>
+                            <option value="M">Male</option>
+                            <option value="F">Female</option>
+                            <option value="O">Other</option>
                         </select>
                     </div>
                 </div>
@@ -154,10 +257,6 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="text-xs text-slate-400">National ID</label>
-                        <input wire:model="editNationalId" type="text" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5" />
-                    </div>
-                    <div>
                         <label class="text-xs text-slate-400">Blood Type</label>
                         <select wire:model="editBloodType" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5 bg-white">
                             <option value="">—</option>
@@ -166,6 +265,16 @@
                             @endforeach
                         </select>
                     </div>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400">ID number</label>
+                    <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-600 mt-0.5">
+                        @foreach(\App\Patients\PatientIdentity::TYPES as $val => $label)
+                            <label class="inline-flex items-center gap-1"><input type="radio" wire:model="editIdType" value="{{ $val }}"> {{ $label }}</label>
+                        @endforeach
+                    </div>
+                    <input wire:model="editIdNumber" type="text" class="w-full text-sm font-mono border border-slate-200 rounded px-2 py-1.5 mt-1 @error('editIdNumber') border-red-400 @enderror" />
+                    @error('editIdNumber') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="text-xs text-slate-400">Marital Status</label>

@@ -25,6 +25,8 @@ class Patient extends Model
         'date_of_birth',
         'national_id',
         'passport_number',
+        'id_type',
+        'id_number',
         'phone_primary',
         'phone_secondary',
         'email',
@@ -52,7 +54,48 @@ class Patient extends Model
         'deceased_date'  => 'date',
         'is_active'      => 'boolean',
         'is_deceased'    => 'boolean',
+        'photo_updated_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Patient $p) {
+            // Records written by the importer or older code only fill national_id / passport_number.
+            if (blank($p->id_number) && !$p->isDirty('id_number')) {
+                if (filled($p->national_id)) { $p->id_type = 'national_id'; $p->id_number = $p->national_id; }
+                elseif (filled($p->passport_number)) { $p->id_type = 'passport'; $p->id_number = $p->passport_number; }
+            }
+            // Only when the ID itself changes: a patient flagged as sharing an ID keeps saving other details.
+            if ($p->isDirty(['id_type', 'id_number'])) {
+                $p->id_number = filled($p->id_number) ? trim($p->id_number) : null;
+                $p->id_type   = $p->id_number ? ($p->id_type ?: 'national_id') : null;
+                $p->id_key    = \App\Patients\PatientIdentity::key($p->id_type, $p->id_number);
+                // Keep the older columns in step for search, imports and document matching.
+                $old = $p->getOriginal('id_number');
+                if ($p->id_type === 'national_id') $p->national_id = $p->id_number;
+                elseif ($old && $p->national_id === $old) $p->national_id = null;
+                if ($p->id_type === 'passport') $p->passport_number = $p->id_number;
+                elseif ($old && $p->passport_number === $old) $p->passport_number = null;
+            }
+        });
+    }
+
+    public function getIdLabelAttribute(): string
+    {
+        return \App\Patients\PatientIdentity::label($this->id_type);
+    }
+
+    public function getGenderLabelAttribute(): ?string
+    {
+        return ['M' => 'Male', 'F' => 'Female', 'O' => 'Other'][$this->gender] ?? ($this->gender ? ucfirst($this->gender) : null);
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo_path
+            ? route('tenant.patients.photo', ['id' => $this->id, 'v' => $this->photo_updated_at?->timestamp])
+            : null;
+    }
 
     public function getFullNameAttribute(): string
     {
@@ -111,7 +154,7 @@ class Patient extends Model
 
     public function conditions(): HasMany
     {
-        return $this->hasMany(PatientCondition::class)->orderByRaw("FIELD(status,'active','chronic','in_remission','resolved')");
+        return $this->hasMany(PatientCondition::class)->orderByRaw("CASE status WHEN 'active' THEN 1 WHEN 'chronic' THEN 2 WHEN 'in_remission' THEN 3 WHEN 'resolved' THEN 4 ELSE 0 END");
     }
 
     public function medications(): HasMany
@@ -152,7 +195,8 @@ class Patient extends Model
               ->orWhere('last_name', 'like', "%{$term}%")
               ->orWhere('phone_primary', 'like', "%{$term}%")
               ->orWhere('email', 'like', "%{$term}%")
-              ->orWhere('national_id', 'like', "%{$term}%");
+              ->orWhere('national_id', 'like', "%{$term}%")
+              ->orWhere('id_number', 'like', "%{$term}%");
         });
     }
 

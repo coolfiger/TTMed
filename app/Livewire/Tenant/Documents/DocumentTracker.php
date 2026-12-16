@@ -68,7 +68,7 @@ class DocumentTracker extends Component
             ->when($this->dateFrom, fn ($q) => $q->whereDate('created_at', '>=', $this->dateFrom))
             ->when($this->dateTo, fn ($q) => $q->whereDate('created_at', '<=', $this->dateTo))
             ->when($this->criticalOnly, fn ($q) => $q->where('is_critical', true))
-            ->orderByRaw("FIELD(status, 'critical', 'received', 'reviewed', 'error')")
+            ->orderByRaw("CASE status WHEN 'critical' THEN 1 WHEN 'received' THEN 2 WHEN 'reviewed' THEN 3 WHEN 'error' THEN 4 ELSE 0 END")
             ->orderByDesc('created_at')
             ->paginate(40);
 

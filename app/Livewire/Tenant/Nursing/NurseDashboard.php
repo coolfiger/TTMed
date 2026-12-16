@@ -153,7 +153,7 @@ class NurseDashboard extends Component
             ->with('patient')
             ->forBranchToday($this->branchId)
             ->whereIn('status', ['waiting', 'with_nurse', 'in_observation'])
-            ->orderByRaw("FIELD(status, 'in_observation', 'with_nurse', 'waiting')")
+            ->orderByRaw("CASE status WHEN 'in_observation' THEN 1 WHEN 'with_nurse' THEN 2 WHEN 'waiting' THEN 3 ELSE 0 END")
             ->orderBy('queue_number')
             ->get()
             ->map(fn ($e) => [
