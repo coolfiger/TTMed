@@ -861,28 +861,31 @@
                         </div>
                     </div>
 
-                    {{-- General documents --}}
-                    @if($documents->count() > 0)
-                        <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Documents ({{ $documents->count() }})</p>
-                                <a href="{{ route('tenant.documents.index', $patient->id) }}"
-                                   class="text-xs font-semibold text-blue-600 hover:text-blue-800">Manage →</a>
-                            </div>
-                            <div class="divide-y divide-slate-100">
-                                @foreach($documents->take(10) as $doc)
-                                    <div class="px-4 py-3 flex items-center justify-between gap-3">
-                                        <div class="min-w-0">
-                                            <p class="text-sm font-medium text-slate-800 truncate">{{ $doc->title }}</p>
-                                            <p class="text-xs text-slate-400">{{ $doc->created_at?->format('d M Y') }} · {{ $doc->uploadedBy?->name ?? '—' }}</p>
-                                        </div>
-                                        <a href="{{ route('tenant.documents.download', $doc->id) }}" target="_blank"
-                                           class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex-shrink-0">Download</a>
-                                    </div>
-                                @endforeach
-                            </div>
+                    {{-- Documents: add from a phone via QR, or upload from this computer --}}
+                    <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Documents ({{ $documents->count() }})</p>
+                            <a href="{{ route('tenant.documents.index', $patient->id) }}"
+                               class="text-xs font-semibold text-blue-600 hover:text-blue-800">Upload from computer / manage →</a>
                         </div>
-                    @endif
+                        <div class="px-4 py-3 border-b border-slate-100">
+                            <livewire:tenant.documents.phone-capture :patient-id="$patient->id" :key="'capture-'.$patient->id" />
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            @forelse($documents->take(10) as $doc)
+                                <div class="px-4 py-3 flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-medium text-slate-800 truncate">{{ $doc->title }}</p>
+                                        <p class="text-xs text-slate-400">{{ $doc->created_at?->format('d M Y') }} · {{ $doc->uploadedBy?->name ?? '—' }}@if($doc->capture_session_id) · by phone @endif</p>
+                                    </div>
+                                    <a href="{{ route('tenant.documents.download', $doc->id) }}" target="_blank"
+                                       class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex-shrink-0">Download</a>
+                                </div>
+                            @empty
+                                <p class="px-4 py-3 text-sm text-slate-400">No documents yet.</p>
+                            @endforelse
+                        </div>
+                    </div>
 
                 </div>
             @endif

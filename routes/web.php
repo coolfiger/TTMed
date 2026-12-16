@@ -111,6 +111,14 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
     Route::post('/register/{token}', [PatientIntakeController::class, 'submitRegistration'])->name('tenant.patient.register.submit')
         ->middleware('throttle:10,5');
 
+    // Add documents to one patient from a phone via a short-lived QR — no login, token is the key
+    Route::get('/capture/{token}', [\App\Http\Controllers\Tenant\PhoneCaptureController::class, 'show'])->name('tenant.capture.show')
+        ->middleware('throttle:30,1');
+    Route::post('/capture/{token}/upload', [\App\Http\Controllers\Tenant\PhoneCaptureController::class, 'upload'])->name('tenant.capture.upload')
+        ->middleware('throttle:60,1');
+    Route::post('/capture/{token}/finish', [\App\Http\Controllers\Tenant\PhoneCaptureController::class, 'finish'])->name('tenant.capture.finish')
+        ->middleware('throttle:30,1');
+
     // Queue display screen — public within tenant, no login required (waiting room TVs)
     Route::get('/screen/{code}', [QueueScreenController::class, 'show'])
         ->name('tenant.queue.screen')

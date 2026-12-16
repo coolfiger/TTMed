@@ -13,7 +13,7 @@ class PatientDocument extends Model
     protected $fillable = [
         'patient_id', 'encounter_id', 'uploaded_by', 'document_category_id',
         'title', 'description', 'original_filename', 'storage_path',
-        'mime_type', 'file_size_bytes', 'version', 'is_archived',
+        'mime_type', 'file_size_bytes', 'version', 'is_archived', 'capture_session_id',
     ];
 
     protected $casts = [

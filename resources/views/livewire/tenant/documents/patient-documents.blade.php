@@ -12,6 +12,9 @@
         </button>
     </div>
 
+    {{-- Add from a phone --}}
+    <livewire:tenant.documents.phone-capture :patient-id="$patientId" :key="'capture-docs-'.$patientId" />
+
     {{-- Alerts --}}
     @if($successMessage)
         <div class="rounded-md bg-green-50 border border-green-200 p-3 text-green-800 text-sm">{{ $successMessage }}</div>

@@ -84,6 +84,9 @@ class PatientDocuments extends Component
         }
     }
 
+    #[\Livewire\Attributes\On('documents-added')]
+    public function refreshDocuments(): void {}
+
     // -------------------------------------------------------------------------
     // Rendering
     // -------------------------------------------------------------------------

@@ -560,6 +560,10 @@ class PatientProfile extends Component
         ))->layout('layouts.app-workspace');
     }
 
+    /** Files arriving from a phone (QR) refresh the documents list. */
+    #[\Livewire\Attributes\On('documents-added')]
+    public function refreshDocuments(): void {}
+
     // ── Photo ────────────────────────────────────────────────────────
 
     public function savePhoto(): void
