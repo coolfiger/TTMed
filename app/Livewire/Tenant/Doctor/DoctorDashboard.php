@@ -321,30 +321,31 @@ class DoctorDashboard extends Component
         $this->historyLimit = 3;
         $this->reloadHistory();
 
-        // Current allergies
+        $this->loadClinicalBackground();
+    }
+
+    /** Allergies and current medications, used for the header badges and prescription checks. */
+    private function loadClinicalBackground(): void
+    {
         $this->allergies = PatientAllergy::on('tenant')
             ->where('patient_id', $this->activePatientId)
             ->where('is_active', true)
             ->get()
-            ->map(fn ($a) => [
-                'allergen'  => $a->allergen,
-                'reaction'  => $a->reaction,
-                'severity'  => $a->severity,
-            ])
+            ->map(fn ($a) => ['allergen' => $a->allergen, 'reaction' => $a->reaction, 'severity' => $a->severity])
             ->toArray();
 
-        // Current medications
         $this->medications = PatientMedication::on('tenant')
             ->where('patient_id', $this->activePatientId)
             ->where('is_current', true)
             ->get()
-            ->map(fn ($m) => [
-                'medication_name' => $m->medication_name,
-                'dosage'          => $m->dosage,
-                'frequency'       => $m->frequency,
-                'route'           => $m->route,
-            ])
+            ->map(fn ($m) => ['medication_name' => $m->medication_name, 'dosage' => $m->dosage, 'frequency' => $m->frequency, 'route' => $m->route])
             ->toArray();
+    }
+
+    #[\Livewire\Attributes\On('medical-background-updated')]
+    public function medicalBackgroundUpdated(int $patientId): void
+    {
+        if ($this->activePatientId === $patientId) $this->loadClinicalBackground();
     }
 
     public function loadMoreHistory(): void

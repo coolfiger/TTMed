@@ -1393,70 +1393,13 @@
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Patient Context</p>
         </div>
 
-        {{-- Allergies --}}
-        <div class="border-b border-slate-100">
-            <button class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition"
-                    @click="open.allergies = !open.allergies">
-                <span class="text-xs font-semibold text-red-700 uppercase tracking-wide flex items-center gap-1.5">
-                    @if(count($allergies) > 0)
-                        <span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>
-                    @endif
-                    Allergies ({{ count($allergies) }})
-                </span>
-                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="open.allergies ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
-            </button>
-            <div x-show="open.allergies" class="px-4 pb-3">
-                @if(count($allergies) > 0)
-                    <div class="space-y-1.5">
-                        @foreach($allergies as $allergy)
-                            <div class="bg-red-50 border border-red-100 rounded px-2.5 py-1.5 text-xs">
-                                <span class="font-semibold text-red-800">{{ $allergy['allergen'] }}</span>
-                                @if($allergy['reaction'])
-                                    <span class="text-red-600 ml-1">→ {{ $allergy['reaction'] }}</span>
-                                @endif
-                                @if($allergy['severity'])
-                                    <span class="ml-1 px-1 py-0.5 rounded text-xs
-                                        {{ $allergy['severity'] === 'severe' ? 'bg-red-200 text-red-800' : 'bg-orange-100 text-orange-700' }}">
-                                        {{ ucfirst($allergy['severity']) }}
-                                    </span>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="text-xs text-slate-400 italic">No known drug allergies.</p>
-                @endif
+        {{-- Allergies, conditions, medications, surgeries, history: the doctor can update them during the visit --}}
+        @if($activePatientId)
+            <div class="p-3 border-b border-slate-100 bg-slate-50/50">
+                <livewire:tenant.patients.medical-background :patient-id="$activePatientId" :encounter-id="$activeEncounterId" :compact="true"
+                    wire:key="mb-doctor-{{ $activePatientId }}-{{ $activeEncounterId }}" />
             </div>
-        </div>
-
-        {{-- Current Medications --}}
-        <div class="border-b border-slate-100">
-            <button class="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-slate-50 transition"
-                    @click="open.meds = !open.meds">
-                <span class="text-xs font-semibold text-purple-700 uppercase tracking-wide">
-                    Current Medications ({{ count($medications) }})
-                </span>
-                <svg class="w-3.5 h-3.5 text-slate-400 transition-transform" :class="open.meds ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                </svg>
-            </button>
-            <div x-show="open.meds" class="px-4 pb-3">
-                @if(count($medications) > 0)
-                    <div class="space-y-1.5">
-                        @foreach($medications as $med)
-                            <div class="border border-slate-100 rounded px-2.5 py-1.5 text-xs">
-                                <p class="font-semibold text-slate-800">{{ $med['medication_name'] }}</p>
-                                <p class="text-slate-500">{{ $med['dosage'] ?? '' }} {{ $med['frequency'] ?? '' }} {{ $med['route'] ? '· '.$med['route'] : '' }}</p>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <p class="text-xs text-slate-400 italic">No current medications.</p>
-                @endif
-            </div>
-        </div>
+        @endif
 
         {{-- Latest Vitals (current encounter) --}}
         @if(count($vitals) > 0)

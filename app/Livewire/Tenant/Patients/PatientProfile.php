@@ -9,11 +9,8 @@ use App\Models\Tenant\ImagingOrder;
 use App\Models\Tenant\ImagingReport;
 use App\Models\Tenant\InsuranceProvider;
 use App\Models\Tenant\Patient;
-use App\Models\Tenant\PatientAllergy;
-use App\Models\Tenant\PatientCondition;
 use App\Models\Tenant\PatientDocument;
 use App\Models\Tenant\PatientIntakeToken;
-use App\Models\Tenant\PatientMedication;
 use App\Models\Tenant\QueueEntry;
 use App\Services\AuditService;
 use App\Services\DocumentService;
@@ -63,36 +60,7 @@ class PatientProfile extends Component
     public string $editGroupNum     = '';
     public string $editDoctorId     = '';
     public string $editNotes        = '';
-    // Medical history
-    public string $surgicalHistory    = '';
-    public string $familyHistory      = '';
-    public string $socialHistory      = '';
-    public string $obstetricHistory   = '';
-    public string $immunisationHistory = '';
-    public string $otherNotes         = '';
-
-    // ── Allergy form ──────────────────────────────────────────────────
-    public bool   $showAllergyForm = false;
-    public string $allergyAllergen = '';
-    public string $allergyReaction = '';
-    public string $allergySeverity = '';
-
-    // ── Condition form ────────────────────────────────────────────────
-    public bool   $showConditionForm  = false;
-    public string $conditionName      = '';
-    public string $conditionIcd10     = '';
-    public string $conditionDate      = '';
-    public string $conditionStatus    = 'active';
-    public string $conditionNotes     = '';
-
-    // ── Medication form ───────────────────────────────────────────────
-    public bool   $showMedicationForm     = false;
-    public string $medicationName         = '';
-    public string $medicationDosage       = '';
-    public string $medicationFrequency    = '';
-    public string $medicationRoute        = '';
-    public string $medicationStartDate    = '';
-    public string $medicationPrescribedBy = '';
+    // Allergies, conditions, medications, surgeries and history notes: see MedicalBackground.
 
     // ── Imaging upload ────────────────────────────────────────────────
     public bool   $showImagingUpload  = false;
@@ -126,7 +94,6 @@ class PatientProfile extends Component
         $this->patient = Patient::on('tenant')->findOrFail($id);
         $this->checkPermission('patients.view');
         $this->loadEditFields();
-        $this->loadMedicalHistory();
 
         $user = Auth::guard('tenant')->user();
         $this->queueBranchId = (string) ($user?->branch_id ?? Branch::on('tenant')->where('is_main', true)->value('id') ?? '');
@@ -160,19 +127,6 @@ class PatientProfile extends Component
         $this->editGroupNum      = $p->insurance_group_number ?? '';
         $this->editDoctorId      = (string) ($p->primary_doctor_id ?? '');
         $this->editNotes         = $p->notes ?? '';
-    }
-
-    private function loadMedicalHistory(): void
-    {
-        $h = $this->patient->medicalHistory;
-        if ($h) {
-            $this->surgicalHistory     = $h->surgical_history ?? '';
-            $this->familyHistory       = $h->family_history ?? '';
-            $this->socialHistory       = $h->social_history ?? '';
-            $this->obstetricHistory    = $h->obstetric_history ?? '';
-            $this->immunisationHistory = $h->immunisation_history ?? '';
-            $this->otherNotes          = $h->other_notes ?? '';
-        }
     }
 
     // ── Save demographics ─────────────────────────────────────────────
@@ -260,109 +214,13 @@ class PatientProfile extends Component
         $this->successMessage = 'Clinical info saved.';
     }
 
-    // ── Medical history ───────────────────────────────────────────────
-
-    public function saveMedicalHistory(): void
-    {
-        $this->checkPermission('patients.edit');
-        $this->patient->medicalHistory()->updateOrCreate(
-            ['patient_id' => $this->patient->id],
-            [
-                'surgical_history'     => $this->surgicalHistory ?: null,
-                'family_history'       => $this->familyHistory ?: null,
-                'social_history'       => $this->socialHistory ?: null,
-                'obstetric_history'    => $this->obstetricHistory ?: null,
-                'immunisation_history' => $this->immunisationHistory ?: null,
-                'other_notes'          => $this->otherNotes ?: null,
-                'updated_by'           => Auth::guard('tenant')->id(),
-            ]
-        );
-        $this->successMessage = 'Medical history saved.';
-    }
-
-    // ── Allergies ─────────────────────────────────────────────────────
-
-    public function saveAllergy(): void
-    {
-        $this->checkPermission('patients.edit');
-        $this->validate(['allergyAllergen' => 'required|string|max:150']);
-
-        PatientAllergy::on('tenant')->create([
-            'patient_id'  => $this->patient->id,
-            'allergen'    => $this->allergyAllergen,
-            'reaction'    => $this->allergyReaction ?: null,
-            'severity'    => $this->allergySeverity ?: null,
-            'is_active'   => true,
-            'recorded_by' => Auth::guard('tenant')->id(),
-        ]);
-        $this->reset(['allergyAllergen', 'allergyReaction', 'allergySeverity', 'showAllergyForm']);
-        $this->patient->refresh();
-        $this->successMessage = 'Allergy recorded.';
-    }
-
-    public function removeAllergy(int $id): void
-    {
-        $this->checkPermission('patients.edit');
-        PatientAllergy::on('tenant')->where('patient_id', $this->patient->id)->findOrFail($id)
-            ->update(['is_active' => false]);
-        $this->patient->refresh();
-        $this->successMessage = 'Allergy removed.';
-    }
-
-    // ── Conditions ───────────────────────────────────────────────────
-
-    public function saveCondition(): void
-    {
-        $this->checkPermission('patients.edit');
-        $this->validate(['conditionName' => 'required|string|max:200']);
-
-        PatientCondition::on('tenant')->create([
-            'patient_id'     => $this->patient->id,
-            'condition_name' => $this->conditionName,
-            'icd10_code'     => $this->conditionIcd10 ?: null,
-            'diagnosed_date' => $this->conditionDate ?: null,
-            'status'         => $this->conditionStatus,
-            'notes'          => $this->conditionNotes ?: null,
-            'recorded_by'    => Auth::guard('tenant')->id(),
-        ]);
-        $this->reset(['conditionName', 'conditionIcd10', 'conditionDate', 'conditionStatus', 'conditionNotes', 'showConditionForm']);
-        $this->patient->refresh();
-        $this->successMessage = 'Condition recorded.';
-    }
-
-    // ── Medications ───────────────────────────────────────────────────
-
-    public function saveMedication(): void
-    {
-        $this->checkPermission('patients.edit');
-        $this->validate(['medicationName' => 'required|string|max:150']);
-
-        PatientMedication::on('tenant')->create([
-            'patient_id'      => $this->patient->id,
-            'medication_name' => $this->medicationName,
-            'dosage'          => $this->medicationDosage ?: null,
-            'frequency'       => $this->medicationFrequency ?: null,
-            'route'           => $this->medicationRoute ?: null,
-            'start_date'      => $this->medicationStartDate ?: null,
-            'is_current'      => true,
-            'prescribed_by'   => $this->medicationPrescribedBy ?: null,
-            'recorded_by'     => Auth::guard('tenant')->id(),
-        ]);
-        $this->reset(['medicationName', 'medicationDosage', 'medicationFrequency', 'medicationRoute', 'medicationStartDate', 'medicationPrescribedBy', 'showMedicationForm']);
-        $this->patient->refresh();
-        $this->successMessage = 'Medication recorded.';
-    }
-
-    public function discontinueMedication(int $id): void
-    {
-        $this->checkPermission('patients.edit');
-        PatientMedication::on('tenant')->where('patient_id', $this->patient->id)->findOrFail($id)
-            ->update(['is_current' => false, 'end_date' => now()->toDateString()]);
-        $this->patient->refresh();
-        $this->successMessage = 'Medication discontinued.';
-    }
-
     // ── Imaging upload ────────────────────────────────────────────────
+
+    #[\Livewire\Attributes\On('medical-background-updated')]
+    public function medicalBackgroundUpdated(): void
+    {
+        $this->patient->refresh(); // header allergy badge
+    }
 
     public function uploadImaging(): void
     {

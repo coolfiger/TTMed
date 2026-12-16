@@ -172,6 +172,11 @@ class Patient extends Model
         return $this->hasMany(PatientMedication::class)->orderBy('medication_name');
     }
 
+    public function surgeries(): HasMany
+    {
+        return $this->hasMany(PatientSurgery::class)->orderByRaw('surgery_year IS NULL')->orderByDesc('surgery_year')->orderBy('procedure_name');
+    }
+
     public function medicalHistory(): HasOne
     {
         return $this->hasOne(PatientMedicalHistory::class);

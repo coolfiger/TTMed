@@ -553,6 +553,15 @@
                                 </label>
                             </div>
 
+                            {{-- ── CONDITIONS, PAST SURGERIES, HISTORY ── --}}
+                            @if($activePatientId)
+                                <div>
+                                    <h3 class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-2">Medical background</h3>
+                                    <livewire:tenant.patients.medical-background :patient-id="$activePatientId" :encounter-id="$activeEncounterId"
+                                        :sections="['conditions', 'surgeries', 'history']" wire:key="mb-nurse-{{ $activePatientId }}-{{ $activeEncounterId }}" />
+                                </div>
+                            @endif
+
                             <div class="bg-white rounded-xl border border-slate-200 p-5">
                                 <label class="block text-xs font-medium text-slate-600 mb-1.5">Assessment Notes</label>
                                 <textarea wire:model="assessmentNotes" rows="4"
