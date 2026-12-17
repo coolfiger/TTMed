@@ -62,6 +62,14 @@ class Patient extends Model
     protected static function booted(): void
     {
         static::saving(function (Patient $p) {
+            // Phones are stored as +18687771234 so SMS and WhatsApp can use them directly.
+            // Something unreadable is kept as typed; the screens and the importer reject it before this.
+            foreach (['phone_primary', 'phone_secondary'] as $f) {
+                if ($p->isDirty($f) || ($p->isDirty('country') && filled($p->$f) && !\App\Support\PhoneNumber::isE164($p->$f))) {
+                    $n = \App\Support\PhoneNumber::normalize($p->$f, $p->country);
+                    if ($n !== false) $p->$f = $n;
+                }
+            }
             // Records written by the importer or older code only fill national_id / passport_number.
             if (blank($p->id_number) && !$p->isDirty('id_number')) {
                 if (filled($p->national_id)) { $p->id_type = 'national_id'; $p->id_number = $p->national_id; }
@@ -83,6 +91,17 @@ class Patient extends Model
                 elseif ($wasType === 'passport') $p->passport_number = null;
             }
         });
+    }
+
+    /** 1-868-777-1234, for people. The stored value (+18687771234) is what SMS and WhatsApp use. */
+    public function getPhoneDisplayAttribute(): string
+    {
+        return \App\Support\PhoneNumber::display($this->phone_primary);
+    }
+
+    public function getPhoneSecondaryDisplayAttribute(): string
+    {
+        return \App\Support\PhoneNumber::display($this->phone_secondary);
     }
 
     public function getIdLabelAttribute(): string
@@ -207,6 +226,11 @@ class Patient extends Model
               ->orWhere('email', 'like', "%{$term}%")
               ->orWhere('national_id', 'like', "%{$term}%")
               ->orWhere('id_number', 'like', "%{$term}%");
+            // Phones are stored without dashes (+18687771234), so "777-1234" is searched as its digits.
+            $digits = preg_replace('/\D/', '', $term);
+            if (strlen($digits) >= 4 && preg_match('/^[\d\s\-().+]+$/', $term)) {
+                $q->orWhere('phone_primary', 'like', "%{$digits}%")->orWhere('phone_secondary', 'like', "%{$digits}%");
+            }
         });
     }
 

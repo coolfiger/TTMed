@@ -114,8 +114,8 @@ class PatientProfile extends Component
         $this->editIdForeign     = (bool) $p->id_foreign;
         $this->editMaritalStatus = $p->marital_status ?? '';
         $this->editBloodType     = $p->blood_type ?? '';
-        $this->editPhone         = $p->phone_primary ?? '';
-        $this->editPhoneAlt      = $p->phone_secondary ?? '';
+        $this->editPhone         = \App\Support\PhoneNumber::local($p->phone_primary, $p->country);
+        $this->editPhoneAlt      = \App\Support\PhoneNumber::local($p->phone_secondary, $p->country);
         $this->editEmail         = $p->email ?? '';
         $this->editAddress       = $p->address ?? '';
         $this->editCity          = $p->city ?? '';
@@ -175,7 +175,11 @@ class PatientProfile extends Component
     public function saveContact(): void
     {
         $this->checkPermission('patients.edit');
-        $this->validate(['editEmail' => 'nullable|email|max:150']);
+        $this->validate([
+            'editEmail' => 'nullable|email|max:150',
+            'editPhone' => ['nullable', 'string', 'max:30', \App\Support\PhoneNumber::rule($this->editCountry)],
+            'editPhoneAlt' => ['nullable', 'string', 'max:30', \App\Support\PhoneNumber::rule($this->editCountry)],
+        ], [], ['editPhone' => 'phone', 'editPhoneAlt' => 'second phone']);
 
         $this->patient->update([
             'phone_primary'   => $this->editPhone ?: null,
@@ -188,6 +192,8 @@ class PatientProfile extends Component
             'employer'        => $this->editEmployer ?: null,
         ]);
         $this->patient->refresh();
+        $this->editPhone    = \App\Support\PhoneNumber::local($this->patient->phone_primary, $this->patient->country);
+        $this->editPhoneAlt = \App\Support\PhoneNumber::local($this->patient->phone_secondary, $this->patient->country);
         $this->successMessage = 'Contact info saved.';
     }
 

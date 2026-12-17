@@ -204,17 +204,18 @@
 
         {{-- Contact --}}
         <div class="bg-white rounded-lg border border-slate-200 p-6 space-y-4">
-            <h3 class="text-sm font-semibold text-slate-800">Contact Details</h3>
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800">Contact Details</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Enter local numbers as 777-1234; the country code is added from the patient's country. Numbers are saved in the international format SMS and WhatsApp use.</p>
+            </div>
             <div class="grid grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Primary Phone</label>
-                    <input wire:model="phonePrimary" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none">
+                    <x-phone-input model="phonePrimary" :country="$country" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Secondary Phone</label>
-                    <input wire:model="phoneSecondary" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none">
+                    <x-phone-input model="phoneSecondary" :country="$country" />
                 </div>
                 <div class="col-span-2">
                     <label class="block text-sm font-medium text-slate-700">Email</label>
@@ -234,8 +235,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Country</label>
-                    <input wire:model="country" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none">
+                    <x-country-select model="country" :value="$country" />
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-700">Occupation</label>

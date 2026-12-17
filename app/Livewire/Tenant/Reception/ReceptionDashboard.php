@@ -124,7 +124,7 @@ class ReceptionDashboard extends Component
                 'display_name'  => $p->display_name,
                 'patient_number' => $p->patient_number,
                 'dob'           => $p->date_of_birth?->format('d/m/Y'),
-                'phone'         => $p->phone_primary,
+                'phone'         => \App\Support\PhoneNumber::display($p->phone_primary),
             ])
             ->toArray();
     }
@@ -276,7 +276,7 @@ class ReceptionDashboard extends Component
                 'first_name', 'last_name', 'phone_primary', 'phone_secondary', 'email', 'id_type', 'id_number',
             ]) + ['date_of_birth' => $p->date_of_birth?->format('Y-m-d')], $p->id)
                 ->map(fn ($h) => ['id' => $h['patient']->id, 'name' => $h['patient']->display_name,
-                    'number' => $h['patient']->patient_number, 'phone' => $h['patient']->phone_primary,
+                    'number' => $h['patient']->patient_number, 'phone' => $h['patient']->phone_display,
                     'reasons' => implode(', ', $h['reasons'])])->all() : [];
         }
     }

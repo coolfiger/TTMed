@@ -112,8 +112,10 @@
                 <div>
                     <label class="block text-sm font-medium text-slate-600 mb-1">Mobile / Phone</label>
                     <input type="tel" name="phone_primary" value="{{ old('phone_primary') }}"
-                           inputmode="tel" autocomplete="tel"
+                           inputmode="tel" autocomplete="tel" placeholder="777-1234"
                            class="w-full border border-slate-300 rounded-xl px-4 py-3 text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 transition">
+                    <p class="mt-1 text-xs text-slate-500">Trinidad and Tobago numbers can be entered as 777-1234. For a number from another country, include its code, e.g. +1 246 555 1234.</p>
+                    @error('phone_primary')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 </div>
 
                 <div>

@@ -56,7 +56,7 @@ class PatientsType extends ImportType
             'drivers_permit' => ["Driver's permit", false, '', '', ['driver_s_permit', 'drivers_license', 'drivers_licence', 'permit_number']],
             'passport_number' => ['Passport', false, '', '', ['passport', 'passport_no']],
             'id_foreign' => ['Foreign ID', false, 'yes if the ID was issued outside Trinidad and Tobago', 'no', ['foreign', 'foreign_resident']],
-            'phone_primary' => ['Phone', false, '', '868-555-0142', ['phone', 'mobile', 'cell', 'telephone', 'contact_number', 'phone_number']],
+            'phone_primary' => ['Phone', false, 'Local numbers get the country code from the Country column (Trinidad and Tobago if blank)', '868-555-0142', ['phone', 'mobile', 'cell', 'telephone', 'contact_number', 'phone_number']],
             'phone_secondary' => ['Second phone', false, '', '', ['phone2', 'home_phone', 'work_phone', 'alternate_phone']],
             'email' => ['Email', false, '', 'asha@example.com', ['email_address', 'e_mail']],
             'address' => ['Address', false, '', '12 Ariapita Ave', ['street', 'address_line', 'address_1', 'home_address']],
@@ -98,6 +98,13 @@ class PatientsType extends ImportType
             $idNumber = PatientIdentity::normalise($idNumber);
             $err = PatientIdentity::formatError($idType, $idNumber, $foreign, $dob);
             if ($err) throw new RowError($err);
+        }
+
+        $country = Values::text($in['country'] ?? '', 100);
+        foreach (['phone_primary' => 'Phone', 'phone_secondary' => 'Second phone'] as $f => $label) {
+            if (\App\Support\PhoneNumber::normalize($in[$f] ?? '', $country) === false) {
+                throw new RowError("{$label} \"" . trim((string) $in[$f]) . '" is not a phone number TTMed can read. Use 777-1234, 868-777-1234 or the full number with its country code.');
+            }
         }
 
         $data = array_filter([

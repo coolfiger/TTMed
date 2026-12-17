@@ -87,7 +87,7 @@
                                     <span class="text-slate-400 text-xs ml-1">{{ $patient->age }}y</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-sm text-slate-600">{{ $patient->phone_primary ?? '—' }}</td>
+                            <td class="px-5 py-3 text-sm text-slate-600">{{ $patient->phone_primary ? $patient->phone_display : '—' }}</td>
                             <td class="px-5 py-3 text-sm text-slate-600">{{ $patient->primaryDoctor?->staffProfile?->full_name ?? '—' }}</td>
                             <td class="px-5 py-3 text-sm text-slate-600">{{ $patient->branch?->name ?? '—' }}</td>
                         </tr>

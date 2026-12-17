@@ -145,7 +145,7 @@ class ChakraDemoSeeder extends DemoDataSeeder
             'last_name'             => $last,
             'gender'                => $gender,
             'date_of_birth'         => $dob,
-            'phone_primary'         => '868-' . rand(300, 799) . '-' . rand(1000, 9999),
+            'phone_primary'         => '+1868' . rand(300, 799) . rand(1000, 9999),
             'address'               => rand(2, 98) . ' ' . ($branchKey === 'MAIN'
                                             ? ['Caroni Savannah Road', 'Montrose Main Road', 'Ramsaran Street', 'Edinburgh 500'][rand(0, 3)]
                                             : ['Coffee Street', 'Royal Road', 'Cipero Street', 'Gulf View'][rand(0, 3)]),

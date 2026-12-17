@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 17 December 2026
 
+**Phone numbers ready for SMS and WhatsApp.** Patient phones are entered as local numbers with the country code added from the patient's country, stored as E.164 (+18687771234) and displayed as 1-868-777-1234. Country is now a dropdown. Existing patient phones are converted by a migration; any that can't be read are left as they were. Search, the patient list, reception, the follow-ups report, self-registration and Data Import all use the new format.
+
 **Patient number format setting.** Settings → Patient IDs now sets the prefix and number of digits for new patient numbers, with a live preview of the next one. Existing patients are not renumbered. Before this the prefix could not be changed in the app, so every centre's new patients got PT numbers.
 
 **Guided migration.** Data Import now has a guided migration for centres moving from other medical software: a checklist of import steps in dependency order, saved column matches per previous system (the second file from the same system is matched automatically), a reconciliation of every row with CSV download, and complete, reopen and abandon actions. Files in a migration keep the migration's source name. New tables `data_migrations` and `data_import_profiles`, and `data_imports.migration_id`.

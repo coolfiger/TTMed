@@ -297,10 +297,13 @@
                 <button @click="editing = !editing" class="text-xs text-blue-600 hover:text-blue-800" x-text="editing ? 'Cancel' : 'Edit'"></button>
             </div>
 
+            @if($errors->has('editPhone') || $errors->has('editPhoneAlt'))
+                <p class="mb-2 rounded bg-red-50 border border-red-200 px-2 py-1.5 text-xs text-red-700">Contact not saved: {{ $errors->first('editPhone') ?: $errors->first('editPhoneAlt') }}</p>
+            @endif
             <div x-show="!editing" class="space-y-1.5 text-sm">
-                <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Phone</span><span class="text-slate-800">{{ $patient->phone_primary ?? '—' }}</span></div>
+                <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Phone</span><span class="text-slate-800">{{ $patient->phone_primary ? $patient->phone_display : '—' }}</span></div>
                 @if($patient->phone_secondary)
-                    <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Alt Phone</span><span class="text-slate-800">{{ $patient->phone_secondary }}</span></div>
+                    <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Alt Phone</span><span class="text-slate-800">{{ $patient->phone_secondary_display }}</span></div>
                 @endif
                 <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Email</span><span class="text-slate-800 truncate">{{ $patient->email ?? '—' }}</span></div>
                 <div class="flex gap-2"><span class="text-slate-400 w-20 flex-shrink-0">Address</span><span class="text-slate-800">{{ $patient->address ? $patient->address.($patient->city ? ', '.$patient->city : '') : '—' }}</span></div>
@@ -312,11 +315,11 @@
             <div x-show="editing" class="space-y-2">
                 <div>
                     <label class="text-xs text-slate-400">Phone (Primary)</label>
-                    <input wire:model="editPhone" type="tel" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5" />
+                    <x-phone-input model="editPhone" :country="$editCountry" small />
                 </div>
                 <div>
                     <label class="text-xs text-slate-400">Phone (Alt)</label>
-                    <input wire:model="editPhoneAlt" type="tel" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5" />
+                    <x-phone-input model="editPhoneAlt" :country="$editCountry" small />
                 </div>
                 <div>
                     <label class="text-xs text-slate-400">Email</label>
@@ -333,7 +336,7 @@
                     </div>
                     <div>
                         <label class="text-xs text-slate-400">Country</label>
-                        <input wire:model="editCountry" type="text" class="w-full text-sm border border-slate-200 rounded px-2 py-1.5 mt-0.5" />
+                        <x-country-select model="editCountry" :value="$editCountry" small />
                     </div>
                 </div>
                 <div>

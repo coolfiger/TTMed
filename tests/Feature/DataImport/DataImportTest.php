@@ -137,6 +137,7 @@ class DataImportTest extends TestCase
         $this->assertSame('completed', $imp->status);
         $rohan = Patient::on('tenant')->where('id_number', '19790214031')->sole();
         $this->assertSame('imported', $this->row($imp, 2)->status);
+        $this->assertSame('+18687771234', $rohan->phone_primary, 'phones are stored ready for SMS and WhatsApp');
         $this->assertSame(['Latex', 'Penicillin'], DB::connection('tenant')->table('patient_allergies')->where('patient_id', $rohan->id)->orderBy('allergen')->pluck('allergen')->all());
         $this->assertSame('linked', $this->row($imp, 5)->status);
         $this->assertSame(2, Patient::on('tenant')->count(), 'only one patient created');
@@ -147,6 +148,16 @@ class DataImportTest extends TestCase
         $this->assertSame($rohan->id, (int) $links['C-1']);
         $this->assertSame($this->existing->id, (int) $links['C-3']);
         $this->assertSame($this->existing->id, (int) $links['C-4']);
+    }
+
+    public function test_unreadable_phone_numbers_are_row_errors(): void
+    {
+        $imp = $this->checked('patients', "Surname,First Name,DOB,Mobile,Country\nBaptiste,Andrea,12/03/1984,call after 5,\nCharles,Nadia,05/06/1992,555-1234,Barbados\n");
+        $this->assertSame('error', $this->row($imp, 2)->status);
+        $this->assertStringContainsString('not a phone number', $this->row($imp, 2)->message);
+        $this->assertSame('ready', $this->row($imp, 3)->status);
+        $this->imported($imp);
+        $this->assertSame('+12465551234', Patient::on('tenant')->where('last_name', 'Charles')->value('phone_primary'));
     }
 
     public function test_loading_the_same_patient_file_twice_creates_nobody_new(): void

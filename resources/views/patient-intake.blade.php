@@ -86,8 +86,10 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">Phone Number</label>
                 <input type="tel" name="phone_primary"
-                       value="{{ old('phone_primary', $record->patient->phone_primary) }}"
+                       value="{{ old('phone_primary', \App\Support\PhoneNumber::local($record->patient->phone_primary, $record->patient->country)) }}"
+                       inputmode="tel" autocomplete="tel" placeholder="{{ \App\Support\PhoneNumber::placeholder($record->patient->country) }}"
                        class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none" />
+                @error('phone_primary')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-500 mb-1">Email Address</label>

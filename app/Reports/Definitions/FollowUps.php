@@ -21,7 +21,7 @@ class FollowUps extends Report
             ->join('patients', 'patients.id', '=', 'follow_ups.patient_id')
             ->orderBy('follow_ups.target_date')
             ->get(['follow_ups.target_date', 'follow_ups.status', 'follow_ups.reason', 'follow_ups.doctor_id', 'patients.first_name', 'patients.last_name', 'patients.patient_number', 'patients.phone_primary'])
-            ->map(fn ($r) => ['due' => $r->target_date, 'patient' => trim($r->first_name . ' ' . $r->last_name), 'patient_no' => $r->patient_number, 'phone' => $r->phone_primary,
+            ->map(fn ($r) => ['due' => $r->target_date, 'patient' => trim($r->first_name . ' ' . $r->last_name), 'patient_no' => $r->patient_number, 'phone' => \App\Support\PhoneNumber::display($r->phone_primary),
                              'doctor' => $names[$r->doctor_id] ?? '—', 'reason' => $r->reason,
                              'status' => ($r->status === 'pending' && $r->target_date < now()->toDateString()) ? 'Overdue' : self::label($r->status)])->all();
         $c = fn ($s) => count(array_filter($rows, fn ($r) => $r['status'] === $s));

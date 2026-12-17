@@ -391,7 +391,7 @@ class DemoDataSeeder extends Seeder
                 'date_of_birth'           => $dob,
                 'blood_type'              => $blood,
                 'national_id'             => $nid,
-                'phone_primary'           => $phone,
+                'phone_primary'           => \App\Support\PhoneNumber::normalize($phone) ?: $phone,
                 'email'                   => $email,
                 'address'                 => $address,
                 'city'                    => explode(',', $address)[1] ?? 'Port of Spain',
