@@ -27,4 +27,5 @@ yarn-error.log
 
 # Uploaded and patient files never belong in git
 /storage/app/
+/storage/tenants/
 /storage/framework/testing/
