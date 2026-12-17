@@ -9,7 +9,14 @@ class Icd10CodeSeeder extends Seeder
 {
     public function run(): void
     {
-        $codes = [
+        $codes = self::codes();
+        $this->upsert($codes);
+    }
+
+    /** Common primary-care codes; also used to rank search results (see Icd10Catalogue). */
+    public static function codes(): array
+    {
+        return [
             // ── Chapter I: Infectious & Parasitic (A00–B99) ──────────────────
             ['code'=>'A00.9',  'description'=>'Cholera, unspecified',                                      'category_code'=>'A00',     'category_description'=>'Cholera'],
             ['code'=>'A01.0',  'description'=>'Typhoid fever',                                             'category_code'=>'A01',     'category_description'=>'Typhoid and paratyphoid fevers'],
@@ -400,17 +407,20 @@ class Icd10CodeSeeder extends Seeder
             ['code'=>'Z87.891','description'=>'Personal history of other specified conditions',             'category_code'=>'Z87',     'category_description'=>'Personal history of other conditions'],
             ['code'=>'Z96.641','description'=>'Presence of right artificial knee joint',                   'category_code'=>'Z96',     'category_description'=>'Presence of other functional implants'],
         ];
+    }
 
+    private function upsert(array $codes): void
+    {
         $now  = now();
         $rows = array_map(
-            fn ($c) => array_merge($c, ['is_active' => true, 'created_at' => $now, 'updated_at' => $now]),
+            fn ($c) => array_merge($c, ['is_active' => true, 'is_common' => true, 'code_compact' => str_replace('.', '', $c['code']), 'created_at' => $now, 'updated_at' => $now]),
             $codes
         );
 
         DB::connection('tenant')->table('icd10_codes')->upsert(
             $rows,
             ['code'],
-            ['description', 'category_code', 'category_description', 'is_active', 'updated_at']
+            ['description', 'category_code', 'category_description', 'is_active', 'is_common', 'code_compact', 'updated_at']
         );
     }
 }

@@ -862,8 +862,8 @@
             </div>
 
             {{-- ── Diagnoses ── --}}
-            <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="bg-white rounded-xl border border-slate-200">
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 rounded-t-xl flex items-center justify-between">
                     <p class="text-xs font-semibold uppercase tracking-wide text-slate-600">Diagnoses</p>
                     @if(!$noteIsFinalized)
                         <button wire:click="$set('showDiagnosisForm', true)"
@@ -875,53 +875,13 @@
 
                 @if($showDiagnosisForm)
                     <div class="p-4 border-b border-slate-100 bg-blue-50 space-y-3">
-                        <div x-data="{
-                            query: '',
-                            results: [],
-                            loading: false,
-                            open: false,
-                            async search() {
-                                if (this.query.length < 2) { this.results = []; this.open = false; return; }
-                                this.loading = true;
-                                try {
-                                    const r = await fetch('https://clinicaltables.nlm.nih.gov/api/icd10cm/v3/search?sf=code,name&terms=' + encodeURIComponent(this.query) + '&maxList=12');
-                                    const d = await r.json();
-                                    this.results = (d[3] || []).map(([code, name]) => ({ code, name }));
-                                    this.open = this.results.length > 0;
-                                } catch(e) { this.results = []; }
-                                this.loading = false;
-                            },
-                            select(code, name) {
-                                this.query = code + ' — ' + name;
-                                this.results = [];
-                                this.open = false;
-                                $wire.selectIcdExternal(code, name);
-                            }
-                        }" class="relative" x-on:click.outside="open = false">
-                            <label class="block text-xs text-slate-500 mb-1">ICD-10 Search</label>
-                            <div class="relative">
-                                <input type="text"
-                                       x-model="query"
-                                       @input.debounce.300ms="search()"
-                                       @focus="if(results.length) open = true"
-                                       placeholder="Type a diagnosis or ICD-10 code…"
-                                       class="w-full rounded-lg border border-slate-300 bg-white text-sm px-3 py-2 pr-8 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
-                                <span x-show="loading" class="absolute right-2 top-2.5 text-slate-400 text-xs">…</span>
-                            </div>
-                            <div x-show="open"
-                                 class="absolute z-20 w-full bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-56 overflow-y-auto">
-                                <template x-for="r in results" :key="r.code">
-                                    <button @click="select(r.code, r.name)"
-                                            class="w-full text-left px-3 py-2 text-sm hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
-                                        <span class="font-mono text-blue-600 text-xs" x-text="r.code"></span>
-                                        <span class="ml-2 text-slate-700" x-text="r.name"></span>
-                                    </button>
-                                </template>
-                            </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1">ICD-10 code</label>
+                            <x-icd10-picker model="selectedIcdCode" id-model="selectedIcdId" text-model="selectedIcdText" fill="always"
+                                placeholder="Type a code (E11) or condition (diabetes)…" wire:key="icd-dx-{{ $activeEncounterId }}"
+                                input-class="w-full rounded-lg border border-slate-300 bg-white text-sm px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+                            @error('selectedIcdCode') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                         </div>
-                        @if($selectedIcdId)
-                            <p class="text-xs text-emerald-700 font-medium">Selected: {{ $selectedIcdCode }} — {{ $selectedIcdText }}</p>
-                        @endif
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs text-slate-500 mb-1">Type</label>

@@ -2,8 +2,8 @@
     use App\Livewire\Tenant\Patients\MedicalBackground as MB;
     $in   = 'w-full text-sm border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500';
     $grid = $compact ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2';
-    $card = 'bg-white border border-slate-200 rounded-xl overflow-hidden';
-    $head = 'px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2';
+    $card = 'bg-white border border-slate-200 rounded-xl';
+    $head = 'px-3.5 py-2 bg-slate-50 border-b border-slate-200 rounded-t-xl flex items-center justify-between gap-2';
     $ttl  = 'text-xs font-semibold uppercase tracking-wide text-slate-500';
     $add  = 'text-xs font-semibold text-blue-600 hover:text-blue-800';
     $save = 'rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 disabled:opacity-60';
@@ -79,7 +79,11 @@
                         <input wire:model="condition.date" type="date" max="{{ now()->toDateString() }}" title="Date diagnosed (optional)" class="{{ $in }}">
                         @if($e = $err('condition.date'))<p class="text-xs text-red-600 mt-1">{{ $e }}</p>@endif
                     </div>
-                    <input wire:model="condition.icd10" placeholder="ICD-10 code (optional)" class="{{ $in }}">
+                    <div class="{{ $compact ? '' : 'sm:col-span-2' }}">
+                        <x-icd10-picker model="condition.icd10" text-model="condition.name" fill="empty" :input-class="$in"
+                            placeholder="ICD-10 (optional): type a code or condition" wire:key="icd-cond-{{ $patientId }}" />
+                        @if($e = $err('condition.icd10'))<p class="text-xs text-red-600 mt-1">{{ $e }}</p>@endif
+                    </div>
                     <input wire:model="condition.notes" placeholder="Notes" class="{{ $in }}">
                 </div>
                 <div class="flex gap-2"><button type="button" wire:click="saveCondition" wire:loading.attr="disabled" class="{{ $save }}">Save condition</button><button type="button" wire:click="cancel" class="{{ $cncl }}">Cancel</button></div>
@@ -90,8 +94,11 @@
                 <div class="flex items-start justify-between gap-2 py-1.5 border-b border-slate-50 last:border-0" wire:key="co-{{ $c->id }}">
                     <div class="text-sm min-w-0 {{ $c->status === 'resolved' ? 'text-slate-400' : '' }}">
                         <span class="font-medium {{ $c->status === 'resolved' ? 'line-through' : 'text-slate-800' }}">{{ $c->condition_name }}</span>
-                        @if($c->icd10_code)<span class="ml-1 text-xs font-mono text-blue-600">{{ $c->icd10_code }}</span>@endif
+                        @if($c->icd10_code)<span class="ml-1 text-xs font-mono text-blue-600" title="{{ $icdNames[$c->icd10_code] ?? '' }}">{{ $c->icd10_code }}</span>@endif
                         @if($c->diagnosed_date)<span class="text-xs text-slate-400"> · {{ $c->diagnosed_date->format('M Y') }}</span>@endif
+                        @if($c->icd10_code && ($icdNames[$c->icd10_code] ?? null) && strcasecmp($icdNames[$c->icd10_code], $c->condition_name) !== 0)
+                            <p class="text-xs text-slate-500">ICD-10 {{ $c->icd10_code }}: {{ $icdNames[$c->icd10_code] }}</p>
+                        @endif
                         @if($c->notes)<p class="text-xs text-slate-500">{{ $c->notes }}</p>@endif
                     </div>
                     @if($canEdit)

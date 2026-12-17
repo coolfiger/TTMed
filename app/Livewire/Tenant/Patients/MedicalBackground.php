@@ -153,13 +153,21 @@ class MedicalBackground extends Component
             'condition.status' => 'required|in:' . implode(',', array_keys(self::STATUSES)),
             'condition.notes'  => 'nullable|string|max:1000',
         ], [], ['condition.name' => 'condition', 'condition.date' => 'date diagnosed']);
+        $icd = null;
+        if (trim($this->condition['icd10']) !== '') {
+            $icd = \App\Clinical\Icd10Catalogue::find($this->condition['icd10']);
+            if (!$icd) {
+                $this->addError('condition.icd10', '"' . trim($this->condition['icd10']) . '" is not an ICD-10 code. Pick one from the list, or leave it blank.');
+                return;
+            }
+        }
         $name = trim($this->condition['name']);
         if (PatientCondition::where('patient_id', $p->id)->where('status', '!=', 'resolved')->whereRaw('LOWER(condition_name) = ?', [mb_strtolower($name)])->exists()) {
             $this->addError('condition.name', "$name is already on the condition list. Change its status there instead.");
             return;
         }
         $c = PatientCondition::create([
-            'patient_id' => $p->id, 'condition_name' => $name, 'icd10_code' => mb_strtoupper(trim($this->condition['icd10'])) ?: null,
+            'patient_id' => $p->id, 'condition_name' => $name, 'icd10_code' => $icd?->code,
             'diagnosed_date' => $this->condition['date'] ?: null, 'status' => $this->condition['status'],
             'notes' => trim($this->condition['notes']) ?: null, 'recorded_by' => $this->user()->id,
         ]);
@@ -278,8 +286,10 @@ class MedicalBackground extends Component
     public function render()
     {
         $p = Patient::with(['allergies', 'conditions', 'medications', 'surgeries', 'medicalHistory'])->findOrFail($this->patientId);
+        $codes = $p->conditions->pluck('icd10_code')->filter()->unique()->values()->all();
         return view('livewire.tenant.patients.medical-background', [
             'p' => $p,
+            'icdNames' => $codes ? \App\Models\Tenant\Icd10Code::whereIn('code', $codes)->pluck('description', 'code')->all() : [],
             'canEdit' => $this->canEdit(),
         ]);
     }

@@ -494,6 +494,7 @@ function navSidebar() {
 
 @include('partials.growth-chart-scripts')
 @include('partials.photo-capture-js')
+@include('partials.icd10-picker-js')
 @livewireScripts
 </body>
 </html>

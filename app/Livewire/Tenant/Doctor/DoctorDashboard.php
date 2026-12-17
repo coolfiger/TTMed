@@ -5,7 +5,6 @@ namespace App\Livewire\Tenant\Doctor;
 use App\Models\Tenant\ConsultationNote;
 use App\Models\Tenant\Diagnosis;
 use App\Models\Tenant\Encounter;
-use App\Models\Tenant\Icd10Code;
 use App\Models\Tenant\ImagingOrder;
 use App\Models\Tenant\ImagingReport;
 use App\Models\Tenant\Invoice;
@@ -90,8 +89,6 @@ class DoctorDashboard extends Component
     // Diagnosis form
     // -------------------------------------------------------------------------
     public bool   $showDiagnosisForm = false;
-    public string $diagnosisSearch   = '';
-    public array  $icdResults        = [];
     public ?int   $selectedIcdId     = null;
     public string $selectedIcdCode   = '';
     public string $selectedIcdText   = '';
@@ -872,50 +869,6 @@ class DoctorDashboard extends Component
     // ICD-10 search
     // -------------------------------------------------------------------------
 
-    public function searchIcd(): void
-    {
-        if (strlen(trim($this->diagnosisSearch)) < 2) {
-            $this->icdResults = [];
-            return;
-        }
-
-        $this->icdResults = Icd10Code::on('tenant')
-            ->active()
-            ->search($this->diagnosisSearch)
-            ->limit(10)
-            ->get()
-            ->map(fn ($c) => [
-                'id'          => $c->id,
-                'code'        => $c->code,
-                'description' => $c->description,
-                'display'     => $c->display,
-            ])
-            ->toArray();
-    }
-
-    public function selectIcd(int $id): void
-    {
-        $code = Icd10Code::on('tenant')->find($id);
-        if (!$code) {
-            return;
-        }
-
-        $this->selectedIcdId   = $code->id;
-        $this->selectedIcdCode = $code->code;
-        $this->selectedIcdText = $code->description;
-        $this->diagnosisSearch = $code->display;
-        $this->icdResults      = [];
-    }
-
-    public function selectIcdExternal(string $code, string $description): void
-    {
-        $this->selectedIcdId   = null;
-        $this->selectedIcdCode = $code;
-        $this->selectedIcdText = $description;
-        $this->diagnosisSearch = $code . ' — ' . $description;
-        $this->icdResults      = [];
-    }
-
     // -------------------------------------------------------------------------
     // Prescriptions
     // -------------------------------------------------------------------------
@@ -1173,7 +1126,19 @@ class DoctorDashboard extends Component
             'diagnosisType'   => 'required|in:primary,secondary,differential',
             'certainty'       => 'required|in:confirmed,probable,suspected,ruled_out',
             'selectedIcdText' => 'required|string|max:500',
-        ]);
+        ], ['selectedIcdText.required' => 'Enter the diagnosis, or pick an ICD-10 code to fill it in.']);
+
+        // A code must come from the centre's ICD-10 list; typed codes are matched with or without the dot.
+        $this->selectedIcdId = null;
+        if (trim((string) $this->selectedIcdCode) !== '') {
+            $icd = \App\Clinical\Icd10Catalogue::find($this->selectedIcdCode);
+            if (!$icd) {
+                $this->addError('selectedIcdCode', '"' . trim($this->selectedIcdCode) . '" is not an ICD-10 code. Pick one from the list, or leave it blank.');
+                return;
+            }
+            $this->selectedIcdId = $icd->id;
+            $this->selectedIcdCode = $icd->code;
+        }
 
         $this->consultationService->addDiagnosis(
             encounterId:   $this->activeEncounterId,
@@ -1853,8 +1818,6 @@ class DoctorDashboard extends Component
 
     private function resetDiagnosisForm(): void
     {
-        $this->diagnosisSearch = '';
-        $this->icdResults      = [];
         $this->selectedIcdId   = null;
         $this->selectedIcdCode = '';
         $this->selectedIcdText = '';

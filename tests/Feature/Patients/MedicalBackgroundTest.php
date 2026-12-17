@@ -57,11 +57,12 @@ class MedicalBackgroundTest extends TestCase
 
     public function test_doctor_records_allergy_condition_medication_surgery_and_history(): void
     {
+        DB::connection('tenant')->table('icd10_codes')->insert(['code' => 'E11.9', 'code_compact' => 'E119', 'description' => 'Type 2 diabetes mellitus without complications', 'is_active' => true]);
         $this->panel()
             ->call('startAdding', 'allergy')->set('allergy.allergen', 'Penicillin')->set('allergy.reaction', 'Hives')->set('allergy.severity', 'severe')
             ->call('saveAllergy')->assertHasNoErrors()->assertSee('Penicillin')->assertDispatched('medical-background-updated')
-            ->call('startAdding', 'condition')->set('condition.name', 'Type 2 diabetes')->set('condition.status', 'chronic')->set('condition.icd10', 'e11')
-            ->call('saveCondition')->assertHasNoErrors()->assertSee('E11')
+            ->call('startAdding', 'condition')->set('condition.name', 'Type 2 diabetes')->set('condition.status', 'chronic')->set('condition.icd10', 'e11.9')
+            ->call('saveCondition')->assertHasNoErrors()->assertSee('E11.9')
             ->call('startAdding', 'medication')->set('medication.name', 'Metformin')->set('medication.dosage', '500 mg')->set('medication.frequency', 'twice daily')
             ->call('saveMedication')->assertHasNoErrors()->assertSee('Metformin')
             ->call('startAdding', 'surgery')->set('surgery.name', 'Appendectomy')->set('surgery.year', '2015')->set('surgery.hospital', 'POSGH')
@@ -70,7 +71,7 @@ class MedicalBackgroundTest extends TestCase
             ->call('saveHistory')->assertHasNoErrors()->assertSee('Father: hypertension');
 
         $this->assertSame('severe', PatientAllergy::where('patient_id', $this->pat->id)->value('severity'));
-        $this->assertSame('E11', PatientCondition::where('patient_id', $this->pat->id)->value('icd10_code'));
+        $this->assertSame('E11.9', PatientCondition::where('patient_id', $this->pat->id)->value('icd10_code'));
         $this->assertTrue((bool) PatientMedication::where('patient_id', $this->pat->id)->value('is_current'));
         $s = PatientSurgery::where('patient_id', $this->pat->id)->first();
         $this->assertSame([2015, 'POSGH', 77], [$s->surgery_year, $s->hospital, $s->encounter_id]);
