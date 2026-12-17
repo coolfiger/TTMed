@@ -27,6 +27,7 @@ class DemoDataSeeder extends Seeder
         $this->seedBranches();
         $this->seedInsuranceProviders();
         $this->seedServiceCatalogue();
+        \App\Billing\StarterPriceList::install();   // IV therapy and injections with add-ons, automatic procedure charges
         $this->seedUsers();
         $this->seedPatients();
         $this->seedInventory();
@@ -69,7 +70,7 @@ class DemoDataSeeder extends Seeder
         return [
             'appointments','follow_ups','imaging_reports','imaging_studies','imaging_orders',
             'lab_results','lab_result_attachments','lab_order_items','lab_orders',
-            'payments','invoice_items','invoices','cashier_shifts',
+            'encounter_charges','payments','invoice_items','invoices','cashier_shifts',
             'prescription_items','prescriptions',
             'diagnoses','consultation_notes','nursing_assessments','nursing_procedures',
             'vital_signs','queue_entries','queue_events','queue_number_sequences',
@@ -81,7 +82,7 @@ class DemoDataSeeder extends Seeder
             'inventory_transactions','inventory_items','inventory_categories',
             'doctor_availability','doctor_schedules','doctor_operating_hours',
             'doctors','staff_profiles','user_roles','users',
-            'services','service_categories','insurance_providers',
+            'service_addons','services','service_categories','insurance_providers',
             'branch_operating_hours','branches',
             'invoice_number_sequences','payment_reference_sequences',
             'prescription_number_sequences','appointment_number_sequences',

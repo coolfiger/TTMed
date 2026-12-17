@@ -423,44 +423,14 @@ class ReceptionDashboard extends Component
 
             $user = auth()->guard('tenant')->user();
 
-            $invoice = Invoice::on('tenant')
-                ->where('encounter_id', $entry->encounter_id)
-                ->whereIn('status', ['draft', 'finalized', 'partially_paid'])
-                ->latest()
-                ->first();
-
+            // Everything charged during the visit goes onto the bill, which is finalized here.
+            $bills = app(\App\Billing\ChargeService::class)->billVisit(
+                $user, $entry->encounter_id, \App\Billing\ChargeService::defaultConsultationId($entry->visit_type));
+            $invoice = $bills->first(fn ($b) => !$b->isDraft())
+                ?? Invoice::on('tenant')->where('encounter_id', $entry->encounter_id)->whereNotIn('status', ['cancelled', 'void'])->latest('id')->first();
             if (!$invoice) {
-                $billing = app(BillingService::class);
-                $invoice = $billing->createInvoice(
-                    patientId:   $entry->patient_id,
-                    branchId:    $entry->branch_id,
-                    createdBy:   $user->id,
-                    encounterId: $entry->encounter_id,
-                );
-
-                $service = Service::on('tenant')
-                    ->where('is_active', true)
-                    ->where('name', 'like', '%consultation%')
-                    ->orderByRaw("CASE WHEN name LIKE '%general%' THEN 0 ELSE 1 END")
-                    ->first();
-
-                if ($service) {
-                    $billing->addItem(
-                        invoice:        $invoice,
-                        serviceId:      $service->id,
-                        description:    $service->name,
-                        quantity:       1,
-                        unitPriceCents: $service->price,
-                        taxRate:        $service->taxable ? (float) $service->tax_rate : 0.0,
-                        discountCents:  0,
-                    );
-                    $invoice->refresh();
-                }
-
-                if ($invoice->total > 0) {
-                    $billing->finalizeInvoice($invoice, $user->id);
-                    $invoice->refresh();
-                }
+                $this->checkoutError = 'Nothing has been charged for this visit, and no consultation fee is set up on the price list.';
+                return;
             }
 
             $items = $invoice->items()->get()->map(fn ($i) => [
@@ -514,7 +484,14 @@ class ReceptionDashboard extends Component
             $invoice->refresh();
             $this->checkoutAmountDue = $invoice->amount_due;
 
-            if ($invoice->amount_due === 0) {
+            $hasNext = $invoice->amount_due === 0 && $invoice->encounter_id && Invoice::on('tenant')
+                ->where('encounter_id', $invoice->encounter_id)->whereIn('status', ['finalized', 'partially_paid'])
+                ->where('amount_due', '>', 0)->exists();
+            if ($hasNext) {
+                // This visit has a follow-up bill (charges added after the first was finalized): show it next.
+                $this->openCheckout($this->checkoutEntryId);
+                $this->checkoutError = 'Payment recorded. This visit has another bill to settle.';
+            } elseif ($invoice->amount_due === 0) {
                 $entry = QueueEntry::on('tenant')
                     ->where('branch_id', $this->branchId)
                     ->find($this->checkoutEntryId);

@@ -136,7 +136,7 @@
                                 Vitals
                             </button>
                         @else
-                            @foreach(['vitals' => '1. Vitals', 'assessment' => '2. Assessment', 'procedures' => '3. Procedures'] as $tab => $label)
+                            @foreach(['vitals' => '1. Vitals', 'assessment' => '2. Assessment', 'procedures' => '3. Procedures', 'charges' => 'Charges'] as $tab => $label)
                                 <button wire:click="setTab('{{ $tab }}')"
                                         class="px-4 py-2 text-sm font-medium rounded-lg transition
                                             {{ $activeTab === $tab
@@ -598,6 +598,13 @@
                                 </div>
                             </div>
                         </form>
+                    @endif
+
+                    {{-- ══════ CHARGES ══════ --}}
+                    @if($activeTab === 'charges' && $activeEncounterId)
+                        <div class="p-6">
+                            <livewire:tenant.billing.visit-charges :encounter-id="$activeEncounterId" source="nurse" wire:key="ncharges-{{ $activeEncounterId }}" />
+                        </div>
                     @endif
 
                     {{-- ══════ PROCEDURES ══════ --}}

@@ -11,6 +11,8 @@ class Service extends Model
 
     protected $fillable = [
         'category_id',
+        'kind',
+        'unit_label',
         'code',
         'name',
         'description',
@@ -31,6 +33,19 @@ class Service extends Model
         'is_active'  => 'boolean',
         'is_default' => 'boolean',
     ];
+
+    public const KINDS = [
+        'consultation' => 'Consultation', 'procedure' => 'Procedure', 'iv_therapy' => 'IV therapy',
+        'iv_fluid' => 'IV fluid', 'iv_additive' => 'IV additive (vitamins, painkillers…)', 'medication' => 'Medicine given in clinic',
+        'consumable' => 'Supplies / consumables', 'observation' => 'Observation / bed time', 'lab' => 'Lab test',
+        'imaging' => 'Imaging', 'certificate' => 'Certificate / report', 'other' => 'Other',
+    ];
+
+    /** Items offered with this one (e.g. fluids and vitamins with IV therapy). */
+    public function addons(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceAddon::class)->orderBy('sort_order')->orderBy('id');
+    }
 
     public function category(): BelongsTo
     {

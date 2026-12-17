@@ -745,46 +745,30 @@ class DoctorDashboard extends Component
         $user = Auth::guard('tenant')->user();
 
         try {
-            // Build the invoice if services were selected
-            if (!empty($this->selectedServiceIds)) {
-                $existing = Invoice::on('tenant')
-                    ->where('encounter_id', $this->activeEncounterId)
-                    ->whereIn('status', ['draft', 'finalized', 'partially_paid'])
-                    ->latest()
-                    ->first();
-
-                if (!$existing) {
-                    $billing = app(BillingService::class);
-                    $invoice = $billing->createInvoice(
-                        patientId:   $entry->patient_id,
-                        branchId:    $entry->branch_id,
-                        createdBy:   $user->id,
-                        encounterId: $this->activeEncounterId,
-                    );
-
-                    $services = Service::on('tenant')
-                        ->whereIn('id', $this->selectedServiceIds)
-                        ->get();
-
-                    foreach ($services as $svc) {
-                        $billing->addItem(
-                            invoice:        $invoice,
-                            serviceId:      $svc->id,
-                            description:    $svc->name,
-                            quantity:       1,
-                            unitPriceCents: $svc->price,
-                            taxRate:        $svc->taxable ? (float) $svc->tax_rate : 0.0,
-                            discountCents:  0,
-                        );
-                    }
-
-                    $invoice->refresh();
-
-                    if ($invoice->total > 0) {
-                        $billing->finalizeInvoice($invoice, $user->id);
-                    }
+            // The services ticked here join the visit's charge sheet alongside everything the doctor
+            // and nurse charged during the visit. The bill stays a draft until checkout, where
+            // reception reviews it, finalizes it and takes payment.
+            $charges = app(\App\Billing\ChargeService::class);
+            $already = \App\Models\Tenant\EncounterCharge::where('encounter_id', $this->activeEncounterId)
+                ->where('status', '!=', 'void')->whereNull('parent_id')->pluck('service_id')->all();
+            foreach (array_unique(array_map('intval', $this->selectedServiceIds)) as $sid) {
+                if (in_array($sid, $already, true)) continue;
+                try {
+                    $charges->add($user, $this->activeEncounterId, $sid, 1, 'doctor');
+                } catch (\App\Billing\ChargeException) {
+                    // item switched off since the list opened; skip it
                 }
             }
+            if (\App\Models\Tenant\EncounterCharge::where('encounter_id', $this->activeEncounterId)->where('status', 'pending')->exists()
+                && !Invoice::on('tenant')->where('encounter_id', $this->activeEncounterId)->where('status', 'draft')->exists()) {
+                app(BillingService::class)->createInvoice(
+                    patientId:   $entry->patient_id,
+                    branchId:    $entry->branch_id,
+                    createdBy:   $user->id,
+                    encounterId: $this->activeEncounterId,
+                );
+            }
+            $charges->syncDraft($this->activeEncounterId);
 
             $this->consultationService->completeConsultationAndTransition(
                 $note,
@@ -1238,6 +1222,7 @@ class DoctorDashboard extends Component
         $this->successMessage             = 'Procedure recorded.';
         $this->showDoctorProcedureForm    = false;
         $this->resetDoctorProcedureForm();
+        $this->dispatch('visit-charges-refresh');
     }
 
     // -------------------------------------------------------------------------

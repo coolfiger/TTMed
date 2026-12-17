@@ -54,6 +54,28 @@
             </div>
         </div>
 
+        {{-- Visit charges not yet on a bill --}}
+        @if($pendingCharges->isNotEmpty())
+            <div class="bg-amber-50 border border-amber-200 rounded-lg p-4" data-pending-charges>
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-sm font-semibold text-amber-900">{{ $pendingCharges->count() }} visit {{ Str::plural('charge', $pendingCharges->count()) }} not yet on a bill</p>
+                        <p class="text-xs text-amber-800 mt-0.5">Added by the doctor or nurse{{ $invoice->isDraft() ? '' : ' after this bill was finalized. A finalized bill is not changed, so these go on a follow-up bill' }}.</p>
+                        <ul class="mt-2 text-xs text-amber-900 space-y-0.5">
+                            @foreach($pendingCharges as $pc)
+                                <li>{{ $pc->parent_id ? '+ ' : '' }}{{ $pc->description }} × {{ $pc->quantity }} · ${{ number_format($pc->lineTotal() / 100, 2) }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    @if(auth()->guard('tenant')->user()?->hasPermission('billing.create'))
+                        <button wire:click="billPendingCharges" class="flex-shrink-0 px-3 py-2 rounded bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700">
+                            {{ $invoice->isDraft() ? 'Add to this bill' : 'Create follow-up bill' }}
+                        </button>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         {{-- Line items --}}
         <div class="bg-white border rounded-lg overflow-hidden">
             <table class="min-w-full divide-y divide-gray-200 text-sm">

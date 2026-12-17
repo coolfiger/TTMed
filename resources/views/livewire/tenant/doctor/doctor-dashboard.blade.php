@@ -861,6 +861,11 @@
                 </div>
             </div>
 
+            {{-- ── Visit charges: everything given or used, carried to the bill ── --}}
+            @if($activeEncounterId)
+                <livewire:tenant.billing.visit-charges :encounter-id="$activeEncounterId" source="doctor" wire:key="charges-{{ $activeEncounterId }}" />
+            @endif
+
             {{-- ── Diagnoses ── --}}
             <div class="bg-white rounded-xl border border-slate-200">
                 <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 rounded-t-xl flex items-center justify-between">

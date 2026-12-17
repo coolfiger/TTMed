@@ -277,6 +277,12 @@
                             </a>
                         </li>
                         <li>
+                            <a href="{{ route('tenant.settings.charges') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.charges') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Automatic Charges
+                            </a>
+                        </li>
+                        <li>
                             <a href="{{ route('tenant.settings.inventory') }}"
                                class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.inventory') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
                                 Inventory &amp; Purchasing

@@ -37,7 +37,15 @@
         {{-- Invoice summary --}}
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
 
+            @if($errorMessage && !$invoice)
+            <div class="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{{ $errorMessage }}</div>
+            @endif
             @if($invoice)
+            @if($otherBills > 0)
+            <div class="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-800">
+                This visit has {{ $otherBills }} more unpaid {{ Str::plural('bill', $otherBills) }} (items charged after the first bill was finalized). You'll be taken to {{ $otherBills > 1 ? 'them' : 'it' }} after this payment.
+            </div>
+            @endif
             {{-- Line items --}}
             <div>
                 <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Invoice {{ $invoice->invoice_number }}</p>

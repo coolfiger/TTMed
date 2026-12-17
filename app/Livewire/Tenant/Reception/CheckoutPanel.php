@@ -24,6 +24,7 @@ class CheckoutPanel extends Component
     public string $referenceNumber = '';
     public string $errorMessage   = '';
     public bool   $paid           = false;
+    public int    $otherBills     = 0;   // further unpaid bills for this visit (e.g. a follow-up bill)
 
     protected BillingService $billing;
     protected QueueService   $queue;
@@ -56,54 +57,26 @@ class CheckoutPanel extends Component
             return;
         }
 
-        // Find or create draft invoice for this encounter
-        $existing = Invoice::on('tenant')
-            ->where('encounter_id', $entry->encounter_id)
-            ->whereIn('status', ['draft', 'finalized', 'partially_paid'])
-            ->latest()
-            ->first();
-
         $user = auth()->guard('tenant')->user();
 
-        if ($existing) {
-            $this->invoice = $existing;
-        } else {
-            $this->invoice = $this->billing->createInvoice(
-                patientId:   $entry->patient_id,
-                branchId:    $entry->branch_id,
-                createdBy:   $user->id,
-                encounterId: $entry->encounter_id,
-            );
-
-            // Auto-load General Consultation service by visit type
-            $visitType = $entry->visit_type ?? 'walk_in';
-            $service   = Service::on('tenant')
-                ->where('is_active', true)
-                ->where(function ($q) use ($visitType) {
-                    $q->where('name', 'like', '%consultation%')
-                      ->orWhere('name', 'like', '%' . str_replace('_', ' ', $visitType) . '%');
-                })
-                ->orderByRaw("CASE WHEN name LIKE '%general%' THEN 0 ELSE 1 END")
-                ->first();
-
-            if ($service) {
-                $this->billing->addItem(
-                    invoice:        $this->invoice,
-                    serviceId:      $service->id,
-                    description:    $service->name,
-                    quantity:       1,
-                    unitPriceCents: $service->price,
-                    taxRate:        $service->taxable ? (float) $service->tax_rate : 0.0,
-                    discountCents:  0,
-                );
-                $this->invoice->refresh();
-            }
-
-            // Auto-finalize so payment can be collected immediately
-            if ($this->invoice->total > 0) {
-                $this->billing->finalizeInvoice($this->invoice, $user->id);
-                $this->invoice->refresh();
-            }
+        // Put everything charged during the visit onto the bill and finalize it. Charges that came in
+        // after an earlier bill was finalized land on a follow-up bill rather than altering it.
+        try {
+            $bills = app(\App\Billing\ChargeService::class)->billVisit(
+                $user, $entry->encounter_id, \App\Billing\ChargeService::defaultConsultationId($entry->visit_type));
+        } catch (\Throwable $e) {
+            report($e);
+            $this->errorMessage = 'The bill could not be prepared: ' . $e->getMessage();
+            $this->open = true;
+            return;
+        }
+        $this->invoice = $bills->first(fn ($b) => !$b->isDraft())
+            ?? Invoice::on('tenant')->where('encounter_id', $entry->encounter_id)->whereNotIn('status', ['cancelled', 'void'])->latest('id')->first();
+        $this->otherBills = max(0, $bills->reject(fn ($b) => $b->isDraft())->count() - 1);
+        if (!$this->invoice) {
+            $this->errorMessage = 'Nothing has been charged for this visit, and no consultation fee is set up on the price list.';
+            $this->open = true;
+            return;
         }
 
         $this->amountInput = number_format($this->invoice->amount_due / 100, 2);
@@ -153,7 +126,17 @@ class CheckoutPanel extends Component
             $this->invoice->refresh();
 
             // Transition queue entry to completed
-            if ($this->invoice->amount_due === 0) {
+            $next = $this->invoice->amount_due === 0
+                ? Invoice::on('tenant')->where('encounter_id', $entry->encounter_id)->whereIn('status', ['finalized', 'partially_paid'])
+                    ->where('amount_due', '>', 0)->orderBy('id')->first()
+                : null;
+            if ($next) {
+                // One bill settled; move straight on to the visit's next unpaid bill.
+                $this->invoice      = $next;
+                $this->otherBills   = max(0, $this->otherBills - 1);
+                $this->amountInput  = number_format($next->amount_due / 100, 2);
+                $this->errorMessage = 'Payment recorded. This visit has another bill: ' . $next->invoice_number . '.';
+            } elseif ($this->invoice->amount_due === 0) {
                 $this->queue->transition($entry, QueueEntry::STATUS_COMPLETED, $user->id, 'Checkout complete');
                 $this->paid = true;
             } else {

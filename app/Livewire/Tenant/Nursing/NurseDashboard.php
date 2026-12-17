@@ -517,6 +517,7 @@ class NurseDashboard extends Component
             $this->successMessage    = 'Procedure recorded.';
             $this->showProcedureForm = false;
             $this->resetProcedureForm();
+            $this->dispatch('visit-charges-refresh');
         } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         }

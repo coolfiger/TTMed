@@ -92,7 +92,7 @@ class NursingService
     ): NursingProcedure {
         $patientId = Encounter::on('tenant')->where('id', $encounterId)->value('patient_id');
 
-        return NursingProcedure::on('tenant')->create([
+        $proc = NursingProcedure::on('tenant')->create([
             'encounter_id'      => $encounterId,
             'patient_id'        => $patientId,
             'procedure_type'    => $procedureType,
@@ -104,6 +104,13 @@ class NursingService
             'site'              => $site,
             'performed_at'      => now(),
         ]);
+
+        // Charge it automatically when the centre has mapped this procedure type to a price-list item.
+        if ($user = \App\Models\Tenant\User::find($performedBy)) {
+            app(\App\Billing\ChargeService::class)->chargeForProcedure($user, $proc);
+        }
+
+        return $proc;
     }
 
     // -------------------------------------------------------------------------

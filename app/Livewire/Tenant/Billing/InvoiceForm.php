@@ -52,6 +52,7 @@ class InvoiceForm extends Component
         $this->patientId   = $patientId;
         $this->encounterId = $encounterId;
         $this->invoiceId   = $invoiceId;
+        $this->successMessage = (string) session('message', '');
 
         if ($invoiceId) {
             $this->invoice = Invoice::on('tenant')
@@ -166,6 +167,14 @@ class InvoiceForm extends Component
         }
 
         try {
+            // A line that came from the visit charge sheet is removed there too, so it is not re-billed at checkout.
+            $chargeId = InvoiceItem::on('tenant')->where('invoice_id', $this->invoice->id)->whereKey($itemId)->value('encounter_charge_id');
+            if ($chargeId) {
+                app(\App\Billing\ChargeService::class)->void(auth()->guard('tenant')->user(), $chargeId, "Removed from bill {$this->invoice->invoice_number}");
+                $this->invoice->refresh();
+                $this->successMessage = 'Item removed from the bill and the visit charges.';
+                return;
+            }
             $this->billingService->removeItem($this->invoice, $itemId);
             $this->invoice->refresh();
             $this->successMessage = 'Item removed.';
@@ -222,6 +231,31 @@ class InvoiceForm extends Component
         }
     }
 
+    /** Put visit charges that are not yet on a bill onto this draft, or onto a new follow-up bill. */
+    public function billPendingCharges(): void
+    {
+        $this->checkPermission('billing.create');
+        $this->errorMessage = '';
+        if (!$this->invoice?->encounter_id) return;
+        $charges = app(\App\Billing\ChargeService::class);
+        try {
+            if ($this->invoice->isDraft()) {
+                $charges->syncDraft($this->invoice->encounter_id);
+                $this->invoice->refresh();
+                $this->successMessage = 'Visit charges added to this bill.';
+                return;
+            }
+            $bills = $charges->billVisit(auth()->guard('tenant')->user(), $this->invoice->encounter_id, null, false);
+            $draft = $bills->first(fn ($b) => $b->isDraft());
+            if ($draft) {
+                session()->flash('message', "Follow-up bill {$draft->invoice_number} created for the later charges. Review it and finalize.");
+                $this->redirect(route('tenant.billing.invoice.edit', ['patientId' => $this->patientId, 'invoiceId' => $draft->id]));
+            }
+        } catch (\Throwable $e) {
+            $this->errorMessage = $e->getMessage();
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Helpers
     // -------------------------------------------------------------------------
@@ -253,7 +287,12 @@ class InvoiceForm extends Component
 
         $patient = Patient::on('tenant')->find($this->patientId);
 
+        $pendingCharges = $this->invoice?->encounter_id
+            ? app(\App\Billing\ChargeService::class)->pending($this->invoice->encounter_id)
+            : collect();
+
         return view('livewire.tenant.billing.invoice-form', [
+            'pendingCharges' => $pendingCharges,
             'items'   => $items,
             'patient' => $patient,
         ]);
