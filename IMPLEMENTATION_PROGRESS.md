@@ -6,7 +6,10 @@ All twelve planned phases are complete and in production. Since go-live the syst
 
 The test suite has 363 feature tests. 360 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
 
-**Next up:** inventory phases 2 and 3 (on hold), which include deducting stock when items are charged on a visit.
+**Next up:**
+
+- **Migration from other medical software.** Saved import profiles for centres switching from other medical software: that system's export columns pre-matched, a guided migration screen that runs the files in order, a reconciliation report (records in, imported, skipped and why), and the import types Data Import does not cover yet (future appointments, outstanding balances, past bills, prescription history, corporate accounts). Waiting on a sample backup or export from a switching clinic, received with that clinic's written authorisation and handled as patient data.
+- **Inventory phases 2 and 3** (on hold), which include deducting stock when items are charged on a visit.
 
 ---
 
