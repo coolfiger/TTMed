@@ -26,6 +26,12 @@ Platform staff do not automatically see patient records. Any support access to a
 
 **Modules.** A switchboard turns optional features on or off per centre: the specialty modules, the AI scribe, evidence search and record imports.
 
+**Data import.** Settings → Data Import moves a centre's existing data over from its previous system using spreadsheets (.xlsx or .csv, up to 10,000 rows per file). There are fifteen kinds of import: insurance companies, patients, allergies, medical conditions, medicines, past surgeries, family history, vital signs, past visits, vaccines given, past lab results, suppliers, inventory items, opening stock and the price list. Each kind has a downloadable Excel and CSV template, and the Excel template has an instructions sheet listing every column with an example. Files from another system don't need to match the template: after upload, TTMed matches columns by name (including common alternatives like "Surname", "DOB" or "Chart No") and the person confirms or changes each match against sample values from the file.
+
+Every row is checked before anything is saved. Each row ends up as ready, already in TTMed, needs a decision, or has errors, and each error says exactly what is wrong. Nothing that already exists is changed. A patient whose ID number is already in TTMed is skipped. A patient who only looks similar (same name, same surname and date of birth, same phone, email, or the same ID number under another document type) is shown next to the possible matches, and the person chooses: same person (link), different person (import as new), or skip. Rows repeated within the file are caught too. History rows must match exactly one active patient, by TTMed patient number, the old system's patient ID, ID number, or name plus date of birth, and a number that points at a different person is an error, never a guess. When a patient already has history of that kind, the person chooses per patient (or for the whole file) whether to add to it or skip. Items already on the record are skipped. Inventory items with an existing code or barcode are skipped rather than updated. Opening stock is never loaded twice for the same lot and location. Past visits, vaccines and lab results go to the read-only External Records tab and never become TTMed consultations or signed notes.
+
+Checking and importing run in small batches with a progress bar, so large files don't time out. Each import has a status and per-row results that can be filtered and searched. The rows to fix, or the full results, download as CSV with the original columns so the file can be corrected and uploaded again; rows that already made it in then show as "already in TTMed". An import can be cancelled before it starts (nothing is written) or stopped part-way. Uploads are deleted as soon as they are read. Imports need the "Import data from other systems" permission (administrators and managers), plus the normal permission for each kind of data, such as medical history access for history files.
+
 ---
 
 ## Patients
@@ -76,7 +82,7 @@ The doctor's dashboard has three panels: the queue, the consultation and the pat
 
 **AI and evidence (optional).** An AI scribe can listen to the consultation (transcribed locally with Whisper, or in the cloud) and draft the note for the doctor to review. PubMed search and an OpenEvidence link help with clinical questions. Audio and transcripts are cleared on a schedule.
 
-**Record imports.** Records can be pulled from connected EMR/EHR systems into a staging area. Confident patient matches are imported, and the rest wait for review.
+**Record imports.** Records can be pulled from connected EMR/EHR systems into a staging area. Confident patient matches are imported, and the rest wait for review. For a one-off move from a previous system, use Data Import (see Medical centre setup).
 
 ## Prescriptions, documents and certificates
 

@@ -200,7 +200,8 @@
                         || request()->routeIs('tenant.users.*')
                         || request()->routeIs('tenant.roles.*')
                         || request()->routeIs('tenant.branches.*')
-                        || request()->routeIs('tenant.services.*');
+                        || request()->routeIs('tenant.services.*')
+                        || request()->routeIs('tenant.data-import.*');
                 @endphp
                 <li x-data="{ open: {{ $inSettings ? 'true' : 'false' }} }">
                     <button @click="collapsed ? (collapsed = false) : (open = !open)"
@@ -269,6 +270,14 @@
                                 Specialties
                             </a>
                         </li>
+                        @if($user?->hasPermission('data.import'))
+                        <li>
+                            <a href="{{ route('tenant.data-import.index') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.data-import.*') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                Data Import
+                            </a>
+                        </li>
+                        @endif
                         @if($user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.patient-ids') }}"

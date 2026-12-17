@@ -160,6 +160,7 @@ class TenantDefaultRolesSeeder extends Seeder
             ['slug' => 'settings.view',             'module' => 'settings',      'name' => 'View settings'],
             ['slug' => 'settings.manage',           'module' => 'settings',      'name' => 'Manage settings'],
             ['slug' => 'integrations.review',       'module' => 'settings',      'name' => 'Review and import external EMR/EHR records'],
+            ['slug' => 'data.import',               'module' => 'settings',      'name' => 'Import data from other systems (spreadsheets)'],
             ['slug' => 'ai_scribe.use',             'module' => 'consultation',  'name' => 'Use the AI scribe in consultations'],
             // User management
             ['slug' => 'users.view',                'module' => 'users',         'name' => 'View users'],
@@ -233,7 +234,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'inventory.view', 'inventory.manage', 'inventory.count',
             'purchasing.view', 'purchasing.create', 'purchasing.approve', 'purchasing.receive',
             'shifts.approve',
-            'integrations.review',
+            'integrations.review', 'data.import',
         ]);
 
         return [

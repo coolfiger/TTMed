@@ -220,6 +220,15 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::middleware('permission:integrations.review')->group(function () {
             Route::get('/integrations/review', RecordImportReview::class)->name('tenant.integrations.review');
         });
+        // Spreadsheet imports from a previous system. Each import type checks its own extra permission.
+        Route::middleware('permission:data.import')->group(function () {
+            Route::get('/settings/data-import', \App\Livewire\Tenant\DataImport\DataImportCentre::class)->name('tenant.data-import.index');
+            Route::get('/settings/data-import/{id}', \App\Livewire\Tenant\DataImport\DataImportShow::class)->name('tenant.data-import.show')->whereNumber('id');
+            Route::get('/settings/data-import/{id}/report', [\App\Http\Controllers\Tenant\DataImportFileController::class, 'report'])
+                ->name('tenant.data-import.report')->whereNumber('id')->middleware('throttle:30,1');
+            Route::get('/settings/data-import/template/{type}.{format}', [\App\Http\Controllers\Tenant\DataImportFileController::class, 'template'])
+                ->name('tenant.data-import.template')->where(['type' => '[a-z_]+', 'format' => 'csv|xlsx']);
+        });
 
         // Staff management
         Route::middleware('permission:staff.view')->group(function () {

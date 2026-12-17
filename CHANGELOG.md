@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 17 December 2026
 
+**Data import.** New Settings → Data Import screen for bringing a centre's existing data over from another system using Excel or CSV files. It covers patients, eight kinds of patient history, insurance companies, suppliers, inventory items, opening stock and the price list, with downloadable templates for each. Columns are matched automatically and confirmed by the person importing. Every row is checked and shown before anything is saved. Records already in TTMed are never changed, duplicates are skipped, and possible patient matches and patients who already have history wait for a decision (link, import as new, add or skip). Per-import status, per-row results, and downloadable rows to fix are included. Adds the `data.import` permission, given to administrators and managers.
+
 **Compare files.** A "Compare files" button on the patient file and the doctor's patient panel lets you pick any two files from the patient's record (imaging, documents, lab attachments) across all visits and view them side by side, with zoom, pan, linked zoom, swap and invert. It replaces the old comparison, which only worked for two imaging reports.
 **Fixed:** imaging uploaded from the patient file never displayed. It was stored with a path the viewer didn't check, and every file was served as a PDF even when it was a JPG X-ray. All patient files now stream through one permission-checked, audited route.
 

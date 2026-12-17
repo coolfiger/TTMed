@@ -1,6 +1,6 @@
 # TTMed — Medical Practice Management System
 
-TTMed is a multi-tenant SaaS platform for private medical centres in Trinidad and Tobago. A centre subscribes, gets its own subdomain and its own database, and runs its whole day in one place: registration and the queue, nursing triage, the doctor's consultation, prescriptions and documents, billing and cash, laboratory and imaging, inventory and purchasing, and reporting.
+TTMed is a multi-tenant SaaS platform for private medical centres in Trinidad and Tobago. A centre subscribes, gets its own subdomain and its own database, and runs its whole day in one place: registration and the queue, nursing triage, the doctor's consultation, prescriptions and documents, billing and cash, laboratory and imaging, inventory and purchasing, and reporting. A new centre can bring its patients, patient history, inventory and price list over from its previous system with the spreadsheet importer.
 
 Each medical centre is completely isolated from every other one. Every request, query, file and background job runs inside the correct centre's context, and platform administrators do not get automatic access to patient records.
 
@@ -17,6 +17,7 @@ For what the system does, module by module, see [FEATURES.md](FEATURES.md). For 
 | Cache and queues | Redis 7, Laravel Horizon |
 | Real-time | Laravel Reverb (WebSockets) |
 | PDF | DomPDF, rendered from editable templates |
+| Spreadsheets | OpenSpout (reads and writes .xlsx for Data Import) |
 | Charts | Chart.js (self-hosted), used for growth charts and reports |
 | AI | Anthropic Claude (AI scribe, optional), local Whisper for transcription (optional) |
 | Error tracking | Sentry |

@@ -30,9 +30,9 @@ Configure SSL via HestiaCP's Let's Encrypt integration.
 
 In HestiaCP → Web → (domain) → PHP version, select PHP 8.3.
 
-Required PHP extensions (verify all are enabled):
+Required PHP extensions (verify all are enabled; zip, xml and fileinfo are also needed to read Excel files in Data Import):
 ```
-pdo_mysql, mbstring, xml, bcmath, json, curl,
+pdo_mysql, mbstring, xml (with dom and xmlreader), bcmath, json, curl,
 openssl, zip, gd, intl, exif, fileinfo, redis
 ```
 
