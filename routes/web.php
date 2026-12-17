@@ -226,6 +226,9 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
             Route::get('/settings/data-import/{id}', \App\Livewire\Tenant\DataImport\DataImportShow::class)->name('tenant.data-import.show')->whereNumber('id');
             Route::get('/settings/data-import/{id}/report', [\App\Http\Controllers\Tenant\DataImportFileController::class, 'report'])
                 ->name('tenant.data-import.report')->whereNumber('id')->middleware('throttle:30,1');
+            Route::get('/settings/data-import/migrations/{id}', \App\Livewire\Tenant\DataImport\DataMigrationShow::class)->name('tenant.data-import.migrations.show')->whereNumber('id');
+            Route::get('/settings/data-import/migrations/{id}/report', [\App\Http\Controllers\Tenant\DataImportFileController::class, 'migrationReport'])
+                ->name('tenant.data-import.migrations.report')->whereNumber('id')->middleware('throttle:30,1');
             Route::get('/settings/data-import/template/{type}.{format}', [\App\Http\Controllers\Tenant\DataImportFileController::class, 'template'])
                 ->name('tenant.data-import.template')->where(['type' => '[a-z_]+', 'format' => 'csv|xlsx']);
         });

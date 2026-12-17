@@ -5,7 +5,9 @@ namespace App\Livewire\Tenant\DataImport;
 use App\DataImport\ImportEngine;
 use App\DataImport\ImportException;
 use App\DataImport\ImportTypes;
+use App\DataImport\MigrationService;
 use App\Models\Tenant\DataImport;
+use App\Models\Tenant\DataMigration;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -23,6 +25,12 @@ class DataImportCentre extends Component
     public $file = null;
     public string $sourceName = '';
     public string $error = '';
+
+    // New guided migration
+    public bool $showMigrationForm = false;
+    public string $migrationName = '';
+    public string $migrationSource = '';
+    public array $migrationTypes = [];
 
     public function mount(): void
     {
@@ -70,11 +78,34 @@ class DataImportCentre extends Component
         return $this->redirectRoute('tenant.data-import.show', ['id' => $imp->id], navigate: false);
     }
 
+    public function openMigrationForm(): void
+    {
+        $this->authorizeAccess();
+        $this->showMigrationForm = true;
+        $this->migrationSource = $this->sourceName;
+        $this->migrationTypes = collect(ImportTypes::forUser($this->user()))->flatMap(fn ($g) => array_keys($g))->values()->all();
+    }
+
+    public function startMigration(MigrationService $service)
+    {
+        $this->authorizeAccess();
+        $this->error = '';
+        try {
+            $allowed = collect(ImportTypes::forUser($this->user()))->flatMap(fn ($g) => array_keys($g))->all();
+            $m = $service->create($this->user(), $this->migrationName, $this->migrationSource, array_values(array_intersect($this->migrationTypes, $allowed)));
+        } catch (ImportException $e) {
+            $this->error = $e->getMessage();
+            return null;
+        }
+        return $this->redirectRoute('tenant.data-import.migrations.show', ['id' => $m->id], navigate: false);
+    }
+
     public function render()
     {
         $groups = ImportTypes::forUser($this->user());
         $current = $this->type && ImportTypes::has($this->type) && ImportTypes::allowed($this->user(), ImportTypes::get($this->type)) ? ImportTypes::get($this->type) : null;
         $imports = DataImport::with('creator:id,name')->latest('id')->paginate(15);
-        return view('livewire.tenant.data-import.data-import-centre', compact('groups', 'current', 'imports'));
+        $migrations = DataMigration::with('creator:id,name')->latest('id')->limit(10)->get();
+        return view('livewire.tenant.data-import.data-import-centre', compact('groups', 'current', 'imports', 'migrations'));
     }
 }

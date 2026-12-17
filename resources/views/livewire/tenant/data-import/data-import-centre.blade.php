@@ -17,6 +17,65 @@
             <p class="mt-1 text-blue-800">Suggested order for a new centre: insurance companies, patients, then the patient history files, then suppliers, inventory items, opening stock and the price list.</p>
         </div>
 
+        @if($groups)
+        <section class="bg-white rounded-xl border border-slate-200 p-5" data-migration-card>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="text-base font-bold text-slate-900">Moving a whole centre from other medical software?</h2>
+                    <p class="text-sm text-slate-600 mt-0.5">A guided migration lays out every file in the right order, remembers how that system's columns match TTMed, and keeps a reconciliation of every row so you can sign off with confidence.</p>
+                </div>
+                @unless($showMigrationForm)
+                    <button type="button" wire:click="openMigrationForm" class="btn btn-primary btn-sm" data-start-migration>Start a guided migration</button>
+                @endunless
+            </div>
+
+            @if($showMigrationForm)
+                <form wire:submit="startMigration" class="mt-4 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+                    @if($error)<div class="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-800">{{ $error }}</div>@endif
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-600 mb-1">Previous system's name</span>
+                            <input type="text" wire:model="migrationSource" maxlength="120" required placeholder="The software the centre used before" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" data-migration-source>
+                        </label>
+                        <label class="block">
+                            <span class="block text-xs font-medium text-slate-600 mb-1">Name for this migration (optional)</span>
+                            <input type="text" wire:model="migrationName" maxlength="150" placeholder="e.g. Move from old system, Jan 2027" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        </label>
+                    </div>
+                    <fieldset>
+                        <legend class="text-xs font-medium text-slate-600 mb-2">What is coming across? Untick anything the old system doesn't have.</legend>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3">
+                            @foreach($groups as $group => $types)
+                                <div>
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{{ $group }}</p>
+                                    @foreach($types as $k => $t)
+                                        <label class="mt-1 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" wire:model="migrationTypes" value="{{ $k }}" class="rounded border-slate-300"> {{ $t->label() }}</label>
+                                    @endforeach
+                                </div>
+                            @endforeach
+                        </div>
+                    </fieldset>
+                    <div class="flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm">Create migration checklist</button>
+                        <button type="button" wire:click="$set('showMigrationForm', false)" class="btn btn-secondary btn-sm">Cancel</button>
+                    </div>
+                </form>
+            @endif
+
+            @if($migrations->isNotEmpty())
+                <ul class="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                    @foreach($migrations as $mg)
+                        <li class="py-2 flex flex-wrap items-center justify-between gap-2 text-sm" wire:key="mig-{{ $mg->id }}">
+                            <span class="min-w-0"><span class="font-medium text-slate-800">{{ $mg->name }}</span>
+                                <span class="text-slate-500"> · from {{ $mg->source_name }} · {{ $mg->created_at->format('d M Y') }} · {{ \App\Models\Tenant\DataMigration::STATUSES[$mg->status] ?? $mg->status }}</span></span>
+                            <a href="{{ route('tenant.data-import.migrations.show', $mg->id) }}" class="font-medium text-blue-600 hover:underline">{{ $mg->isOpen() ? 'Continue' : 'View' }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+        @endif
+
         @if(!$groups)
             <div class="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-900">Your role does not allow any kind of import. Ask an administrator.</div>
         @else

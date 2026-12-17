@@ -2,13 +2,13 @@
 
 ## Current status (17 December 2026)
 
-All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
+All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems with a guided migration for whole centres. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
 
-The test suite has 363 feature tests. 360 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
+The test suite has 369 feature tests. 366 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
 
 **Next up:**
 
-- **Migration from other medical software.** Saved import profiles for centres switching from other medical software: that system's export columns pre-matched, a guided migration screen that runs the files in order, a reconciliation report (records in, imported, skipped and why), and the import types Data Import does not cover yet (future appointments, outstanding balances, past bills, prescription history, corporate accounts). Waiting on a sample backup or export from a switching clinic, received with that clinic's written authorisation and handled as patient data.
+- **Migration from other medical software.** The guided migration screen, saved column matches per previous system and the reconciliation report are built and tested. Still to do: a ready-made profile for a specific system's export, and the import types Data Import does not cover yet (future appointments, outstanding balances, past bills, prescription history, corporate accounts). Waiting on a sample backup or export from a switching clinic, received with that clinic's written authorisation and handled as patient data.
 - **Inventory phases 2 and 3** (on hold), which include deducting stock when items are charged on a visit.
 
 ---

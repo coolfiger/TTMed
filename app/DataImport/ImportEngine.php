@@ -3,7 +3,9 @@
 namespace App\DataImport;
 
 use App\Models\Tenant\DataImport;
+use App\Models\Tenant\DataImportProfile;
 use App\Models\Tenant\DataImportRow;
+use App\Models\Tenant\DataMigration;
 use App\Models\Tenant\ExternalRecordSource;
 use App\Models\Tenant\User;
 use App\Services\AuditService;
@@ -25,22 +27,32 @@ class ImportEngine
 
     public function __construct(private AuditService $audit) {}
 
-    public function start(User $user, string $typeKey, string $path, string $fileName, ?string $sourceName = null): DataImport
+    public function start(User $user, string $typeKey, string $path, string $fileName, ?string $sourceName = null, ?DataMigration $migration = null): DataImport
     {
         $this->require($user, 'data.import');
         $type = ImportTypes::get($typeKey);
         if (!ImportTypes::allowed($user, $type)) throw new ImportException('You do not have permission for this kind of import.');
+        if ($migration) {
+            if (!$migration->isOpen()) throw new ImportException('This migration is closed.');
+            if (!in_array($type->key(), $migration->stepTypes(), true)) throw new ImportException('That kind of data is not part of this migration.');
+            $sourceName = $migration->source_name;
+        }
 
         $sheet = (new SpreadsheetReader())->read($path, $fileName);
         $options = ['date_order' => 'dmy'];
         foreach ($type->settings() as $k => [, , $default]) $options[$k] = $default;
 
-        return DB::connection('tenant')->transaction(function () use ($user, $type, $sheet, $fileName, $sourceName, $options) {
+        // A file from a system we have imported from before is matched the way the person matched it last time.
+        $sourceName = Values::text($sourceName, 120);
+        [$mapping, $fromProfile] = $this->mappingFor($type, $sheet['headers'], $sourceName);
+        if ($fromProfile) $options = array_merge($options, array_intersect_key($fromProfile->options ?? [], array_flip(['date_order', 'existing_history'])));
+
+        return DB::connection('tenant')->transaction(function () use ($user, $type, $sheet, $fileName, $sourceName, $options, $mapping, $fromProfile, $migration) {
             $imp = DataImport::create([
                 'type' => $type->key(), 'status' => 'mapping', 'file_name' => mb_substr($fileName, 0, 255),
-                'source_name' => $type->usesSource() ? (Values::text($sourceName, 120) ?? 'Previous system') : null,
-                'headers' => $sheet['headers'], 'mapping' => $this->autoMap($type, $sheet['headers']), 'options' => $options,
-                'total_rows' => count($sheet['rows']), 'created_by' => $user->id,
+                'source_name' => $type->usesSource() ? ($sourceName ?? 'Previous system') : $sourceName,
+                'headers' => $sheet['headers'], 'mapping' => $mapping, 'options' => $options + ['profile_used' => (bool) $fromProfile],
+                'total_rows' => count($sheet['rows']), 'created_by' => $user->id, 'migration_id' => $migration?->id,
             ]);
             $now = now();
             foreach (array_chunk($sheet['rows'], 500, true) as $chunk) {
@@ -52,9 +64,28 @@ class ImportEngine
             }
             $this->recount($imp);
             $this->audit->logTenant('data_import.uploaded', 'data_import', $imp->id, null,
-                ['type' => $type->key(), 'file' => $imp->file_name, 'rows' => $imp->total_rows]);
+                ['type' => $type->key(), 'file' => $imp->file_name, 'rows' => $imp->total_rows, 'migration_id' => $migration?->id]);
             return $imp;
         });
+    }
+
+    /** @return array{0: array, 1: ?DataImportProfile} the saved matching for this source and type where it fits, then automatic matching */
+    public function mappingFor(ImportType $type, array $headers, ?string $sourceName): array
+    {
+        $auto = $this->autoMap($type, $headers);
+        $key = DataImportProfile::keyFor($sourceName);
+        $profile = $key ? DataImportProfile::where('source_key', $key)->where('type', $type->key())->first() : null;
+        if (!$profile) return [$auto, null];
+        $columns = $type->columns();
+        $map = [];
+        foreach ($profile->mapping ?? [] as $field => $header) {
+            if (isset($columns[$field]) && in_array($header, $headers, true)) $map[$field] = $header;
+        }
+        if (!$map) return [$auto, null];
+        foreach ($auto as $field => $header) {
+            if (!isset($map[$field]) && !in_array($header, $map, true)) $map[$field] = $header;
+        }
+        return [$map, $profile];
     }
 
     /** Matches file headers to fields by name and the type's known alternative names. */
@@ -111,6 +142,9 @@ class ImportEngine
             $opts[$k] = $v;
         }
 
+        // A file in a guided migration always belongs to that migration's previous system.
+        if ($imp->migration_id) $options['source_name'] = $imp->source_name;
+
         $sourceId = null;
         if ($type->usesSource()) {
             $name = Values::text($options['source_name'] ?? $imp->source_name, 120) ?? 'Previous system';
@@ -121,8 +155,15 @@ class ImportEngine
             $imp->source_name = $source->name;
         }
 
-        DB::connection('tenant')->transaction(function () use ($imp, $clean, $opts, $sourceId) {
+        $opts['profile_used'] = (bool) $imp->option('profile_used');
+        DB::connection('tenant')->transaction(function () use ($imp, $clean, $opts, $sourceId, $user) {
             $imp->update(['mapping' => $clean, 'options' => $opts, 'source_id' => $sourceId, 'status' => 'checking', 'cursor' => 0, 'error' => null]);
+            if ($key = DataImportProfile::keyFor($imp->source_name)) {
+                DataImportProfile::updateOrCreate(['source_key' => $key, 'type' => $imp->type], [
+                    'mapping' => $clean, 'updated_by' => $user->id,
+                    'options' => array_intersect_key($opts, array_flip(['date_order', 'existing_history'])),
+                ]);
+            }
             DataImportRow::where('import_id', $imp->id)->update(['status' => 'new', 'data' => null, 'decision_type' => null, 'decision' => null,
                 'candidates' => null, 'patient_id' => null, 'target_id' => null, 'dedupe_key' => null, 'message' => null, 'decided_by' => null]);
         });

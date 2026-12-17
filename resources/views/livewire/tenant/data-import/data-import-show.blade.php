@@ -30,9 +30,13 @@
     <div class="page-topbar">
         <div class="min-w-0">
             <h1 class="text-lg font-bold">Import: {{ $type->label() }}</h1>
-            <p class="text-xs mt-0.5 opacity-50 truncate">{{ $imp->file_name }} · {{ number_format($imp->total_rows) }} rows · uploaded {{ $imp->created_at->format('d M Y H:i') }} by {{ $imp->creator?->name }}@if($imp->source_name) · from {{ $imp->source_name }}@endif</p>
+            <p class="text-xs mt-0.5 opacity-50 truncate">{{ $imp->file_name }} · {{ number_format($imp->total_rows) }} {{ $imp->total_rows === 1 ? 'row' : 'rows' }} · uploaded {{ $imp->created_at->format('d M Y H:i') }} by {{ $imp->creator?->name }}@if($imp->source_name) · from {{ $imp->source_name }}@endif</p>
         </div>
-        <a href="{{ route('tenant.data-import.index') }}" class="text-sm font-medium opacity-80 hover:opacity-100">All imports →</a>
+        @if($imp->migration_id)
+            <a href="{{ route('tenant.data-import.migrations.show', $imp->migration_id) }}" class="text-sm font-medium opacity-80 hover:opacity-100" data-back-to-migration>Back to migration →</a>
+        @else
+            <a href="{{ route('tenant.data-import.index') }}" class="text-sm font-medium opacity-80 hover:opacity-100">All imports →</a>
+        @endif
     </div>
 
     <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
@@ -47,6 +51,7 @@
 
         @if($message)<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">{{ $message }}</div>@endif
         @if($error)<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800" data-error>{{ $error }}</div>@endif
+        @if($imp->status === 'mapping' && $imp->option('profile_used'))<div class="rounded-lg bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm text-blue-900" data-profile-used>Columns were matched using what you confirmed last time for {{ $imp->source_name }}. Check them, then continue.</div>@endif
         @if($imp->error)<div class="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-sm text-amber-900">{{ $imp->error }}</div>@endif
 
         {{-- 1. Column matching --}}
@@ -106,7 +111,11 @@
                     @if($type->usesSource())
                         <label class="flex flex-wrap items-center gap-3">
                             <span class="w-72 text-sm text-slate-700">Previous system's name</span>
-                            <input type="text" wire:model="options.source_name" maxlength="120" class="{{ $sel }} w-64">
+                            @if($imp->migration_id)
+                                <span class="text-sm font-medium text-slate-800">{{ $imp->source_name }} <span class="text-xs font-normal text-slate-500">(set by the migration)</span></span>
+                            @else
+                                <input type="text" wire:model="options.source_name" maxlength="120" class="{{ $sel }} w-64">
+                            @endif
                         </label>
                     @endif
                 </section>

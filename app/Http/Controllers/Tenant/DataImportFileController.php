@@ -7,7 +7,9 @@ use App\DataImport\ImportException;
 use App\DataImport\ImportTypes;
 use App\DataImport\TemplateBuilder;
 use App\Http\Controllers\Controller;
+use App\DataImport\MigrationService;
 use App\Models\Tenant\DataImport;
+use App\Models\Tenant\DataMigration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -38,6 +40,21 @@ class DataImportFileController extends Controller
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$name}\"",
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function migrationReport(int $id, MigrationService $service)
+    {
+        $m = DataMigration::findOrFail($id);
+        try {
+            $csv = $service->reportCsv($m, Auth::guard('tenant')->user());
+        } catch (ImportException) {
+            abort(403);
+        }
+        return response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="migration-' . $m->id . '-reconciliation.csv"',
             'Cache-Control' => 'no-store, private',
         ]);
     }
