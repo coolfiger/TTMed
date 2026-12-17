@@ -41,6 +41,33 @@ class PatientNumberService
         });
     }
 
+    /** The numbering in force now: prefix, digits and the last number handed out. Nothing is written. */
+    public function current(): array
+    {
+        $seq = DB::connection('tenant')->table('patient_number_sequences')->first();
+        $settings = app(CentreSettingsService::class);
+        return [
+            'prefix' => $seq->prefix ?? (string) $settings->get('patient_number.prefix', 'PT'),
+            'pad_length' => (int) ($seq->pad_length ?? $settings->get('patient_number.pad_length', 6)),
+            'last_number' => (int) ($seq->last_number ?? 0),
+        ];
+    }
+
+    /** The number the next new patient would get with this prefix and length, skipping numbers already taken. Nothing is written. */
+    public function preview(?string $prefix = null, ?int $padLength = null): string
+    {
+        $cur = $this->current();
+        $prefix = strtoupper($prefix ?? $cur['prefix']);
+        $pad = $padLength ?? $cur['pad_length'];
+        $db = DB::connection('tenant');
+        $next = $cur['last_number'];
+        do {
+            $next++;
+            $number = $prefix . '-' . str_pad((string) $next, $pad, '0', STR_PAD_LEFT);
+        } while ($db->table('patients')->where('patient_number', $number)->exists());
+        return $number;
+    }
+
     public function configure(string $prefix, int $padLength = 6): void
     {
         DB::connection('tenant')

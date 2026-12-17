@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 17 December 2026
 
+**Patient number format setting.** Settings → Patient IDs now sets the prefix and number of digits for new patient numbers, with a live preview of the next one. Existing patients are not renumbered. Before this the prefix could not be changed in the app, so every centre's new patients got PT numbers.
+
 **Guided migration.** Data Import now has a guided migration for centres moving from other medical software: a checklist of import steps in dependency order, saved column matches per previous system (the second file from the same system is matched automatically), a reconciliation of every row with CSV download, and complete, reopen and abandon actions. Files in a migration keep the migration's source name. New tables `data_migrations` and `data_import_profiles`, and `data_imports.migration_id`.
 
 **Data import.** New Settings → Data Import screen for bringing a centre's existing data over from another system using Excel or CSV files. It covers patients, eight kinds of patient history, insurance companies, suppliers, inventory items, opening stock and the price list, with downloadable templates for each. Columns are matched automatically and confirmed by the person importing. Every row is checked and shown before anything is saved. Records already in TTMed are never changed, duplicates are skipped, and possible patient matches and patients who already have history wait for a decision (link, import as new, add or skip). Per-import status, per-row results, and downloadable rows to fix are included. Adds the `data.import` permission, given to administrators and managers. Deployed to production the same day.

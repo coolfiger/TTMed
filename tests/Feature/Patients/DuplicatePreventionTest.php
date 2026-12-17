@@ -374,6 +374,25 @@ class DuplicatePreventionTest extends TestCase
         Livewire::actingAs($this->rec, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)->assertForbidden();
     }
 
+    public function test_patient_number_format_is_set_on_the_settings_page_and_only_affects_new_patients(): void
+    {
+        $admin = $this->user(['settings.manage']);
+        $numbers = app(\App\Services\PatientNumberService::class);
+        $this->assertSame('PT-000002', $numbers->generate(), 'default format, skipping the number Asha already has');
+
+        Livewire::actingAs($admin, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)
+            ->assertSet('numberPrefix', 'PT')->assertSet('numberLength', 6)
+            ->set('numberPrefix', 'sh-v')->call('saveNumbers')->assertHasErrors('numberPrefix')
+            ->set('numberPrefix', 'shv')->set('numberLength', 3)->call('saveNumbers')->assertHasErrors('numberLength')
+            ->set('numberLength', 5)->assertSee('SHV-00003')
+            ->call('saveNumbers')->assertHasNoErrors()->assertSee('The next new patient gets SHV-00003');
+
+        $this->assertSame('SHV-00003', $numbers->generate());
+        $this->assertSame('PT-000001', $this->asha->fresh()->patient_number, 'existing patients keep their numbers');
+        $this->assertSame('SHV', app(\App\Services\CentreSettingsService::class)->get('patient_number.prefix'));
+        Livewire::actingAs($this->rec, 'tenant')->test(\App\Livewire\Tenant\Settings\PatientIdSettings::class)->assertForbidden();
+    }
+
     public function test_self_registration_applies_the_same_rules(): void
     {
         $t = Str::random(40);

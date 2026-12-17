@@ -5,6 +5,7 @@ namespace App\Livewire\Tenant\Settings;
 use App\Patients\PatientIdentity;
 use App\Services\AuditService;
 use App\Services\CentreSettingsService;
+use App\Services\PatientNumberService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -18,11 +19,19 @@ class PatientIdSettings extends Component
     public array $rules = [];
     public string $saved = '';
 
+    // Patient numbers (TTMed's own number for each new patient)
+    public string $numberPrefix = 'PT';
+    public int $numberLength = 6;
+    public string $numberSaved = '';
+
     public const KINDS = ['national_id' => 'National ID', 'drivers_permit' => "Driver's permit", 'passport' => 'Passport', 'foreign' => 'Foreign resident (any document)'];
 
-    public function mount(CentreSettingsService $s): void
+    public function mount(CentreSettingsService $s, PatientNumberService $numbers): void
     {
         abort_unless(Auth::guard('tenant')->user()?->hasPermission('settings.manage'), 403);
+        $cur = $numbers->current();
+        $this->numberPrefix = $cur['prefix'];
+        $this->numberLength = $cur['pad_length'];
         $this->required = (bool) $s->get('patient_id.required', true);
         $this->optionalUnder = (int) $s->get('patient_id.optional_under', PatientIdentity::DEFAULT_OPTIONAL_UNDER);
         foreach (array_keys(self::KINDS) as $k) {
@@ -67,8 +76,36 @@ class PatientIdSettings extends Component
         $this->saved = 'Saved. New and edited patients now follow these rules.';
     }
 
-    public function render()
+    private function numberRules(): array
     {
-        return view('livewire.tenant.settings.patient-id-settings', ['kinds' => self::KINDS, 'charOptions' => PatientIdentity::CHARS]);
+        return [
+            'numberPrefix' => ['required', 'string', 'min:1', 'max:6', 'regex:/^[A-Za-z0-9]+$/'],
+            'numberLength' => 'required|integer|min:4|max:10',
+        ];
+    }
+
+    public function saveNumbers(PatientNumberService $numbers, AuditService $audit): void
+    {
+        abort_unless(Auth::guard('tenant')->user()?->hasPermission('settings.manage'), 403);
+        $this->numberSaved = '';
+        $this->numberPrefix = strtoupper(trim($this->numberPrefix));
+        $this->validate($this->numberRules(), ['numberPrefix.regex' => 'The prefix can only use letters and numbers.'],
+            ['numberPrefix' => 'prefix', 'numberLength' => 'number of digits']);
+        $before = $numbers->current();
+        $numbers->configure($this->numberPrefix, $this->numberLength);
+        $audit->logTenant('settings.patient_numbers_updated', null, null,
+            ['prefix' => $before['prefix'], 'pad_length' => $before['pad_length']],
+            ['prefix' => $this->numberPrefix, 'pad_length' => $this->numberLength], 'Changed patient number format');
+        $this->numberSaved = 'Saved. The next new patient gets ' . $numbers->preview() . '. Existing patients keep their numbers.';
+    }
+
+    public function render(PatientNumberService $numbers)
+    {
+        $valid = preg_match('/^[A-Za-z0-9]{1,6}$/', trim($this->numberPrefix)) && $this->numberLength >= 4 && $this->numberLength <= 10;
+        return view('livewire.tenant.settings.patient-id-settings', [
+            'kinds' => self::KINDS, 'charOptions' => PatientIdentity::CHARS,
+            'nextNumber' => $valid ? $numbers->preview(trim($this->numberPrefix), $this->numberLength) : null,
+            'numbering' => $numbers->current(),
+        ]);
     }
 }

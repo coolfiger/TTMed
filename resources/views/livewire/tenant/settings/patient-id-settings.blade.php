@@ -6,10 +6,33 @@
     <div class="page-topbar">
         <div>
             <h1 class="text-lg font-bold">Patient IDs</h1>
-            <p class="text-xs mt-0.5 opacity-50">Which ID numbers are accepted when registering or editing a patient</p>
+            <p class="text-xs mt-0.5 opacity-50">How TTMed numbers new patients, and which ID numbers are accepted</p>
         </div>
     </div>
     <div class="flex-1 overflow-y-auto px-6 py-5">
+        <form wire:submit="saveNumbers" class="max-w-4xl mb-5 {{ $card }}" data-patient-numbers>
+            <div>
+                <p class="font-semibold text-slate-800">Patient number</p>
+                <p class="text-xs text-slate-500 mt-0.5">The number TTMed gives each new patient, on their file, labels and receipts. Changing it only affects patients registered or imported from now on. Existing patients keep their numbers.</p>
+            </div>
+            @if($numberSaved)<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">{{ $numberSaved }}</div>@endif
+            @error('numberPrefix')<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $message }}</div>@enderror
+            @error('numberLength')<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $message }}</div>@enderror
+            <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <label class="text-sm text-slate-600">
+                    <span class="block text-xs font-medium mb-1">Prefix (letters and numbers, up to 6)</span>
+                    <input wire:model.live.debounce.300ms="numberPrefix" type="text" maxlength="6" class="w-28 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm uppercase" data-number-prefix>
+                </label>
+                <label class="text-sm text-slate-600">
+                    <span class="block text-xs font-medium mb-1">Digits (4 to 10)</span>
+                    <input wire:model.live.debounce.300ms="numberLength" type="number" min="4" max="10" class="{{ $in }}" data-number-length>
+                </label>
+                <p class="text-sm text-slate-700 pb-1.5">Next new patient: <span class="font-mono font-semibold text-slate-900" data-next-number>{{ $nextNumber ?? '—' }}</span></p>
+            </div>
+            <p class="text-xs text-slate-500">Numbers keep counting from {{ number_format($numbering['last_number']) }}, the last one given out, and any number already taken is skipped, so two patients never share one.</p>
+            <button type="submit" class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save patient number</button>
+        </form>
+
         <form wire:submit="save" class="max-w-4xl space-y-5">
             @if($saved)<div class="rounded-lg bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-sm text-emerald-800">{{ $saved }}</div>@endif
             @if($errors->any())<div class="rounded-lg bg-red-50 border border-red-200 px-4 py-2.5 text-sm text-red-800">{{ $errors->first() }}</div>@endif
