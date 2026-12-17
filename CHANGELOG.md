@@ -1,0 +1,71 @@
+# Changelog
+
+What was built and fixed, newest first. Dates are commit dates. The full detail is in the git history.
+
+---
+
+## 17 December 2026
+
+**Compare files.** A "Compare files" button on the patient file and the doctor's patient panel lets you pick any two files from the patient's record (imaging, documents, lab attachments) across all visits and view them side by side, with zoom, pan, linked zoom, swap and invert. It replaces the old comparison, which only worked for two imaging reports.
+**Fixed:** imaging uploaded from the patient file never displayed. It was stored with a path the viewer didn't check, and every file was served as a PDF even when it was a JPG X-ray. All patient files now stream through one permission-checked, audited route.
+
+**Visit charges and add-ons.** Each visit has a charge sheet for doctors and nurses, and price-list items can carry add-ons (for example an IV drip with fluids, vitamins, pain relief and anti-nausea medication). Recorded procedures charge themselves according to Settings → Automatic Charges. The doctor's completion step now leaves the bill as a draft; checkout finalizes it. Charges added after a bill is finalized go on a follow-up bill, so the finalized bill is never changed. The price-list editor gained item type, "charged per" unit and an add-ons editor, plus an option to load example IV and injection items.
+**Fixed:** editing an existing price-list item opened a blank form.
+
+**ICD-10.** Every centre now holds the full ICD-10-CM FY2026 list (about 74,700 codes). Code boxes search it as you type and show the condition next to each code. Search works by code, by words and by common abbreviations, and codes not on the list are refused. The doctor's diagnosis search no longer calls an outside service.
+
+**Demo data.** New `tenant:demo-extras` command adds data for the newer features to an existing demo centre without wiping it. The full demo reseed includes it automatically.
+**Fixed:** per-centre medical files under `storage/tenants` are now excluded from git.
+
+## 16 December 2026
+
+**Medical background.** One panel for allergies, conditions, medications, past surgeries and family and social history, used on the patient file, in the nurse's assessment and in the doctor's consultation. Doctors and nurses can update it during a visit. Every change is audited.
+**Fixed:** the Add buttons for allergies, conditions and diagnostics on the patient file did nothing.
+
+**Patient photos.** Webcam or upload on the registration form, the patient file and the Edit page. Photos appear in the patient list and at ID size on the file, with click to enlarge.
+
+**Patient IDs.** National ID, driver's permit and passport are merged into one required field with format checks per document type, no spaces or symbols, and a foreign resident override. IDs are unique, and duplicates tell you who already has the number. A driver's permit is matched with or without its trailing letter. Possible duplicates by name and date of birth are flagged when registering. The rules are adjustable in Settings → Patient IDs.
+
+**Phone capture.** Documents can be added to a patient's file from a phone by scanning a QR code.
+
+**Fixed:** patient registration and several other saves crashed after writing, so testers could not create patients.
+
+## 8 December 2026
+
+**Roles and individual permissions.** Users can be given or denied specific permissions on top of their role. Approver settings were added for purchasing and inventory.
+**Fixed:** the template editor was cut off on small or zoomed screens.
+
+## 5 to 7 December 2026
+
+**Inventory phase 1.** Items, categories, locations, batches with expiry, box tracking for consumables, adjustments with approval, stock counts, low-stock and expiry alerts.
+**Purchasing.** Suppliers with supplier numbers, purchase orders with approval, printing through an editable template, receiving into stock with part deliveries, and purchasing reports.
+**Templates.** The document templates screen was restructured.
+
+## 1 to 4 December 2026
+
+**AI and integrations.** AI scribe (optional local Whisper transcription), PubMed evidence search, OpenEvidence link-out, EMR/EHR record imports with staging, and a Modules switchboard to turn these on per centre.
+**Settings → Queue Screens** lists each branch's waiting-room display link.
+**Fixed:** pages that could not scroll in the workspace layout; tenant migrations failing on MySQL because of index names over 64 characters.
+
+## 28 to 30 November 2026
+
+**Specialty modules** for 35 specialties, with Chakra demo data for specialists.
+**Pediatrics** with CDC growth charts and developmental milestones.
+**Vaccines** tracked against the T&T EPI schedule.
+**Observation** workflow and observation room management.
+**Reports** rebuilt: branch filtering, print and CSV export.
+**Marketing website** on ttmed.app.
+**Session timeout warning**, with expired sessions returning to login.
+**Fixed:** the staff edit form always opening as a new staff member, and a dark enterprise theme applied across the sidebar.
+
+## 19 to 22 November 2026
+
+**Clinical workflow, end to end.** The doctor consultation wizard (note, prescription builder, instruction sheet with follow-up, billing selector), the inline document viewer, vitals auto-save, doctor procedures, full visit history, awaiting checkout with the checkout panel at reception, the public waiting-room queue screen with nurse and doctor call-in, the GrapesJS template editor with default templates, QR patient self-registration, white-label branding, insurance form templates, the imaging work queue, the document tracker, the blood glucose unit setting, and the centre timezone with a live sidebar clock.
+**Platform portal.** Platform users, centre provisioning, plans, centre users and centre deletion with confirmation.
+**Demo data.** The Shiva Medical Centre demo seeder and `tenant:seed-demo`.
+**Deploy script** that clears caches, migrates every centre and restarts PHP-FPM.
+**Fixed:** many first-week production issues, including tenant resolution order, Hestia/Nginx configuration, route parameter mismatches, page-expired errors on save and modal layout.
+
+## 18 November 2026
+
+**Phases 0 to 12 built:** architecture; foundation (multi-tenancy, authentication, roles); branches, settings, staff, services and insurance; patients; reception and queues; nursing with lab and imaging orders and LIS/RIS/PACS integration; doctor consultations; prescriptions, documents and medical certificates; appointments; billing and cash management; laboratory and inventory; reporting; security hardening, backups, Sentry and production readiness.

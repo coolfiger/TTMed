@@ -1,0 +1,132 @@
+# TTMed — Feature Guide
+
+This guide describes what TTMed does today, module by module, in the order a patient moves through a medical centre. Each module states who uses it. What any one person can do is controlled by roles and individual permissions (see Access and security at the end).
+
+---
+
+## Platform administration
+
+The platform portal runs on its own subdomain and is used by the TTMed operator, not by medical centres. From it the operator creates and provisions medical centres (each gets its own database and database user), assigns subscription plans, manages platform staff, and manages each centre's users and their links to centres. Centres can be suspended or deleted, with a typed confirmation of the centre code before deletion.
+
+Platform staff do not automatically see patient records. Any support access to a centre's clinical data has to be time-limited, justified and audited.
+
+## Medical centre setup
+
+**Branches.** A centre can have several branches, each with its own operating hours, queue and waiting-room screen.
+
+**Settings.** Centre-wide settings include the timezone (the sidebar clock follows it), branding (logo and colours for white-label printouts), the blood glucose unit (mmol/L or mg/dL), backup schedules with on-demand backups and downloads, and queue screen options. Values an administrator might reasonably want to change have their own settings screen rather than being hard-coded.
+
+**Staff and doctors.** Staff profiles hold contact details, role, branch and, for doctors, registration number, specialty and qualifications. Staff can be deactivated and reactivated. Specialties come preloaded with a Trinidad and Tobago list that centres can edit.
+
+**Services and price list.** Every billable item lives on the price list with a code, price, tax and a type: consultation, procedure, IV therapy, IV fluid, IV additive, medicine given in clinic, supplies, observation or bed time, lab test, imaging, certificate, or other. An item can be charged "per" a unit such as a bag, vial or hour. An item can also carry add-ons, which are other price-list items offered with it. An IV drip, for example, offers fluids, vitamins, pain relief and anti-nausea medication, and the cannula and giving set can be marked "usually included". Settings → Automatic Charges can load an example set of IV, injection and observation items with placeholder prices.
+
+**Insurance providers.** Providers are kept with their claim form templates. Patients can be linked to a provider and policy.
+
+**Document templates.** Prescriptions, medical certificates, sick leave and fit-to-work notes, referral letters, insurance forms, instruction sheets and purchase orders all print through editable templates. The templates screen uses the GrapesJS visual editor, with zoom, fullscreen and placeholder tokens. Each centre starts with defaults and can edit its own copies without touching the system originals.
+
+**Modules.** A switchboard turns optional features on or off per centre: the specialty modules, the AI scribe, evidence search and record imports.
+
+---
+
+## Patients
+
+**Registration.** Reception registers patients with demographics, contact details, insurance, emergency contact and structured family history. Patients can also register themselves by scanning a QR code on their own phone, and reception can show a new-patient QR from the reception dashboard.
+
+**Patient IDs.** Every adult patient needs an ID number, which can be a national ID, a driver's permit or a passport, all in one field. The number is checked against that document's format: a national ID is 11 digits, a driver's permit is 6 digits with an optional trailing letter, and a passport is 6 to 9 letters or numbers. Spaces and symbols are rejected. A "Foreign resident" box allows foreign documents of other lengths. IDs are unique: registering a number that already belongs to someone tells you whose it is, and a driver's permit matches whether or not the trailing letter was typed. Similar names and dates of birth raise a "possible duplicate" prompt before a new record is created. Whether IDs are required, the age under which they are optional (18 by default), and the length and character rules for each document type are all set in Settings → Patient IDs.
+
+**Photos.** A patient's photo can be taken with a webcam or uploaded, on the registration form, the patient file or the Edit page. Photos are cropped, stripped of location and camera data, stored privately and shown in the patient list and at ID size on the patient file, where clicking enlarges them.
+
+**Patient file.** The profile shows demographics, the photo, alerts, visit history with full clinical detail (vitals, notes, diagnoses, procedures, prescriptions, labs, referrals, instructions and follow-ups), documents, imaging, and the specialty and vaccine tabs. Quick actions send the patient to the queue, open the full edit form, show the patient's intake QR, and compare files.
+
+**Medical background.** Allergies (with reaction and severity), conditions, current medications (with dose, frequency and route), past surgeries, and family and social history are kept in one panel. The same panel appears on the patient file, in the nurse's assessment and in the doctor's consultation, so doctors and nurses can update it during a visit. Duplicate entries are caught, and every change is audited against the visit it was made in.
+
+**Documents and phone capture.** Staff upload documents to the patient file with a category and description. A document can also be added from a phone: the screen shows a QR code, and the photo taken on the phone lands in the patient's file. Documents support versions, and every view or download is logged.
+
+**Compare files.** "Compare files" on the patient file and the doctor's patient panel opens a viewer listing every viewable file on the record across all visits: imaging, scanned documents and lab attachments. Pick any two, for example last month's chest X-ray and this week's, and they open side by side. You can zoom with buttons or the scroll wheel (it zooms toward the cursor), drag to pan, double-click to fit, link the zoom of both sides, swap sides and invert an X-ray. Each file type keeps its own permission, files are streamed privately, and each view is audited.
+
+---
+
+## Reception and the queue
+
+**Check-in.** Reception checks a patient in from the patient file or the reception dashboard, choosing the branch, doctor and visit type (walk-in, appointment, emergency, follow-up), and can upload documents at check-in. A patient cannot be queued twice on the same day, and reception can remove someone from the queue.
+
+**Queue pipeline.** Each patient moves through waiting, with nurse, awaiting doctor, with doctor, observation (if needed), awaiting checkout and completed. Priority patients are flagged with a reason. Patients can be transferred between doctors.
+
+**Waiting-room screen.** Each branch has a public queue display for a TV, with a readable branch code in the URL. It shows the patient being called by the nurse or doctor, a 12-hour clock and an optional news feed, and how long a call stays on screen is configurable. Settings → Queue Screens lists each branch's display link.
+
+**Checkout.** When the doctor finishes, the patient moves to awaiting checkout. Reception opens the checkout panel, which puts everything charged during the visit onto the bill, finalizes it and takes payment by cash, card, LINX, cheque, insurance, waiver or other. Partial payments are supported.
+
+## Nursing
+
+The nursing station shows the nurse's queue. The nurse calls the patient in (the call also shows on the waiting-room screen), records vitals with auto-save, completes the assessment (allergies and medications reviewed, the medical background panel, nursing notes), records procedures and adds charges. Procedures include injections, dressings, ECG, nebulisation, catheterisation, IV lines, sutures, blood draws, urinalysis, enemas and oxygen. The nurse then sends the patient to the doctor, and the assessment saves automatically on the way.
+
+## Doctor's consultation
+
+The doctor's dashboard has three panels: the queue, the consultation and the patient context. The doctor calls the patient in, and the SOAP note opens with the chief complaint shown above it. The context panel shows the medical background, the latest vitals, nursing notes, documents from this visit, previous visits (with more loaded on demand), labs and imaging.
+
+**Diagnoses with ICD-10.** Every centre's database carries the full ICD-10-CM list (about 74,700 billable codes, FY2026). Wherever a code is entered, typing the first letters searches the list and shows each matching code with its condition, so the doctor can see what they are choosing. Search works by code ("e11"), by words ("type 2 diabetes") and by common abbreviations ("htn", "copd", "uti"). Codes that are not on the list are refused.
+
+**Finishing the visit.** Finalizing the note leads through a short wizard: the prescription builder, the patient instruction sheet (with follow-up scheduling) and the billing selector. Notes are signed when finalized and are not silently changed afterwards.
+
+**Observation.** A patient can be sent to observation in a named observation room and reviewed again before discharge. Rooms are managed in Settings.
+
+**Specialty modules.** Specialist doctors get extra structured sections in the consultation and the patient file for their specialty, covering 35 specialties including pediatrics (CDC growth charts and developmental milestones), pregnancy, gynaecology, contraception, cardiology, ophthalmology and internal medicine. Each doctor's modules are set on their profile.
+
+**Vaccines.** Vaccinations are tracked against the Trinidad and Tobago EPI schedule, with due and overdue doses shown on the patient file and in the consultation.
+
+**AI and evidence (optional).** An AI scribe can listen to the consultation (transcribed locally with Whisper, or in the cloud) and draft the note for the doctor to review. PubMed search and an OpenEvidence link help with clinical questions. Audio and transcripts are cleared on a schedule.
+
+**Record imports.** Records can be pulled from connected EMR/EHR systems into a staging area. Confident patient matches are imported, and the rest wait for review.
+
+## Prescriptions, documents and certificates
+
+Prescriptions are built from a medication list with dose, frequency, route and duration, issued with a number and printed through the centre's template. Medical certificates, sick leave, fit-to-work notes, referral letters and instruction sheets print the same way. The document tracker follows where physical patient files are.
+
+## Appointments and follow-ups
+
+Doctors' schedules, availability and unavailability drive appointment booking. Follow-ups set during a visit appear as pending until booked. The week view shows the coming two weeks.
+
+## Laboratory and imaging
+
+Doctors order lab tests and imaging (X-ray, ultrasound and others). Results arrive manually or through LIS, RIS and PACS integrations, with PDF reports attached. Critical findings are flagged, and the doctor acknowledges and reviews results. The imaging work queue tracks orders through to reviewed reports. Imaging brought in by the patient can be uploaded to the patient file and then opens in the viewer like any other image.
+
+---
+
+## Billing and cash
+
+**Visit charges.** Every visit has a charge sheet, available to the doctor under Procedures Performed and to the nurse on a Charges tab. Staff search the price list, set a quantity and tick add-ons. For example, the nurse charges an IV drip with saline, Vitamin B and pain relief, and the doctor later uses "+ Add to this" to add anti-nausea medication to the same drip. Recorded procedures charge themselves automatically, according to the mapping in Settings → Automatic Charges. Prices are copied when a charge is added, so later price changes do not alter what a patient was charged. A charge can be removed only by the person who added it or by billing staff, a reason is required, and every change is audited.
+
+**Bills.** The doctor's "complete visit" step adds the services they ticked to the charge sheet and leaves the bill as a draft. At checkout every charge goes onto the bill and the bill is finalized. A finalized bill is never changed: anything charged after that goes on a follow-up bill for the same visit, and checkout collects both in turn. On the invoice screen, billing staff see any visit charges not yet billed and can add them to a draft or create the follow-up bill. Discounts, cancellation with a reason, and insurance claims are supported.
+
+**Cash management.** Cashiers open a shift with a float, take payments during it, and close it with a cash count that is checked against expected takings and then approved. Payment references and invoice numbers are sequential per day.
+
+Stock is not yet deducted when a vial or bag is charged. Linking price-list items to inventory items is planned for the next inventory phase.
+
+## Inventory and purchasing
+
+**Inventory.** Items are organised by category and stored by location and batch, with expiry dates and box tracking for consumables (boxes and the units inside them). Stock levels, movements, adjustments with approval, stock counts and low-stock and expiry alerts are all recorded.
+
+**Purchasing.** Suppliers have their own numbers. Purchase orders go through approval, print through an editable template and are received into stock, including part deliveries. Settings → Inventory & Purchasing holds the thresholds and approver rules.
+
+## Reports
+
+Thirty reports, each with branch and date filters, print and CSV export, covering:
+
+- **Clinical:** visits, wait times, queue outcomes, top diagnoses, prescribing, referrals, vaccinations, specialty activity, observation usage, lab and imaging activity, medical certificates, new patients, appointments, cancellations, follow-ups
+- **Financial:** revenue summary, revenue by doctor and by service, payments by method, outstanding invoices, insurance claims, cashier shifts
+- **Stock and purchasing:** inventory stock, movements, purchase orders, outstanding deliveries, goods received, supplier spend
+- **Staff:** doctor activity
+
+---
+
+## Access and security
+
+**Roles and permissions.** Each centre starts with standard roles: administrator, manager, senior medical staff, doctor, specialist, nurse, junior medical staff, receptionist, cashier, records clerk, accountant and auditor. Roles bundle about 90 permissions, and individual users can be given or denied specific permissions on top of their role. Doctors and nurses can record medical history without being able to edit a patient's demographics.
+
+**Isolation and audit.** Every centre has its own database. A user can never reach another centre's records by changing a URL, an ID or a request, and ordinary centre users cannot switch centres. Sensitive actions (clinical changes, charges, payments, settings, file views) are written to an audit log. Sessions warn before they time out, and expired sessions return to the login page.
+
+**Files.** Medical files are stored privately per centre and served only through authenticated routes that check permission for that type of file. They are never exposed through public URLs.
+
+## Demo data
+
+`tenant:seed-demo {code}` loads a complete demo centre: branches, staff, a price list, about 20 patients with history, past visits, today's live queue, a two-week schedule, follow-ups, inventory and purchasing. `tenant:demo-extras {code}` adds data for the newer features to an existing demo centre without wiping it: varied patient ID types, illustrated photos, ICD-10 coded conditions, past surgeries, X-rays a month apart to compare, letters and lab reports, and visit charges including a billed IV visit with a follow-up bill. All demo content is fictional and labelled as demo.

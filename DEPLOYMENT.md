@@ -324,38 +324,37 @@ Scheduled tasks include:
 
 ## Deployment Updates
 
+Production lives in `/home/coolfiger/web/ttmed.app/public_html` and is owned by the `coolfiger` user. Every update goes through the deploy script:
+
 ```bash
-cd /home/{user}/ttmed
-
-# Pull latest code
-git pull origin main
-
-# Install/update dependencies
-composer install --optimize-autoloader --no-dev
-npm install
-npm run build
-
-# Clear and rebuild caches
-php artisan config:clear
-php artisan route:clear
-php artisan view:clear
-php artisan config:cache
-php artisan route:cache
-
-# Run any new migrations
-# IMPORTANT: tenant migrations require a separate artisan command
-php artisan migrate --database=platform
-php artisan tenants:migrate
-
-# Restart queue workers
-php artisan horizon:terminate
-supervisorctl restart ttmed-horizon
-
-# Restart Reverb
-supervisorctl restart ttmed-reverb
+bash /home/coolfiger/web/ttmed.app/public_html/deploy/pull.sh
 ```
 
-The `tenants:migrate` command is a custom artisan command (implemented in Phase 1) that iterates all active tenants in the platform DB and runs pending migrations against each tenant database.
+The script pulls `main`, runs `composer install --no-dev`, clears every cache, migrates the platform database, runs `tenants:migrate` for every active centre, re-caches config, routes and views, and restarts PHP-FPM to flush OPcache. Compiled front-end assets are committed in `public/build`, so the server does not run `npm`.
+
+Run any other artisan command as the site user with the full path, because `php artisan` only works from inside the app folder:
+
+```bash
+sudo -u coolfiger php /home/coolfiger/web/ttmed.app/public_html/artisan tenants:health
+```
+
+If Horizon or Reverb are running under Supervisor, restart them after a deploy that changes jobs or broadcasting:
+
+```bash
+sudo supervisorctl restart ttmed-horizon ttmed-reverb
+```
+
+### Demo centres
+
+`tenant:seed-demo {code}` wipes and reloads a demo centre. `tenant:demo-extras {code}` adds data for the newer features to an existing demo centre without wiping it, and only runs once per centre. If the centre's name doesn't contain "demo", it asks for confirmation; answer yes only for a demo centre.
+
+```bash
+sudo -u coolfiger php /home/coolfiger/web/ttmed.app/public_html/artisan tenant:demo-extras shiva
+```
+
+### Medical files
+
+Patient documents, imaging, photos and lab attachments are stored under `storage/tenants/{centre}/`. That folder is excluded from git. Never commit from the server, and back it up together with the databases.
 
 ---
 
