@@ -36,6 +36,10 @@ class DemoDataSeeder extends Seeder
         $this->seedTodaysQueue();
         $this->seedWeekSchedule();
         $this->seedFollowUps();
+        $this->command->info('Adding demo data for newer features (IDs, photos, medical background, charges, files)…');
+        $extras = new DemoFeatureSeeder(force: true);
+        $extras->setCommand($this->command);
+        $extras->run();
 
         $this->command->info('Done.');
     }
@@ -74,7 +78,8 @@ class DemoDataSeeder extends Seeder
             'prescription_items','prescriptions',
             'diagnoses','consultation_notes','nursing_assessments','nursing_procedures',
             'vital_signs','queue_entries','queue_events','queue_number_sequences',
-            'encounters','patient_medical_histories','patient_medications',
+            'encounters','patient_medical_histories','patient_medications','patient_surgeries',
+            'document_access_logs','document_versions','patient_documents',
             'patient_conditions','patient_allergies','patients',
             'purchase_order_events','purchase_order_lines','purchase_orders','purchase_order_sequences','inventory_receipt_lines','number_sequences',
             'inventory_count_lines','inventory_counts','inventory_adjustments','inventory_receipts','inventory_movements',
