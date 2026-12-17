@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Tenant;
 
+use App\Documents\PatientFiles;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant\ImagingReport;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 class ImagingReportDownloadController extends Controller
 {
@@ -17,22 +17,18 @@ class ImagingReportDownloadController extends Controller
         }
 
         $report = ImagingReport::on('tenant')->findOrFail($id);
-        $path   = $report->report_pdf_path;
+        // Uploaded imaging is stored with an absolute path; older reports relative to the local disk.
+        $path = PatientFiles::absolute($report->report_pdf_path);
+        abort_unless($path, 404);
 
-        if (!$path || !Storage::disk('local')->exists($path)) {
-            abort(404);
-        }
+        $mime = PatientFiles::mime($path, 'application/pdf');
+        $ext  = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
 
-        $fileName = 'IMG-' . $report->id . '.pdf';
-
-        return response()->stream(
-            fn () => print(Storage::disk('local')->get($path)),
-            200,
-            [
-                'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => 'inline; filename="' . $fileName . '"',
-                'Cache-Control'       => 'private, no-store',
-            ]
-        );
+        return response()->file($path, [
+            'Content-Type'           => $mime,
+            'Content-Disposition'    => 'inline; filename="IMG-' . $report->id . '.' . $ext . '"',
+            'Cache-Control'          => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

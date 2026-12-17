@@ -1354,9 +1354,20 @@
              }
          }">
 
-        <div class="px-4 py-3 border-b border-slate-200 flex-shrink-0">
+        <div class="px-4 py-3 border-b border-slate-200 flex-shrink-0 flex items-center justify-between gap-2">
             <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Patient Context</p>
+            @if($activePatientId && \App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
+                <button type="button" x-on:click="Livewire.dispatch('open-file-compare', { patientId: {{ $activePatientId }} })" data-open-compare
+                        class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100"
+                        title="Choose any two files from this patient's record and view them side by side">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10H5a2 2 0 01-2-2V9a2 2 0 012-2h4m0 10h6m-6-10h6m0 0h4a2 2 0 012 2v6a2 2 0 01-2 2h-4m0-10v10"/></svg>
+                    Compare files
+                </button>
+            @endif
         </div>
+        @if($activePatientId && \App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
+            <livewire:tenant.documents.file-compare :patient-id="$activePatientId" wire:key="fc-doctor-{{ $activePatientId }}" />
+        @endif
 
         {{-- Allergies, conditions, medications, surgeries, history: the doctor can update them during the visit --}}
         @if($activePatientId)
@@ -2252,38 +2263,7 @@
 {{-- ══════════════════════════════════════════════════════
      Imaging comparison modal (full-screen overlay)
 ══════════════════════════════════════════════════════ --}}
-@if($showComparisonModal && count($compareReportIds) === 2)
-    <div class="fixed inset-0 z-50 flex flex-col"
-         x-data
-         x-on:keydown.escape.window="$wire.closeComparison()">
-        <div class="absolute inset-0 bg-black/80" wire:click="closeComparison"></div>
-        <div class="relative z-10 flex flex-col w-full h-full max-h-screen">
-            <div class="flex items-center justify-between bg-gray-900 px-6 py-3 flex-shrink-0">
-                <h2 class="text-sm font-semibold text-white">Imaging Comparison</h2>
-                <button wire:click="closeComparison"
-                        class="text-gray-400 hover:text-white transition text-sm font-medium px-3 py-1 rounded">
-                    Close ✕
-                </button>
-            </div>
-            <div class="flex flex-1 gap-1 bg-gray-800 overflow-hidden min-h-0">
-                @foreach($compareReportIds as $rId)
-                    @php $rpt = collect($imagingReports)->firstWhere('id', $rId); @endphp
-                    <div class="flex-1 flex flex-col min-w-0">
-                        <div class="bg-gray-700 px-3 py-1.5 text-xs text-gray-300 font-medium flex-shrink-0">
-                            {{ strtoupper($rpt['modality'] ?? '—') }}
-                            @if($rpt['body_part'] ?? null) — {{ $rpt['body_part'] }} @endif
-                            · {{ $rpt['report_date'] ?? '' }}
-                        </div>
-                        <iframe src="{{ route('tenant.imaging.report.view', $rId) }}"
-                                class="flex-1 w-full border-0 bg-white min-h-0"
-                                title="Imaging report {{ $rId }}">
-                        </iframe>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-    </div>
-@endif
+{{-- Imaging comparison now opens the shared file-compare viewer (zoom, pan, any two files). --}}
 
 
 </div>{{-- end root Livewire div --}}

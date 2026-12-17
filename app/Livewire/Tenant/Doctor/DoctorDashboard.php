@@ -508,8 +508,10 @@ class DoctorDashboard extends Component
 
     public function openComparison(): void
     {
-        if (count($this->compareReportIds) === 2) {
-            $this->showComparisonModal = true;
+        // Opens the shared comparison viewer (zoom, pan, any two files) with these two reports chosen.
+        if (count($this->compareReportIds) === 2 && $this->activePatientId) {
+            $this->dispatch('open-file-compare', patientId: $this->activePatientId,
+                select: array_map(fn ($id) => "imaging:$id", $this->compareReportIds));
         }
     }
 

@@ -371,6 +371,10 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
                 ->name('tenant.lab.attachment.view');
         });
 
+        // Any viewable patient file (imaging, documents, lab attachments); permission checked per file type.
+        Route::get('/patient-files/{type}/{id}', \App\Http\Controllers\Tenant\PatientFileController::class)
+            ->whereIn('type', ['imaging', 'document', 'lab'])->whereNumber('id')->name('tenant.patient-files.view');
+
         // Imaging report PDF viewer
         Route::middleware('permission:encounters.view')->group(function () {
             Route::get('/imaging-reports/{id}/view', ImagingReportDownloadController::class)

@@ -131,7 +131,17 @@
                         class="flex-1 text-xs font-semibold bg-indigo-500 hover:bg-indigo-400 text-white py-1.5 rounded-lg transition text-center">
                     QR Form
                 </button>
+                @if(\App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
+                <button type="button" x-on:click="Livewire.dispatch('open-file-compare', { patientId: {{ $patient->id }} })" data-open-compare
+                        class="flex-1 text-xs font-semibold bg-white/20 hover:bg-white/30 text-white py-1.5 rounded-lg transition text-center"
+                        title="View any two files from this patient's record side by side">
+                    Compare files
+                </button>
+                @endif
             </div>
+            @if(\App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
+                <livewire:tenant.documents.file-compare :patient-id="$patient->id" wire:key="fc-profile-{{ $patient->id }}" />
+            @endif
         </div>
 
         {{-- Send to Queue form --}}
