@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a demo — TTMed</title>
+<meta name="description" content="See TTMed with your own team and workflow. Tell us about your centre and we'll arrange a demonstration.">
+<meta property="og:title" content="Book a demo — TTMed">
+<meta property="og:description" content="See TTMed with your own team and workflow. Tell us about your centre and we'll arrange a demonstration.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="logo" href="index.html" aria-label="TTMed home"><picture><source srcset="assets/ttmed-wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/ttmed-wordmark.svg" alt="TTMed" width="137" height="40"></picture></a>
+    <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+    <nav id="site-nav" aria-label="Main">
+      <ul><li><a href="index.html">Home</a></li><li><a href="features.html">Features</a></li><li><a href="specialties.html">Specialty modules</a></li><li><a href="trinidad-tobago.html">Built for T&amp;T</a></li><li><a href="security.html">Security</a></li><li><a href="contact.html">Contact</a></li><li><a class="btn" href="free-trial.html">Start free trial</a></li></ul>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Book a demo</span>
+    <h1>See TTMed with your own team.</h1>
+    <p class="lead">We'll walk your team through a real visit, from reception to checkout, using the specialties you practise. Tell us a little about your centre and when suits you.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split form-split">
+    <div>
+      <form class="signup-form" method="post" action="https://platform.ttmed.app/signup" data-signup data-config="https://platform.ttmed.app/signup/config" novalidate>
+        <input type="hidden" name="type" value="demo">
+        <input type="hidden" name="started" value="">
+        <input type="hidden" name="captcha_token" value="">
+        <div class="hp" aria-hidden="true"><label>Company website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="form-errors" role="alert" hidden></div>
+
+        <fieldset>
+          <legend>About you</legend>
+          <div class="fields">
+            <label class="field"><span class="lbl">Your name <span class="req">*</span></span><input type="text" name="contact_name" required maxlength="150" autocomplete="name"><span class="field-error" data-error-for="contact_name"></span></label>
+            <label class="field"><span class="lbl">Your role</span><input type="text" name="job_title" maxlength="100" placeholder="e.g. Medical director" autocomplete="organization-title"></label>
+            <label class="field"><span class="lbl">Email <span class="req">*</span></span><input type="email" name="email" required maxlength="150" autocomplete="email"><span class="field-error" data-error-for="email"></span></label>
+            <label class="field"><span class="lbl">Phone <span class="req">*</span></span><input type="tel" name="phone" required maxlength="30" autocomplete="tel" placeholder="868-555-1234"><span class="field-error" data-error-for="phone"></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>About your centre</legend>
+          <div class="fields">
+            <label class="field wide"><span class="lbl">Medical centre name <span class="req">*</span></span><input type="text" name="centre_name" required maxlength="150" autocomplete="organization"><span class="field-error" data-error-for="centre_name"></span></label>
+            <label class="field"><span class="lbl">Type of practice</span><select name="centre_type"><option value="">Choose…</option><option value="general_practice">General practice</option><option value="specialist">Specialist practice</option><option value="polyclinic">Polyclinic or medical centre</option><option value="hospital">Private hospital</option><option value="dental">Dental practice</option><option value="other">Other</option></select></label>
+            <label class="field"><span class="lbl">Town or area</span><input type="text" name="city" maxlength="100"></label>
+            <label class="field"><span class="lbl">Number of doctors</span><input type="number" name="doctors" min="1" max="500" inputmode="numeric"><span class="field-error" data-error-for="doctors"></span></label>
+            <label class="field"><span class="lbl">Number of branches</span><input type="number" name="branches" min="1" max="100" inputmode="numeric"><span class="field-error" data-error-for="branches"></span></label>
+            <label class="field"><span class="lbl">What do you use now?</span><input type="text" name="current_system" maxlength="150" placeholder="Paper, spreadsheets, other software…"></label>
+            <label class="field"><span class="lbl">Best time to reach you</span><input type="text" name="preferred_time" maxlength="150" placeholder="e.g. weekday mornings"></label>
+            <label class="field wide"><span class="lbl">What would you like to see?</span><textarea name="message" rows="4" maxlength="2000" placeholder="Billing and insurance, a specialty module, moving from your current system…"></textarea></label>
+          </div>
+        </fieldset>
+
+        <div class="btn-row mt"><button class="btn" type="submit">Request a demo <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+        <p class="form-note">This form is protected by reCAPTCHA, and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+      </form>
+      <div class="form-done" hidden role="status"><h2>Thank you for your interest.</h2><p></p></div>
+    </div>
+    <aside class="aside-panel">
+      <h3>What a demo covers</h3>
+      <ul class="checks tight">
+        <li>A patient visit end to end: registration, queue, nurse, doctor, billing.</li>
+        <li>The specialty modules your doctors use.</li>
+        <li>Insurance, receipts and the reports you'd use each day.</li>
+        <li>Moving your existing records into TTMed.</li>
+      </ul>
+      <p class="muted">Want to try it yourself? <a href="free-trial.html">Start a free trial</a>.</p>
+    </aside>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="logo" href="index.html" aria-label="TTMed home"><img src="assets/ttmed-wordmark-dark.svg" alt="TTMed" width="137" height="40"></a>
+        <p>Practice management and clinical records for medical centres in Trinidad and Tobago.</p>
+        <p><a href="tel:+18686888886">(868) 688-8886</a></p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <ul>
+          <li><a href="features.html">Features</a></li>
+          <li><a href="specialties.html">Specialty modules</a></li>
+          <li><a href="security.html">Security &amp; privacy</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Why TTMed</h4>
+        <ul>
+          <li><a href="trinidad-tobago.html">Built for T&amp;T</a></li>
+          <li><a href="features.html#billing">Insurance &amp; billing</a></li>
+          <li><a href="features.html#branches">Multi-branch centres</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <ul>
+          <li><a href="free-trial.html">Free trial</a></li>
+          <li><a href="demo.html">Book a demo</a></li>
+          <li><a href="contact.html">Pricing</a></li>
+          <li><a href="contact.html#faq">FAQ</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="year">2026</span> TTMed. All rights reserved.</span>
+      <span><svg class="flag" viewBox="0 0 30 18" aria-hidden="true"><rect width="30" height="18" fill="#ce1126"/><path d="M0 0h5l25 18h-5z" fill="#fff"/><path d="M1.6 0h4.3L30 17.2V18h-2.7z" fill="#000"/></svg>Made for Trinidad and Tobago</span>
+    </div>
+  </div>
+</footer>
+<script src="assets/site.js"></script>
+</body>
+</html>

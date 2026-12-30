@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 120" role="img" aria-label="TTMed"><title>TTMed</title><defs><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.45" stop-color="#ffffff"/><stop offset="1" stop-color="#2fd3d8"/></linearGradient>
+<linearGradient id="ch" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#2fd3d8"/></linearGradient></defs>
+<path d="M49 10H71A9 9 0 0 1 80 19V40H101A9 9 0 0 1 110 49V71A9 9 0 0 1 101 80H80V101A9 9 0 0 1 71 110H49A9 9 0 0 1 40 101V80H19A9 9 0 0 1 10 71V49A9 9 0 0 1 19 40H40V19A9 9 0 0 1 49 10Z" fill="none" stroke="url(#c)" stroke-width="7" stroke-linejoin="round"/>
+<path d="M27 60H45L50 50L56 72L63 36L69 66L73 60H91" fill="none" stroke="url(#ch)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M73 60L80 49H88" fill="none" stroke="url(#ch)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="24" cy="60" r="4" fill="none" stroke="#2fd3d8" stroke-width="3"/><circle cx="94" cy="60" r="4" fill="none" stroke="#2fd3d8" stroke-width="3"/>
+<circle cx="91" cy="49" r="3.5" fill="none" stroke="#2fd3d8" stroke-width="3"/><text x="140" y="92" font-family="Inter, 'Segoe UI', Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="-1" textLength="262" lengthAdjust="spacingAndGlyphs"><tspan fill="#ffffff">TT</tspan><tspan fill="#2fd3d8">Med</tspan></text></svg>

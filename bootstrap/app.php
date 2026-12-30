@@ -59,6 +59,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Encrypt session cookies
         $middleware->encryptCookies();
+
+        // The website's free-trial and demo forms post here from ttmed.app, a static site with
+        // no session. They are protected by reCAPTCHA, a hidden trap field and rate limits instead.
+        $middleware->validateCsrfTokens(except: ['signup']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -36,23 +36,9 @@ class SendAppointmentReminderJob implements ShouldQueue
             return;
         }
 
-        // Configure mailer from tenant SMTP2GO credentials
-        $host     = $settings->get('smtp_host', 'mail.smtp2go.com');
-        $port     = (int) $settings->get('smtp_port', 2525);
-        $username = $settings->get('smtp_username', '');
-        $password = $settings->get('smtp_password');
-        $fromName = $settings->get('email_from_name', 'TTMed');
-        $fromAddr = $settings->get('email_from_address', 'noreply@ttmed.app');
-
-        config([
-            'mail.mailers.smtp.host'       => $host,
-            'mail.mailers.smtp.port'       => $port,
-            'mail.mailers.smtp.username'   => $username,
-            'mail.mailers.smtp.password'   => $password,
-            'mail.mailers.smtp.encryption' => 'tls',
-            'mail.from.address'            => $fromAddr,
-            'mail.from.name'               => $fromName,
-        ]);
+        // Sent through the platform's SMTP2GO account from noreply@ttmed.app, in the centre's name,
+        // with replies going to the centre (Platform → Settings, Settings → General).
+        $fromName = trim((string) $settings->get('centre_name', '')) ?: (app(\App\Tenancy\TenantContext::class)->get()?->name ?? 'TTMed');
 
         $dateFormatted = $appointment->appointment_date->format('l, d F Y');
         $doctorName    = 'Dr. ' . ($appointment->doctor->staffProfile->full_name ?? 'your doctor');
@@ -60,19 +46,19 @@ class SendAppointmentReminderJob implements ShouldQueue
 
         try {
             Mail::send([], [], function ($message) use (
-                $appointment, $fromAddr, $fromName, $dateFormatted, $doctorName, $branch
+                $appointment, $fromName, $dateFormatted, $doctorName, $branch
             ) {
+                app(\App\Platform\PlatformMail::class)->asCentre($message);
                 $message
                     ->to($this->recipientEmail, $appointment->patient->full_name)
-                    ->from($fromAddr, $fromName)
                     ->subject("Appointment Reminder — {$dateFormatted}")
                     ->html(
-                        "Dear {$appointment->patient->full_name},<br><br>" .
+                        "Dear " . e($appointment->patient->full_name) . ",<br><br>" .
                         "This is a reminder that you have an appointment tomorrow, <strong>{$dateFormatted}</strong> " .
-                        "at <strong>{$appointment->appointment_time}</strong> with {$doctorName}" .
-                        ($branch ? " at {$branch}" : '') . ".<br><br>" .
+                        "at <strong>" . e($appointment->appointment_time) . "</strong> with " . e($doctorName) .
+                        ($branch ? " at " . e($branch) : '') . ".<br><br>" .
                         "Please arrive 10 minutes early. If you need to cancel, contact us as soon as possible.<br><br>" .
-                        "Regards,<br>{$fromName}"
+                        "Regards,<br>" . e($fromName)
                     );
             });
 

@@ -30,12 +30,6 @@ class CentreSettings extends Component
     public bool $taxEnabled = false;
 
     // Email (SMTP2GO)
-    public string $smtpHost = 'mail.smtp2go.com';
-    public string $smtpPort = '587';
-    public string $smtpUsername = '';
-    public string $smtpPassword = '';   // never displayed after save
-    public string $smtpFromAddress = '';
-    public string $smtpFromName = '';
 
     // Backup schedule
     public string $backupFrequency = 'daily';
@@ -81,12 +75,6 @@ class CentreSettings extends Component
         $this->taxRate       = $settings->get('tax_rate', '12.5');
         $this->taxEnabled    = (bool) $settings->get('tax_enabled', false);
 
-        $this->smtpHost        = $settings->get('smtp_host', 'mail.smtp2go.com');
-        $this->smtpPort        = $settings->get('smtp_port', '587');
-        $this->smtpUsername    = $settings->get('smtp_username', '');
-        $this->smtpFromAddress = $settings->get('smtp_from_address', '');
-        $this->smtpFromName    = $settings->get('smtp_from_name', '');
-        // smtp_password is encrypted — never load into the component
 
         $branding = app(\App\Branding\Branding::class);
         $branding->active(); // brings an upload from the earlier Branding tab across, once
@@ -168,65 +156,20 @@ class CentreSettings extends Component
         session()->flash('message', 'General settings saved.');
     }
 
-    public function saveEmail(): void
-    {
-        $this->validate([
-            'smtpHost'        => 'required|string|max:100',
-            'smtpPort'        => 'required|integer|between:1,65535',
-            'smtpUsername'    => 'required|string|max:150',
-            'smtpFromAddress' => 'required|email|max:150',
-            'smtpFromName'    => 'required|string|max:100',
-        ]);
-
-        $settings = app(CentreSettingsService::class);
-        $settings->setMany([
-            'smtp_host'         => $this->smtpHost,
-            'smtp_port'         => $this->smtpPort,
-            'smtp_username'     => $this->smtpUsername,
-            'smtp_from_address' => $this->smtpFromAddress,
-            'smtp_from_name'    => $this->smtpFromName,
-        ]);
-
-        if ($this->smtpPassword) {
-            $settings->set('smtp_password', $this->smtpPassword, 'encrypted');
-            $this->smtpPassword = '';
-        }
-
-        app(AuditService::class)->logTenant('settings.email.updated');
-
-        session()->flash('message', 'Email settings saved.');
-    }
-
+    /** Send a test message the way patient emails go: platform SMTP2GO, in this centre's name. */
     public function sendTestEmail(): void
     {
+        $this->checkPermission('settings.manage');
         $this->validate(['testEmailTo' => 'required|email']);
-
         try {
-            $settings = app(CentreSettingsService::class);
-            $password = $settings->get('smtp_password');
-
-            if (!$password || !$this->smtpUsername) {
-                $this->testEmailStatus = 'error:Email settings not configured.';
-                return;
-            }
-
-            config([
-                'mail.mailers.smtp.host'       => $this->smtpHost,
-                'mail.mailers.smtp.port'       => $this->smtpPort,
-                'mail.mailers.smtp.username'   => $this->smtpUsername,
-                'mail.mailers.smtp.password'   => $password,
-                'mail.from.address'            => $this->smtpFromAddress,
-                'mail.from.name'               => $this->smtpFromName,
-            ]);
-
             \Illuminate\Support\Facades\Mail::raw(
-                'This is a test email from ' . ($this->centreName ?: 'TTMed') . '.',
-                fn ($m) => $m->to($this->testEmailTo)->subject('TTMed Email Test')
+                'This is a test email from ' . ($this->centreName ?: 'your medical centre') . ' through TTMed. If you can read this, patient emails will reach their inbox.',
+                fn ($m) => app(\App\Platform\PlatformMail::class)->asCentre($m)->to($this->testEmailTo)->subject('TTMed email test')
             );
-
             $this->testEmailStatus = 'success';
         } catch (\Throwable $e) {
-            $this->testEmailStatus = 'error:' . $e->getMessage();
+            report($e);
+            $this->testEmailStatus = 'error:The email could not be sent. Ask TTMed support to check the platform mail settings.';
         }
     }
 

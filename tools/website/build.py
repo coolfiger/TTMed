@@ -56,8 +56,13 @@ def icon(name: str) -> str:
     return ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" '
             'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>')
 
-LOGO = ('<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1d4ed8"/>'
-        '<path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#fff"/></svg>')
+# The TTMed logo (resources/brand/README.md). A light-text version is swapped in for dark mode.
+LOGO = ('<picture><source srcset="assets/ttmed-wordmark-dark.svg" media="(prefers-color-scheme: dark)">'
+        '<img src="assets/ttmed-wordmark.svg" alt="TTMed" width="137" height="40"></picture>')
+LOGO_DARK = '<img src="assets/ttmed-wordmark-dark.svg" alt="TTMed" width="137" height="40">'
+
+# Where the free-trial and demo forms are sent (the Laravel app on the platform address).
+PLATFORM = "https://platform.ttmed.app"
 
 FLAG = ('<svg class="flag" viewBox="0 0 30 18" aria-hidden="true"><rect width="30" height="18" fill="#ce1126"/>'
         '<path d="M0 0h5l25 18h-5z" fill="#fff"/><path d="M1.6 0h4.3L30 17.2V18h-2.7z" fill="#000"/></svg>')
@@ -72,10 +77,10 @@ def header(current: str) -> str:
     return f'''<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="logo" href="index.html" aria-label="TTMed home">{LOGO}TTMed</a>
+    <a class="logo" href="index.html" aria-label="TTMed home">{LOGO}</a>
     <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Open menu">{icon("menu")}</button>
     <nav id="site-nav" aria-label="Main">
-      <ul>{items}<li><a class="btn" href="contact.html"{" aria-current=\"page\"" if current == "contact" else ""}>Contact &amp; pricing</a></li></ul>
+      <ul>{items}<li><a href="contact.html"{" aria-current=\"page\"" if current == "contact" else ""}>Contact</a></li><li><a class="btn" href="free-trial.html"{" aria-current=\"page\"" if current == "trial" else ""}>Start free trial</a></li></ul>
     </nav>
   </div>
 </header>'''
@@ -84,7 +89,7 @@ FOOTER = f'''<footer class="site-footer">
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <a class="logo" href="index.html">{LOGO}TTMed</a>
+        <a class="logo" href="index.html" aria-label="TTMed home">{LOGO_DARK}</a>
         <p>Practice management and clinical records for medical centres in Trinidad and Tobago.</p>
         <p><a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a></p>
       </div>
@@ -107,8 +112,9 @@ FOOTER = f'''<footer class="site-footer">
       <div>
         <h4>Get started</h4>
         <ul>
+          <li><a href="free-trial.html">Free trial</a></li>
+          <li><a href="demo.html">Book a demo</a></li>
           <li><a href="contact.html">Pricing</a></li>
-          <li><a href="contact.html">Book a demo</a></li>
           <li><a href="contact.html#faq">FAQ</a></li>
         </ul>
       </div>
@@ -129,7 +135,7 @@ CTA = f'''<section class="section"><div class="wrap">
     <div>
       <span class="phone-label">Call for pricing &amp; a demo</span>
       <a class="phone" href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>
-      <div class="btn-row mt"><a class="btn btn-light" href="contact.html">Contact &amp; pricing {icon("arrow")}</a></div>
+      <div class="btn-row mt"><a class="btn btn-light" href="free-trial.html">Start a free trial {icon("arrow")}</a><a class="btn btn-outline-light" href="demo.html">Book a demo</a></div>
     </div>
   </div>
 </div></section>'''
@@ -179,7 +185,7 @@ def render(path: pathlib.Path) -> None:
     body = re.sub(r"\{\{icon:(\w+)\}\}", lambda mm: icon(mm.group(1)), body)
     if "{{specialties}}" in body:
         body = body.replace("{{specialties}}", specialties_html())
-    body = body.replace("{{cta}}", CTA).replace("{{phone}}", PHONE_DISPLAY).replace("{{tel}}", PHONE_TEL)
+    body = body.replace("{{cta}}", CTA).replace("{{phone}}", PHONE_DISPLAY).replace("{{tel}}", PHONE_TEL).replace("{{platform}}", PLATFORM)
     title = meta["title"]
     html = f'''<!doctype html>
 <html lang="en">

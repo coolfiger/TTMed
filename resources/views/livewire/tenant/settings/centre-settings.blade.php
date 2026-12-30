@@ -111,71 +111,23 @@
     </form>
     @endif
 
-    {{-- Email settings --}}
+    {{-- Email --}}
     @if($activeTab === 'email')
     <div class="bg-white rounded-lg border border-slate-200 p-6 space-y-5">
-        <form wire:submit="saveEmail" class="space-y-5">
-            <div class="grid grid-cols-2 gap-5">
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">SMTP Host</label>
-                    <input wire:model="smtpHost" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none @error('smtpHost') border-red-500 @enderror">
-                    @error('smtpHost') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">Port</label>
-                    <input wire:model="smtpPort" type="number"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">SMTP Username</label>
-                    <input wire:model="smtpUsername" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none @error('smtpUsername') border-red-500 @enderror">
-                    @error('smtpUsername') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">
-                        SMTP Password
-                        @if($smtpUsername) <span class="text-xs text-slate-400">(leave blank to keep current)</span> @endif
-                    </label>
-                    <input wire:model="smtpPassword" type="password" autocomplete="new-password"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">From Email</label>
-                    <input wire:model="smtpFromAddress" type="email"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none @error('smtpFromAddress') border-red-500 @enderror">
-                    @error('smtpFromAddress') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-slate-700">From Name</label>
-                    <input wire:model="smtpFromName" type="text"
-                        class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none @error('smtpFromName') border-red-500 @enderror">
-                    @error('smtpFromName') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-            </div>
-            <button type="submit"
-                class="rounded-md bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-500">
-                Save Email Settings
-            </button>
-        </form>
-
+        <div>
+            <h3 class="text-sm font-semibold text-slate-800">How your emails are sent</h3>
+            <p class="text-sm text-slate-600 mt-1">Appointment reminders, prescriptions and other emails to your patients are sent by TTMed from <span class="font-mono">noreply@ttmed.app</span>, with <strong>{{ $centreName ?: 'your centre name' }}</strong> as the sender name. When a patient replies, the reply goes to {!! $centreEmail ? '<strong>' . e($centreEmail) . '</strong>' : 'your centre email' !!}.</p>
+            <p class="text-xs text-slate-500 mt-2">Change the sender name and reply address on the General tab (Centre name and Email). There is nothing else to set up: TTMed looks after the mail server.</p>
+        </div>
         <div class="border-t border-slate-100 pt-5">
-            <h3 class="text-sm font-semibold text-slate-800 mb-3">Send Test Email</h3>
-            <div class="flex gap-3 items-start">
-                <input wire:model="testEmailTo" type="email" placeholder="recipient@example.com"
-                    class="rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none w-72">
-                <button wire:click="sendTestEmail"
-                    class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                    Send Test
-                </button>
+            <label class="block text-sm font-medium text-slate-700">Send a test email</label>
+            <div class="mt-1 flex flex-wrap items-center gap-3">
+                <input wire:model="testEmailTo" type="email" placeholder="you@example.com" class="w-72 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none">
+                <button type="button" wire:click="sendTestEmail" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Send test</button>
             </div>
-            @error('testEmailTo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            @if($testEmailStatus === 'success')
-                <p class="mt-2 text-sm text-green-700">Test email sent successfully.</p>
-            @elseif($testEmailStatus && str_starts_with($testEmailStatus, 'error:'))
-                <p class="mt-2 text-sm text-red-600">{{ substr($testEmailStatus, 6) }}</p>
-            @endif
+            @error('testEmailTo')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @if($testEmailStatus === 'success')<p class="mt-2 text-sm text-emerald-700">Test email sent. Check the inbox (and spam folder).</p>
+            @elseif(str_starts_with((string) $testEmailStatus, 'error:'))<p class="mt-2 text-sm text-red-700">{{ substr($testEmailStatus, 6) }}</p>@endif
         </div>
     </div>
     @endif

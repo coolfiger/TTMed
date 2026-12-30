@@ -56,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Website sign-up forms: a few per minute and a handful per hour from one address.
+        \Illuminate\Support\Facades\RateLimiter::for('signups', fn (\Illuminate\Http\Request $r) => [
+            \Illuminate\Cache\RateLimiting\Limit::perMinute(3)->by($r->ip()),
+            \Illuminate\Cache\RateLimiting\Limit::perHour(10)->by($r->ip()),
+        ]);
+
+        // Every email goes through the SMTP2GO account in Platform → Settings, once it is saved.
+        $this->app->singleton(\App\Platform\PlatformSettings::class);
+        $this->app->resolving('mail.manager', function () {
+            $this->app->make(\App\Platform\PlatformMail::class)->apply();
+        });
+
         // Prevent mass assignment in production
         if ($this->app->isProduction()) {
             \Illuminate\Database\Eloquent\Model::preventSilentlyDiscardingAttributes();

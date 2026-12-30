@@ -344,6 +344,15 @@ If Horizon or Reverb are running under Supervisor, restart them after a deploy t
 sudo supervisorctl restart ttmed-horizon ttmed-reverb
 ```
 
+### Email, reCAPTCHA and website forms
+
+All mail is sent through the SMTP2GO account saved in Platform → Settings (super admins). Until it is saved and switched on, the `MAIL_*` values in `.env` are used.
+
+1. In SMTP2GO, verify the sending domain `ttmed.app` (Sending → Verified Senders → Sender Domains) and add the SPF, DKIM and return-path DNS records it lists. Without this, mail from noreply@ttmed.app is refused or lands in spam.
+2. Create an SMTP user (Sending → SMTP Users) and enter its username and password in Platform → Settings → Outgoing email. Port 2525 with TLS works on most networks. Tick "Send all email through SMTP2GO", save, and use Send test.
+3. Create reCAPTCHA v3 keys at google.com/recaptcha/admin ("Score based"), with domain `ttmed.app`, and save both keys in Platform → Settings.
+4. Re-copy the nginx config from `deploy/nginx/` (see `deploy/nginx/README.md`). The website's Content-Security-Policy now allows reCAPTCHA and posting the forms to platform.ttmed.app; with the old config the forms can't send.
+
 ### Demo centres
 
 `tenant:seed-demo {code}` wipes and reloads a demo centre. `tenant:demo-extras {code}` adds data for the newer features to an existing demo centre without wiping it, and only runs once per centre. If the centre's name doesn't contain "demo", it asks for confirmation; answer yes only for a demo centre.

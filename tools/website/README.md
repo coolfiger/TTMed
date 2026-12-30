@@ -17,5 +17,9 @@ Refresh the specialty list after adding or changing a specialty module:
     php artisan tinker --execute='$o=[]; foreach (App\Specialties\SpecialtyRegistry::all() as $m) { $o[$m->key()] = ["name"=>$m->name(),"desc"=>$m->description(),"forms"=>array_column($m->forms(),"title"),"charts"=>array_column($m->charts(),"title")]; } file_put_contents("tools/website/specialties.json", json_encode($o, JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE));'
     python3 tools/website/build.py
 
-The site's Content-Security-Policy allows only files from the site itself: no inline
+The free-trial and demo forms (`free-trial.html`, `demo.html`) post to `PLATFORM` in `build.py`
+(https://platform.ttmed.app/signup), handled by `App\\Http\\Controllers\\Platform\\SignupController`.
+`site.js` loads Google reCAPTCHA v3 with the site key from Platform → Settings.
+
+The site's Content-Security-Policy allows only files from the site itself (plus reCAPTCHA): no inline
 `<script>` or `style="..."` attributes (the build fails if one is added).

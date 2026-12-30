@@ -32,6 +32,7 @@
         <env name="TENANT_DB_DATABASE" value=":memory:"/>
         <env name="TENANT_RESOLUTION" value="session"/>
         <env name="TENANT_DOMAIN" value="ttmed.app"/>
+        <env name="APP_DOMAIN" value="ttmed.app"/>
         <env name="PLATFORM_SUBDOMAIN" value="platform"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

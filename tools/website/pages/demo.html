@@ -1,0 +1,65 @@
+---
+title: Book a demo — TTMed
+description: See TTMed with your own team and workflow. Tell us about your centre and we'll arrange a demonstration.
+nav: demo
+---
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Book a demo</span>
+    <h1>See TTMed with your own team.</h1>
+    <p class="lead">We'll walk your team through a real visit, from reception to checkout, using the specialties you practise. Tell us a little about your centre and when suits you.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split form-split">
+    <div>
+      <form class="signup-form" method="post" action="{{platform}}/signup" data-signup data-config="{{platform}}/signup/config" novalidate>
+        <input type="hidden" name="type" value="demo">
+        <input type="hidden" name="started" value="">
+        <input type="hidden" name="captcha_token" value="">
+        <div class="hp" aria-hidden="true"><label>Company website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="form-errors" role="alert" hidden></div>
+
+        <fieldset>
+          <legend>About you</legend>
+          <div class="fields">
+            <label class="field"><span class="lbl">Your name <span class="req">*</span></span><input type="text" name="contact_name" required maxlength="150" autocomplete="name"><span class="field-error" data-error-for="contact_name"></span></label>
+            <label class="field"><span class="lbl">Your role</span><input type="text" name="job_title" maxlength="100" placeholder="e.g. Medical director" autocomplete="organization-title"></label>
+            <label class="field"><span class="lbl">Email <span class="req">*</span></span><input type="email" name="email" required maxlength="150" autocomplete="email"><span class="field-error" data-error-for="email"></span></label>
+            <label class="field"><span class="lbl">Phone <span class="req">*</span></span><input type="tel" name="phone" required maxlength="30" autocomplete="tel" placeholder="868-555-1234"><span class="field-error" data-error-for="phone"></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>About your centre</legend>
+          <div class="fields">
+            <label class="field wide"><span class="lbl">Medical centre name <span class="req">*</span></span><input type="text" name="centre_name" required maxlength="150" autocomplete="organization"><span class="field-error" data-error-for="centre_name"></span></label>
+            <label class="field"><span class="lbl">Type of practice</span><select name="centre_type"><option value="">Choose…</option><option value="general_practice">General practice</option><option value="specialist">Specialist practice</option><option value="polyclinic">Polyclinic or medical centre</option><option value="hospital">Private hospital</option><option value="dental">Dental practice</option><option value="other">Other</option></select></label>
+            <label class="field"><span class="lbl">Town or area</span><input type="text" name="city" maxlength="100"></label>
+            <label class="field"><span class="lbl">Number of doctors</span><input type="number" name="doctors" min="1" max="500" inputmode="numeric"><span class="field-error" data-error-for="doctors"></span></label>
+            <label class="field"><span class="lbl">Number of branches</span><input type="number" name="branches" min="1" max="100" inputmode="numeric"><span class="field-error" data-error-for="branches"></span></label>
+            <label class="field"><span class="lbl">What do you use now?</span><input type="text" name="current_system" maxlength="150" placeholder="Paper, spreadsheets, other software…"></label>
+            <label class="field"><span class="lbl">Best time to reach you</span><input type="text" name="preferred_time" maxlength="150" placeholder="e.g. weekday mornings"></label>
+            <label class="field wide"><span class="lbl">What would you like to see?</span><textarea name="message" rows="4" maxlength="2000" placeholder="Billing and insurance, a specialty module, moving from your current system…"></textarea></label>
+          </div>
+        </fieldset>
+
+        <div class="btn-row mt"><button class="btn" type="submit">Request a demo {{icon:arrow}}</button></div>
+        <p class="form-note">This form is protected by reCAPTCHA, and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+      </form>
+      <div class="form-done" hidden role="status"><h2>Thank you for your interest.</h2><p></p></div>
+    </div>
+    <aside class="aside-panel">
+      <h3>What a demo covers</h3>
+      <ul class="checks tight">
+        <li>A patient visit end to end: registration, queue, nurse, doctor, billing.</li>
+        <li>The specialty modules your doctors use.</li>
+        <li>Insurance, receipts and the reports you'd use each day.</li>
+        <li>Moving your existing records into TTMed.</li>
+      </ul>
+      <p class="muted">Want to try it yourself? <a href="free-trial.html">Start a free trial</a>.</p>
+    </aside>
+  </div>
+</section>

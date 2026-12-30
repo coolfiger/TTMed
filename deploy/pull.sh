@@ -26,6 +26,7 @@ $PHP $APP/artisan clear-compiled 2>/dev/null || true
 
 echo "→ Running platform migrations..."
 $PHP $APP/artisan migrate --force
+$PHP $APP/artisan migrate --database=platform --path=database/migrations/platform --force
 
 echo "→ Running tenant migrations (all tenants)..."
 $PHP $APP/artisan tenants:migrate

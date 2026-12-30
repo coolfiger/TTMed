@@ -1,0 +1,69 @@
+---
+title: Free trial — TTMed
+description: Try TTMed free in your medical centre. Sign up and we'll set up your centre's own secure address and email your login details.
+nav: trial
+---
+<section class="page-hero">
+  <div class="wrap">
+    <span class="eyebrow">Free trial</span>
+    <h1>Try TTMed in your centre, free.</h1>
+    <p class="lead">Tell us about your centre and we'll set it up on its own secure address, then email your login details. No card, no installation, and no obligation when the trial ends.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap split form-split">
+    <div>
+      <form class="signup-form" method="post" action="{{platform}}/signup" data-signup data-config="{{platform}}/signup/config" novalidate>
+        <input type="hidden" name="type" value="trial">
+        <input type="hidden" name="started" value="">
+        <input type="hidden" name="captcha_token" value="">
+        <div class="hp" aria-hidden="true"><label>Company website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+
+        <div class="form-errors" role="alert" hidden></div>
+
+        <fieldset>
+          <legend>About you</legend>
+          <div class="fields">
+            <label class="field"><span class="lbl">Your name <span class="req">*</span></span><input type="text" name="contact_name" required maxlength="150" autocomplete="name"><span class="field-error" data-error-for="contact_name"></span></label>
+            <label class="field"><span class="lbl">Your role</span><input type="text" name="job_title" maxlength="100" placeholder="e.g. Practice manager" autocomplete="organization-title"></label>
+            <label class="field"><span class="lbl">Email <span class="req">*</span></span><input type="email" name="email" required maxlength="150" autocomplete="email"><span class="hint">We send your login details to this address.</span><span class="field-error" data-error-for="email"></span></label>
+            <label class="field"><span class="lbl">Phone <span class="req">*</span></span><input type="tel" name="phone" required maxlength="30" autocomplete="tel" placeholder="868-555-1234"><span class="field-error" data-error-for="phone"></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>About your centre</legend>
+          <div class="fields">
+            <label class="field wide"><span class="lbl">Medical centre name <span class="req">*</span></span><input type="text" name="centre_name" required maxlength="150" autocomplete="organization"><span class="field-error" data-error-for="centre_name"></span></label>
+            <label class="field"><span class="lbl">Type of practice</span><select name="centre_type"><option value="">Choose…</option><option value="general_practice">General practice</option><option value="specialist">Specialist practice</option><option value="polyclinic">Polyclinic or medical centre</option><option value="hospital">Private hospital</option><option value="dental">Dental practice</option><option value="other">Other</option></select></label>
+            <label class="field"><span class="lbl">Town or area</span><input type="text" name="city" maxlength="100" placeholder="e.g. San Fernando"></label>
+            <label class="field"><span class="lbl">Number of doctors</span><input type="number" name="doctors" min="1" max="500" inputmode="numeric"><span class="field-error" data-error-for="doctors"></span></label>
+            <label class="field"><span class="lbl">Number of branches</span><input type="number" name="branches" min="1" max="100" inputmode="numeric"><span class="field-error" data-error-for="branches"></span></label>
+            <label class="field wide"><span class="lbl">Your web address (optional)</span><span class="addr"><span class="addr-pre">https://</span><input type="text" name="subdomain" maxlength="20" pattern="[A-Za-z0-9]{3,20}" placeholder="yourcentre" autocapitalize="off" spellcheck="false"><span class="addr-post">.ttmed.app</span></span>
+              <span class="hint">Letters and numbers only. Leave blank and we'll suggest one.</span><span class="field-error" data-error-for="subdomain"></span></label>
+            <label class="field"><span class="lbl">What do you use now?</span><input type="text" name="current_system" maxlength="150" placeholder="Paper, spreadsheets, other software…"></label>
+            <label class="field"><span class="lbl">How did you hear about us?</span><input type="text" name="heard_from" maxlength="100"></label>
+            <label class="field wide"><span class="lbl">Anything we should know?</span><textarea name="message" rows="4" maxlength="2000"></textarea></label>
+          </div>
+        </fieldset>
+
+        <label class="check"><input type="checkbox" name="agree" value="1" required> I agree that TTMed may contact me about this trial. <span class="req">*</span></label>
+        <span class="field-error" data-error-for="agree"></span>
+
+        <div class="btn-row mt"><button class="btn" type="submit">Start my free trial {{icon:arrow}}</button></div>
+        <p class="form-note">This form is protected by reCAPTCHA, and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+      </form>
+      <div class="form-done" hidden role="status"><h2>Thank you for your interest.</h2><p></p></div>
+    </div>
+    <aside class="aside-panel">
+      <h3>What happens next</h3>
+      <ol class="steps-mini">
+        <li><strong>We check your details</strong> and may call to ask about your centre.</li>
+        <li><strong>We set up your centre</strong> on its own secure address and database.</li>
+        <li><strong>You get an email</strong> with your login details. You choose your own password the first time you sign in.</li>
+      </ol>
+      <p class="muted">Rather talk first? <a href="demo.html">Book a demo</a> or call <a href="tel:{{tel}}">{{phone}}</a>.</p>
+    </aside>
+  </div>
+</section>

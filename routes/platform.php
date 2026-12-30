@@ -23,6 +23,10 @@ Route::domain($platformDomain)->group(function () {
 
 Route::get('/', fn () => redirect()->route('platform.login'));
 
+// Website free-trial and demo forms (public; see SignupController)
+Route::get('/signup/config', [\App\Http\Controllers\Platform\SignupController::class, 'config'])->middleware('throttle:60,1')->name('signup.config');
+Route::post('/signup', [\App\Http\Controllers\Platform\SignupController::class, 'store'])->middleware('throttle:signups')->name('signup.store');
+
 Route::prefix('platform')->name('platform.')->group(function () {
 
     // Guest routes
@@ -64,6 +68,13 @@ Route::prefix('platform')->name('platform.')->group(function () {
 
         // Medical centre users (staff across all tenants)
         Route::get('/centre-users',       MedicalCentreUserList::class)->name('centre-users.index');
+
+        // Website sign-ups (free trials and demo requests)
+        Route::get('/signups',            \App\Livewire\Platform\Signups\SignupList::class)->name('signups.index');
+        Route::get('/signups/{uuid}',     \App\Livewire\Platform\Signups\SignupShow::class)->name('signups.show');
+
+        // Platform settings (super admins)
+        Route::get('/settings',           \App\Livewire\Platform\Settings\PlatformSettingsPage::class)->name('settings');
 
         // My profile
         Route::get('/profile', PlatformUserForm::class)->name('profile');

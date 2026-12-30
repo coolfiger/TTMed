@@ -31,6 +31,12 @@
                     </a>
                 </li>
                 <li>
+                    @php $waitingSignups = \App\Models\Platform\SignupRequest::whereIn('status', ['new'])->count(); @endphp
+                    <a href="{{ route('platform.signups.index') }}" class="group flex items-center gap-x-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white {{ request()->routeIs('platform.signups.*') ? 'bg-slate-800 text-white' : '' }}">
+                        Sign-ups @if($waitingSignups)<span class="ml-auto rounded-full bg-teal-500 px-2 text-xs font-semibold text-white">{{ $waitingSignups }}</span>@endif
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('platform.plans.index') }}" class="group flex gap-x-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white {{ request()->routeIs('platform.plans.*') ? 'bg-slate-800 text-white' : '' }}">
                         Subscription Plans
                     </a>
@@ -45,6 +51,13 @@
                         Centre Users
                     </a>
                 </li>
+                @if(auth()->guard('platform')->user()?->isSuperAdmin())
+                <li>
+                    <a href="{{ route('platform.settings') }}" class="group flex gap-x-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white {{ request()->routeIs('platform.settings') ? 'bg-slate-800 text-white' : '' }}">
+                        Settings
+                    </a>
+                </li>
+                @endif
             </ul>
             <div class="mt-auto pt-4 border-t border-slate-700">
                 <a href="{{ route('platform.profile') }}" class="flex items-center gap-x-3 rounded-md px-3 py-2 text-sm text-slate-400 hover:text-white hover:bg-slate-800 {{ request()->routeIs('platform.profile') ? 'text-white bg-slate-800' : '' }}">
