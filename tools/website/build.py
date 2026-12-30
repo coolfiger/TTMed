@@ -11,7 +11,7 @@ Each page file starts with a front-matter block:
 followed by the HTML body (the <main> content). {{icon:name}} inserts an SVG icon.
 Run:  python3 tools/website/build.py
 """
-import pathlib, re
+import pathlib, re, hashlib, json, datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT.parent.parent / "website"
@@ -67,6 +67,14 @@ def icon(name: str) -> str:
 LOGO = ('<picture><source srcset="assets/ttmed-wordmark-dark.svg" media="(prefers-color-scheme: dark)">'
         '<img src="assets/ttmed-wordmark.svg" alt="TTMed" width="137" height="40"></picture>')
 LOGO_DARK = '<img src="assets/ttmed-wordmark-dark.svg" alt="TTMed" width="137" height="40">'
+
+# The public address of the site, used for canonical links, sitemap.xml and robots.txt.
+SITE = "https://ttmed.app"
+# Pages kept out of search results and the sitemap.
+NOINDEX = {"thank-you.html"}
+PRIORITY = {"index.html": "1.0", "free-trial.html": "0.9", "demo.html": "0.9", "contact.html": "0.9",
+            "features.html": "0.8", "specialties.html": "0.8"}
+DATES = ROOT / "sitemap-dates.json"   # page -> content hash and the date it last changed
 
 # Where the free-trial and demo forms are sent (the Laravel app on the platform address).
 PLATFORM = "https://platform.ttmed.app"
@@ -184,7 +192,10 @@ def specialties_html() -> str:
         out.append(f'<section class="spec-group"><h2>{title}</h2><div class="grid g3">{"".join(cards)}</div></section>')
     return "\n".join(out)
 
-def render(path: pathlib.Path) -> None:
+def canonical(name: str) -> str:
+    return SITE + "/" if name == "index.html" else f"{SITE}/{name}"
+
+def render(path: pathlib.Path) -> str:
     raw = path.read_text(encoding="utf-8")
     m = re.match(r"---\n(.*?)\n---\n(.*)", raw, re.S)
     meta = dict(line.split(": ", 1) for line in m.group(1).splitlines())
@@ -205,6 +216,8 @@ def render(path: pathlib.Path) -> None:
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{meta["description"]}">
 <meta property="og:type" content="website">
+<link rel="canonical" href="{canonical(path.name)}">
+{'<meta name="robots" content="noindex">' if path.name in NOINDEX else ''}
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -221,7 +234,37 @@ def render(path: pathlib.Path) -> None:
     assert ' style="' not in html, f"{path.name}: inline style attributes are blocked by the site CSP"
     (OUT / path.name).write_text(html, encoding="utf-8")
     print("built", path.name)
+    return html
+
+def write_sitemap(pages: dict) -> None:
+    """sitemap.xml and robots.txt, rebuilt on every run so they always match the pages.
+
+    A page's <lastmod> only moves when its content changes (compared by hash), so Google
+    sees real updates rather than every page "changing" each time the site is rebuilt.
+    Pages that were removed drop out; new pages are added with today's date.
+    """
+    old = json.loads(DATES.read_text(encoding="utf-8")) if DATES.exists() else {}
+    today = datetime.date.today().isoformat()
+    dates = {}
+    for name, html in sorted(pages.items()):
+        if name in NOINDEX:
+            continue
+        digest = hashlib.sha256(html.encode("utf-8")).hexdigest()
+        prev = old.get(name)
+        dates[name] = {"hash": digest, "lastmod": prev["lastmod"] if prev and prev["hash"] == digest else today}
+    DATES.write_text(json.dumps(dates, indent=2) + "\n", encoding="utf-8")
+
+    order = sorted(dates, key=lambda n: (-float(PRIORITY.get(n, "0.7")), n))
+    urls = "".join(
+        f"  <url>\n    <loc>{canonical(n)}</loc>\n    <lastmod>{dates[n]['lastmod']}</lastmod>\n"
+        f"    <priority>{PRIORITY.get(n, '0.7')}</priority>\n  </url>\n" for n in order)
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + urls + "</urlset>\n", encoding="utf-8")
+    disallow = "".join(f"Disallow: /{n}\n" for n in sorted(NOINDEX))
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n{disallow}\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    print(f"built sitemap.xml ({len(dates)} pages) and robots.txt")
 
 if __name__ == "__main__":
-    for p in sorted((ROOT / "pages").glob("*.html")):
-        render(p)
+    built = {p.name: render(p) for p in sorted((ROOT / "pages").glob("*.html"))}
+    write_sitemap(built)

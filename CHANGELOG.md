@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 30 December 2026
 
+**Sitemap.** The website build now writes `sitemap.xml` (for Google Search Console) and `robots.txt`, kept in step with the pages automatically, and adds canonical links to every page. The thank-you page is marked noindex. Centre and platform addresses now serve a robots.txt that keeps them out of search engines.
+
 **Contact form and enquiry address.** The Contact page has a contact form. Free trials, demo requests and contact messages are emailed through SMTP2GO to the addresses in Platform → Settings → Website forms, sales@chakraltd.com by default (previously platform admins). Contact messages appear in Platform → Sign-ups. `signup_requests.centre_name` is now optional.
 
 **Email documents and post-checkout thank-you.** New Email buttons send invoices, prescriptions, lab results, imaging reports and care instructions to patients as PDFs from the centre, logged in the new `document_emails` table and the audit trail. Checkout now sends a thank-you email with the next appointment or follow-up, the doctor's instructions, the medicines, what was paid, and the invoice and prescription attached; it can be configured in Settings → Email. Invoices can now be produced as PDFs from the centre's invoice template. Emails are sent immediately rather than queued. The old prescription email job, which was never used and would not have found the centre's data, is unchanged and still unused.

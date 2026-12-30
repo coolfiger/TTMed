@@ -8,6 +8,11 @@ Static site served by nginx from `website/` (see `deploy/nginx/`). No PHP, no ex
 - Specialty module list: `tools/website/specialties.json`, exported from the app so the
   website always matches the real modules.
 
+Every build also writes `website/sitemap.xml` and `website/robots.txt`. A page's date in the
+sitemap only changes when its content changes (tracked in `sitemap-dates.json`); new pages are
+added and deleted ones removed automatically. Pages listed in `NOINDEX` in `build.py` (the
+thank-you page) are kept out of search results and the sitemap.
+
 Rebuild after editing:
 
     python3 tools/website/build.py

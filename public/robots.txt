@@ -1,0 +1,4 @@
+# Medical centre and platform addresses (*.ttmed.app). Sign-in pages and patient records
+# are not for search engines. The public website at ttmed.app has its own robots.txt.
+User-agent: *
+Disallow: /
