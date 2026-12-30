@@ -16,10 +16,26 @@ class ForgotPassword extends Component
 {
     public string $email  = '';
     public bool   $sent   = false;
+    public string $captchaToken = '';
 
     public function sendLink(TenantContext $tenantContext): void
     {
-        $this->validate(['email' => 'required|email']);
+        $this->validate(['email' => 'required|email|max:150']);
+
+        // A few requests per computer, and invisible reCAPTCHA, so the page can't be used to flood inboxes.
+        $key = 'forgot:' . ($tenantContext->get()?->code ?? '-') . ':' . request()->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 5)) {
+            $this->addError('email', 'Too many requests. Please try again in a few minutes.');
+            return;
+        }
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 900);
+        if (app(\App\Auth\LoginLockout::class)->captchaEnabled()
+            && !app(\App\Platform\Recaptcha::class)->passes($this->captchaToken, request()->ip(), 'forgot_password')) {
+            $this->captchaToken = '';
+            $this->addError('email', 'We couldn\'t confirm this request came from a person. Please wait a moment and try again.');
+            return;
+        }
+        $this->captchaToken = '';
 
         $user = User::on('tenant')->where('email', $this->email)->first();
 
@@ -41,6 +57,7 @@ class ForgotPassword extends Component
 
     public function render(): \Illuminate\View\View
     {
-        return view('livewire.tenant.auth.forgot-password');
+        $captcha = app(\App\Auth\LoginLockout::class)->captchaEnabled() && app(\App\Platform\Recaptcha::class)->configured();
+        return view('livewire.tenant.auth.forgot-password', ['captchaKey' => $captcha ? app(\App\Platform\Recaptcha::class)->siteKey() : null]);
     }
 }

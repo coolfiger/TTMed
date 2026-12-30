@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 30 December 2026
 
+**Sign-in lockout and reCAPTCHA on centre sign-in.** Accounts lock after a set number of failed sign-ins (5 by default) for a set time (5 minutes by default), configurable in the new Settings → Sign-in security tab, which also lists and unlocks locked accounts. Two-step code failures count too. The sign-in and forgot-password pages use invisible reCAPTCHA v3. **Fixed:** the old lockout lasted 15 minutes, never told staff they were locked, relocked after a single wrong password once it expired, and shared its counter between centres. The forgot-password page had no rate limit.
+
 **Platform and centres kept out of search engines.** Every page the app serves, including the platform admin, sends `X-Robots-Tag: noindex, nofollow` and a robots meta tag, and nginx adds the same header to static files on those addresses. The app's robots.txt no longer blocks crawling, so search engines can read the noindex instruction (a blocked page can still be listed if linked elsewhere).
 
 **Sitemap.** The website build now writes `sitemap.xml` (for Google Search Console) and `robots.txt`, kept in step with the pages automatically, and adds canonical links to every page. The thank-you page is marked noindex. Centre and platform addresses now serve a robots.txt that keeps them out of search engines.

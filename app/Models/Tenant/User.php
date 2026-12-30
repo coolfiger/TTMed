@@ -134,9 +134,9 @@ class User extends Authenticatable
         return $this->locked_until !== null && $this->locked_until->isFuture();
     }
 
-    public function lockAccount(): void
+    public function lockAccount(int $minutes = 5): void
     {
-        $this->locked_until = now()->addMinutes(15);
+        $this->locked_until = now()->addMinutes($minutes);
         $this->save();
     }
 }

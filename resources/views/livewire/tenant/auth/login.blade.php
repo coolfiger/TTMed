@@ -8,7 +8,11 @@
     @endif
 
     @if(!$showMfa)
-    <form wire:submit="authenticate" class="space-y-5">
+    <form class="space-y-5" x-data="{ busy: false }"
+          @submit.prevent="if (busy) return; busy = true;
+              (window.ttmedCaptcha ? window.ttmedCaptcha('login') : Promise.resolve(''))
+                .then(t => { $wire.captchaToken = t; return $wire.authenticate(); })
+                .finally(() => busy = false)">
         <div>
             <label for="username" class="block text-sm font-medium text-slate-700">Username</label>
             <input
@@ -49,13 +53,14 @@
         <button
             type="submit"
             class="w-full flex justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
-            wire:loading.attr="disabled"
-            wire:loading.class="opacity-75"
+            :disabled="busy"
+            :class="busy && 'opacity-75'"
         >
-            <span wire:loading.remove>Sign in</span>
-            <span wire:loading>Signing in…</span>
+            <span x-show="!busy">Sign in</span>
+            <span x-show="busy" x-cloak>Signing in…</span>
         </button>
     </form>
+    @include('partials.recaptcha', ['captchaKey' => $captchaKey])
     @else
     {{-- MFA step --}}
     <form wire:submit="verifyMfa" class="space-y-5">

@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Tenant\Auth;
 
+use App\Auth\LoginLockout;
 use App\Models\Tenant\User;
+use App\Platform\Recaptcha;
 use App\Services\AuditService;
 use App\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Auth;
@@ -22,31 +24,50 @@ class Login extends Component
     public bool   $showMfa   = false;
     private ?User $pendingUser = null;
 
-    public function authenticate(TenantContext $tenantContext, AuditService $audit): void
+    /** Set by the page's reCAPTCHA script just before sign-in. */
+    public string $captchaToken = '';
+
+    public function authenticate(TenantContext $tenantContext, AuditService $audit, LoginLockout $lockout, Recaptcha $recaptcha): void
     {
         $this->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
+            'username' => 'required|string|max:100',
+            'password' => 'required|string|max:200',
         ]);
 
-        $this->checkRateLimit();
+        // Slows down anyone trying many usernames from one computer.
+        $ipKey = 'login-ip:' . ($tenantContext->get()?->code ?? '-') . ':' . request()->ip();
+        if (RateLimiter::tooManyAttempts($ipKey, 30)) {
+            throw ValidationException::withMessages([
+                'username' => 'Too many sign-in attempts from this computer. Please try again in ' . ceil(RateLimiter::availableIn($ipKey) / 60) . ' minutes.',
+            ]);
+        }
 
-        $user = User::on('tenant')
-            ->where('username', $this->username)
-            ->first();
+        if ($lockout->captchaEnabled() && !$recaptcha->passes($this->captchaToken, request()->ip(), 'login')) {
+            RateLimiter::hit($ipKey, 600);
+            $this->captchaToken = '';
+            throw ValidationException::withMessages([
+                'username' => 'We couldn\'t confirm this sign-in came from a person. Please wait a moment and try again.',
+            ]);
+        }
+        $this->captchaToken = '';
+
+        $user = User::on('tenant')->where('username', $this->username)->first();
+
+        if ($seconds = $lockout->lockedFor($this->username, $user)) {
+            throw ValidationException::withMessages(['username' => $lockout->lockedMessage($seconds)]);
+        }
 
         if (! $user || ! Hash::check($this->password, $user->password)) {
-            if ($user) {
-                $user->incrementLoginAttempts();
-                if ($user->login_attempts >= 5) {
-                    $user->lockAccount();
-                }
+            RateLimiter::hit($ipKey, 600);
+            $left = $lockout->fail($this->username, $user);
+            if ($left === 0) {
+                if ($user) $audit->logTenant('auth.account_locked', 'User', $user->id, description: 'Locked for ' . $lockout->lockMinutes() . ' minutes after ' . $lockout->maxAttempts() . ' failed sign-ins from ' . request()->ip());
+                throw ValidationException::withMessages(['username' => $lockout->lockedMessage($lockout->lockMinutes() * 60)]);
             }
-
-            RateLimiter::hit($this->throttleKey());
-
             throw ValidationException::withMessages([
-                'username' => 'These credentials do not match our records.',
+                'username' => 'These credentials do not match our records.' . ($left <= 2
+                    ? " {$left} " . ($left === 1 ? 'attempt' : 'attempts') . ' left before the account is locked for ' . $lockout->lockMinutes() . ' minutes.'
+                    : ''),
             ]);
         }
 
@@ -56,11 +77,7 @@ class Login extends Component
             ]);
         }
 
-        if ($user->isLocked()) {
-            throw ValidationException::withMessages([
-                'username' => 'Your account is temporarily locked. Please try again later.',
-            ]);
-        }
+        $lockout->clear($this->username);
 
         if ($user->mfa_enabled) {
             $this->showMfa   = true;
@@ -85,11 +102,25 @@ class Login extends Component
 
         $google2fa = app(\PragmaRX\Google2FA\Google2FA::class);
 
+        $lockout = app(LoginLockout::class);
+        if ($seconds = $lockout->lockedFor($user->username, $user)) {
+            $this->showMfa = false;
+            session()->forget('mfa_pending_user');
+            throw ValidationException::withMessages(['username' => $lockout->lockedMessage($seconds)]);
+        }
+
         if (! $google2fa->verifyKey($user->mfa_secret, $this->mfaCode)) {
+            if ($lockout->fail($user->username, $user) === 0) {
+                $this->showMfa = false;
+                session()->forget('mfa_pending_user');
+                $audit->logTenant('auth.account_locked', 'User', $user->id, description: 'Locked after failed verification codes from ' . request()->ip());
+                throw ValidationException::withMessages(['username' => $lockout->lockedMessage($lockout->lockMinutes() * 60)]);
+            }
             throw ValidationException::withMessages([
                 'mfaCode' => 'Invalid verification code.',
             ]);
         }
+        $lockout->clear($user->username);
 
         session()->forget('mfa_pending_user');
         $this->completeLogin($user, $tenantContext, $audit);
@@ -97,7 +128,6 @@ class Login extends Component
 
     private function completeLogin(User $user, TenantContext $tenantContext, AuditService $audit): void
     {
-        RateLimiter::clear($this->throttleKey());
         $user->resetLoginAttempts();
 
         session([
@@ -109,7 +139,7 @@ class Login extends Component
 
         session()->regenerate();
 
-        $audit->logTenant('auth.login', 'User', $user->id, description: "Login from {$_SERVER['REMOTE_ADDR']}");
+        $audit->logTenant('auth.login', 'User', $user->id, description: 'Login from ' . request()->ip());
 
         if ($user->must_change_password) {
             $this->redirectRoute('tenant.password.change');
@@ -119,24 +149,9 @@ class Login extends Component
         $this->redirectIntended(route('tenant.dashboard'));
     }
 
-    private function checkRateLimit(): void
-    {
-        if (RateLimiter::tooManyAttempts($this->throttleKey(), 10)) {
-            $seconds = RateLimiter::availableIn($this->throttleKey());
-
-            throw ValidationException::withMessages([
-                'username' => "Too many login attempts. Please try again in {$seconds} seconds.",
-            ]);
-        }
-    }
-
-    private function throttleKey(): string
-    {
-        return 'login:' . strtolower($this->username) . ':' . request()->ip();
-    }
-
     public function render(): \Illuminate\View\View
     {
-        return view('livewire.tenant.auth.login');
+        $useCaptcha = app(LoginLockout::class)->captchaEnabled() && app(Recaptcha::class)->configured();
+        return view('livewire.tenant.auth.login', ['captchaKey' => $useCaptcha ? app(Recaptcha::class)->siteKey() : null]);
     }
 }

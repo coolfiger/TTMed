@@ -5,7 +5,7 @@
 
     {{-- Tab navigation --}}
     <div class="flex border-b border-slate-200 mb-6 gap-1">
-        @foreach(['general' => 'General', 'email' => 'Email', 'branding' => 'Branding', 'queue_screen' => 'Queue Screen', 'backups' => 'Backups'] as $tab => $label)
+        @foreach(['general' => 'General', 'email' => 'Email', 'branding' => 'Branding', 'security' => 'Sign-in security', 'queue_screen' => 'Queue Screen', 'backups' => 'Backups'] as $tab => $label)
         <button wire:click="$set('activeTab', '{{ $tab }}')"
             class="px-4 py-2 text-sm font-medium rounded-t-md -mb-px
                 {{ $activeTab === $tab
@@ -217,6 +217,47 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+    @endif
+
+    {{-- Sign-in security --}}
+    @if($activeTab === 'security')
+    <div class="space-y-6" data-security-settings>
+        @if(session('security_saved'))<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 text-sm text-emerald-700">{{ session('security_saved') }}</div>@endif
+        <form wire:submit="saveSecurity" class="bg-white rounded-lg border border-slate-200 p-6 space-y-5">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800">Failed sign-ins</h3>
+                <p class="text-xs text-slate-500 mt-1">After this many wrong passwords (or wrong two-step codes) for a username, that account is locked, from every computer, for the time below. The same happens for usernames that don't exist, so the page never reveals who has an account. Anyone can be unlocked early below.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-6">
+                <label class="text-sm text-slate-700">Attempts allowed
+                    <input type="number" wire:model="maxAttempts" min="3" max="10" class="mt-1 block w-24 rounded-md border border-slate-300 px-3 py-2 text-sm" data-max-attempts></label>
+                <label class="text-sm text-slate-700">Lock for (minutes)
+                    <input type="number" wire:model="lockMinutes" min="1" max="60" class="mt-1 block w-24 rounded-md border border-slate-300 px-3 py-2 text-sm" data-lock-minutes></label>
+            </div>
+            @error('maxAttempts')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('lockMinutes')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+            <label class="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" wire:model="loginRecaptcha" class="mt-0.5 rounded border-slate-300">
+                <span>Protect the sign-in and forgot-password pages with Google reCAPTCHA
+                    <span class="block text-xs text-slate-500">Invisible: staff never see a puzzle. Sign-ins that look automated are refused.@unless($recaptchaReady) TTMed hasn't set up reCAPTCHA yet, so this has no effect until it does.@endunless</span></span></label>
+            <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+        </form>
+
+        <div class="bg-white rounded-lg border border-slate-200 p-6">
+            <h3 class="text-sm font-semibold text-slate-800">Locked accounts</h3>
+            @if($lockedUsers->isEmpty())
+                <p class="text-sm text-slate-500 mt-2">Nobody is locked out right now.</p>
+            @else
+                <ul class="mt-3 divide-y divide-slate-100">
+                    @foreach($lockedUsers as $u)
+                        <li class="py-2 flex items-center justify-between gap-3 text-sm" wire:key="lk-{{ $u->id }}">
+                            <span><span class="font-medium text-slate-800">{{ $u->name }}</span> <span class="text-slate-500">({{ $u->username }}) · unlocks at {{ $u->locked_until->format('g:i A') }}</span></span>
+                            <button type="button" wire:click="unlockUser({{ $u->id }})" class="rounded-md border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-50">Unlock now</button>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
         </div>
     </div>
     @endif

@@ -14,7 +14,6 @@ use App\Platform\PlatformMail;
 use App\Platform\PlatformSettings;
 use App\Services\AuditService;
 use App\Services\TenantProvisioningService;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -137,25 +136,9 @@ class SignupService
         return in_array($code, self::RESERVED, true) || Tenant::where('code', $code)->exists();
     }
 
-    /**
-     * reCAPTCHA v3 score. Null when reCAPTCHA isn't set up yet (forms still work, marked as unchecked);
-     * -1 when the check failed (missing or forged token, wrong site or action).
-     */
     public function captchaScore(string $token, ?string $ip): ?float
     {
-        $secret = $this->settings->get('recaptcha.secret');
-        if (!$secret || !$this->settings->get('recaptcha.site_key')) return null;
-        if ($token === '') return -1.0;
-        try {
-            $res = Http::asForm()->timeout(8)->post('https://www.google.com/recaptcha/api/siteverify', array_filter([
-                'secret' => $secret, 'response' => $token, 'remoteip' => $ip,
-            ]))->json();
-        } catch (\Throwable $e) {
-            Log::warning('reCAPTCHA check could not be reached: ' . $e->getMessage());
-            return null; // Google unreachable: don't lose real people; the record shows it was unchecked
-        }
-        if (!($res['success'] ?? false) || ($res['action'] ?? '') !== 'signup') return -1.0;
-        return round((float) ($res['score'] ?? 0), 2);
+        return app(\App\Platform\Recaptcha::class)->score($token, $ip, 'signup');
     }
 
     /**

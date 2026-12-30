@@ -40,6 +40,11 @@ class CentreSettings extends Component
     public string  $activeTab       = 'general';
     public string  $testEmailTo     = '';
 
+    // Sign-in security
+    public int  $maxAttempts    = \App\Auth\LoginLockout::DEFAULT_ATTEMPTS;
+    public int  $lockMinutes    = \App\Auth\LoginLockout::DEFAULT_MINUTES;
+    public bool $loginRecaptcha = true;
+
     // Thank-you email after checkout
     public bool   $checkoutThanks       = true;
     public bool   $checkoutInvoice      = true;
@@ -82,6 +87,11 @@ class CentreSettings extends Component
         $this->taxRate       = $settings->get('tax_rate', '12.5');
         $this->taxEnabled    = (bool) $settings->get('tax_enabled', false);
 
+
+        $lockout = app(\App\Auth\LoginLockout::class);
+        $this->maxAttempts    = $lockout->maxAttempts();
+        $this->lockMinutes    = $lockout->lockMinutes();
+        $this->loginRecaptcha = $lockout->captchaEnabled();
 
         $this->checkoutThanks       = (bool) $settings->get('email.checkout_thanks', true);
         $this->checkoutInvoice      = (bool) $settings->get('email.checkout_attach_invoice', true);
@@ -167,6 +177,33 @@ class CentreSettings extends Component
         app(AuditService::class)->logTenant('settings.general.updated');
 
         session()->flash('message', 'General settings saved.');
+    }
+
+    public function saveSecurity(): void
+    {
+        $this->checkPermission('settings.manage');
+        $this->validate([
+            'maxAttempts' => 'required|integer|between:3,10',
+            'lockMinutes' => 'required|integer|between:1,60',
+        ], [], ['maxAttempts' => 'number of attempts', 'lockMinutes' => 'lock time']);
+        $s = app(CentreSettingsService::class);
+        $old = ['max_attempts' => (int) $s->get('auth.max_attempts', 5), 'lock_minutes' => (int) $s->get('auth.lock_minutes', 5), 'recaptcha' => (bool) $s->get('auth.recaptcha', true)];
+        $s->set('auth.max_attempts', (string) $this->maxAttempts, 'integer');
+        $s->set('auth.lock_minutes', (string) $this->lockMinutes, 'integer');
+        $s->set('auth.recaptcha', $this->loginRecaptcha ? '1' : '0', 'boolean');
+        app(AuditService::class)->logTenant('settings.signin_security_updated', null, null, $old,
+            ['max_attempts' => $this->maxAttempts, 'lock_minutes' => $this->lockMinutes, 'recaptcha' => $this->loginRecaptcha]);
+        session()->flash('security_saved', 'Saved. The sign-in page uses these settings now.');
+    }
+
+    public function unlockUser(int $userId): void
+    {
+        $actor = \Illuminate\Support\Facades\Auth::guard('tenant')->user();
+        abort_unless($actor && ($actor->hasPermission('users.manage') || $actor->hasPermission('settings.manage')), 403);
+        $user = \App\Models\Tenant\User::on('tenant')->findOrFail($userId);
+        app(\App\Auth\LoginLockout::class)->unlock($user);
+        app(AuditService::class)->logTenant('auth.account_unlocked', 'User', $user->id, description: "Unlocked {$user->username}");
+        session()->flash('security_saved', "{$user->name} can sign in again.");
     }
 
     public function saveCheckoutEmail(): void
@@ -272,6 +309,10 @@ class CentreSettings extends Component
             'timezones'      => \DateTimeZone::listIdentifiers(\DateTimeZone::AMERICA),
             'backups'        => $backups,
             'backupLastRun'  => $tenantContext->get()->backup_last_run_at,
+            'lockedUsers'    => $this->activeTab === 'security'
+                ? \App\Models\Tenant\User::on('tenant')->where('locked_until', '>', now())->orderBy('name')->get(['id', 'name', 'username', 'locked_until'])
+                : collect(),
+            'recaptchaReady' => app(\App\Platform\Recaptcha::class)->configured(),
         ]);
     }
 }

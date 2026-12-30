@@ -11,7 +11,11 @@
     @else
         <p class="text-sm text-slate-600 mb-5">Enter your email address and we will send you a link to reset your password.</p>
 
-        <form wire:submit="sendLink" class="space-y-5">
+        <form class="space-y-5" x-data="{ busy: false }"
+              @submit.prevent="if (busy) return; busy = true;
+                  (window.ttmedCaptcha ? window.ttmedCaptcha('forgot_password') : Promise.resolve(''))
+                    .then(t => { $wire.captchaToken = t; return $wire.sendLink(); })
+                    .finally(() => busy = false)">
             <div>
                 <label for="email" class="block text-sm font-medium text-slate-700">Email address</label>
                 <input
@@ -41,5 +45,6 @@
                 <a href="{{ route('tenant.login') }}" class="text-sm text-slate-500 hover:text-slate-700">Back to sign in</a>
             </div>
         </form>
+        @include('partials.recaptcha', ['captchaKey' => $captchaKey])
     @endif
 </div>
