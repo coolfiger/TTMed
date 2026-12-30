@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 30 December 2026
 
+**Platform and centres kept out of search engines.** Every page the app serves, including the platform admin, sends `X-Robots-Tag: noindex, nofollow` and a robots meta tag, and nginx adds the same header to static files on those addresses. The app's robots.txt no longer blocks crawling, so search engines can read the noindex instruction (a blocked page can still be listed if linked elsewhere).
+
 **Sitemap.** The website build now writes `sitemap.xml` (for Google Search Console) and `robots.txt`, kept in step with the pages automatically, and adds canonical links to every page. The thank-you page is marked noindex. Centre and platform addresses now serve a robots.txt that keeps them out of search engines.
 
 **Contact form and enquiry address.** The Contact page has a contact form. Free trials, demo requests and contact messages are emailed through SMTP2GO to the addresses in Platform → Settings → Website forms, sales@chakraltd.com by default (previously platform admins). Contact messages appear in Platform → Sign-ups. `signup_requests.centre_name` is now optional.

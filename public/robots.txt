@@ -1,4 +1,7 @@
-# Medical centre and platform addresses (*.ttmed.app). Sign-in pages and patient records
-# are not for search engines. The public website at ttmed.app has its own robots.txt.
+# Medical centre and platform addresses (*.ttmed.app): sign-in pages, centre screens and the
+# platform admin. None of it may appear in search engines. Every page here is sent with
+# "X-Robots-Tag: noindex" (and a robots meta tag); crawlers must be allowed to fetch a page to see
+# that instruction, which is why nothing is blocked below. Blocking here would let Google list a
+# linked address without reading the noindex. The public website at ttmed.app has its own robots.txt.
 User-agent: *
-Disallow: /
+Disallow:

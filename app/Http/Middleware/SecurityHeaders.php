@@ -18,6 +18,11 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
         $response->headers->set('X-XSS-Protection', '1; mode=block');
 
+        // Nothing the app serves (the platform admin, every centre's sign-in and screens) belongs
+        // in a search engine. Google obeys this even when a page is linked from elsewhere.
+        // The public website is served separately by nginx and is not affected.
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
+
         // Only send HSTS in production over HTTPS
         if (app()->isProduction() && $request->isSecure()) {
             $response->headers->set(
