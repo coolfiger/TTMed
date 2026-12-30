@@ -16,7 +16,7 @@ class SignupReceived extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: ($this->req->type === 'trial' ? 'Free trial sign-up: ' : 'Demo request: ') . $this->req->centre_name,
+            subject: ['trial' => 'Free trial sign-up: ', 'demo' => 'Demo request: ', 'contact' => 'Website message from '][$this->req->type] . $this->req->displayName(),
             replyTo: [new Address($this->req->email, $this->req->contact_name)],
         );
     }

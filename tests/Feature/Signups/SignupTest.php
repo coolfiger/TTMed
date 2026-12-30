@@ -64,7 +64,7 @@ class SignupTest extends TestCase
         $s = SignupRequest::sole();
         $this->assertSame(['new', 'trial', 'andrea@example.com', 'sunrise'], [$s->status, $s->type, $s->email, $s->subdomain]);
         $this->assertNull($s->captcha_score, 'reCAPTCHA not set up yet: saved, marked unchecked');
-        Mail::assertSent(SignupReceived::class, fn ($m) => $m->hasTo('owner@ttmed.app'));
+        Mail::assertSent(SignupReceived::class, fn ($m) => $m->hasTo('sales@chakraltd.com') && $m->hasReplyTo('andrea@example.com'));
         Mail::assertSent(SignupThanks::class, fn ($m) => $m->hasTo('andrea@example.com'));
 
         // Pressing submit twice makes one record.
@@ -190,5 +190,32 @@ class SignupTest extends TestCase
         $this->assertSame('noreply@ttmed.app', $sent->getFrom()[0]->getAddress());
         $this->assertSame('Shiva Medical Centre', $sent->getFrom()[0]->getName());
         $this->assertSame('frontdesk@shiva.tt', $sent->getReplyTo()[0]->getAddress());
+    }
+
+    public function test_contact_and_demo_messages_go_to_the_addresses_set_in_platform_settings(): void
+    {
+        Mail::fake();
+        Livewire::actingAs($this->super, 'platform')->test(PlatformSettingsPage::class)
+            ->assertSet('notifyEmails', 'sales@chakraltd.com')
+            ->set('notifyEmails', 'sales@chakraltd.com, not-an-email')->call('saveSignups')->assertHasErrors('notifyEmails')
+            ->set('notifyEmails', 'sales@chakraltd.com, owner@ttmed.app')->call('saveSignups')->assertHasNoErrors();
+
+        $this->send(['type' => 'contact', 'contact_name' => 'Ravi Singh', 'email' => 'ravi@example.com', 'message' => 'How much for two branches?',
+            'started' => (string) (now()->getTimestampMs() - 30000)])->assertOk()->assertJson(['ok' => true]);
+        $c = SignupRequest::sole();
+        $this->assertSame(['contact', 'new', null], [$c->type, $c->status, $c->centre_name]);
+        Mail::assertSent(SignupReceived::class, fn ($m) => $m->hasTo('sales@chakraltd.com') && $m->hasTo('owner@ttmed.app')
+            && $m->envelope()->subject === 'Website message from Ravi Singh' && str_contains($m->render(), 'How much for two branches?'));
+        Mail::assertSent(SignupThanks::class, fn ($m) => $m->hasTo('ravi@example.com') && $m->envelope()->subject === 'Thanks for contacting TTMed');
+
+        // A contact message needs the message itself; no centre or phone needed.
+        $this->send(['type' => 'contact', 'contact_name' => 'Ravi Singh', 'email' => 'other@example.com', 'message' => ''])
+            ->assertStatus(422)->assertJsonPath('errors.message.0', 'Please write your message.');
+
+        $this->send($this->form(['type' => 'demo', 'email' => 'demo@example.com', 'preferred_time' => 'Mornings']))->assertOk();
+        Mail::assertSent(SignupReceived::class, fn ($m) => $m->envelope()->subject === 'Demo request: Sunrise Family Clinic' && $m->hasTo('owner@ttmed.app'));
+
+        // Contact messages can't be "approved" into a centre.
+        Livewire::actingAs($this->super, 'platform')->test(SignupShow::class, ['uuid' => $c->uuid])->assertDontSee('Approve and create centre');
     }
 }

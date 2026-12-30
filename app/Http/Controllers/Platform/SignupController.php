@@ -46,8 +46,8 @@ class SignupController extends Controller
             abort(403, 'Forms are only accepted from the TTMed website.');
         }
         $json = $request->expectsJson();
-        $type = $request->input('type') === 'demo' ? 'demo' : 'trial';
-        $page = $this->website() . ($type === 'demo' ? '/demo.html' : '/free-trial.html');
+        $type = in_array($request->input('type'), ['demo', 'contact'], true) ? $request->input('type') : 'trial';
+        $page = $this->website() . match ($type) { 'demo' => '/demo.html', 'contact' => '/contact.html', default => '/free-trial.html' };
 
         try {
             $signups->submit($request->except(['_token']), $request->ip(), $request->userAgent());
@@ -56,9 +56,11 @@ class SignupController extends Controller
             return redirect()->away($page . '?error=' . rawurlencode(collect($e->errors())->flatten()->first()));
         }
 
-        $message = $type === 'trial'
-            ? 'Thank you for your interest in TTMed. We\'ve received your sign-up and will email your login details once your centre is set up, usually within one business day.'
-            : 'Thank you for your interest in TTMed. We\'ve received your request and will contact you to arrange your demo, usually within one business day.';
+        $message = match ($type) {
+            'trial' => 'Thank you for your interest in TTMed. We\'ve received your sign-up and will email your login details once your centre is set up, usually within one business day.',
+            'demo' => 'Thank you for your interest in TTMed. We\'ve received your request and will contact you to arrange your demo, usually within one business day.',
+            default => 'Thank you for your interest in TTMed. We\'ve received your message and will reply, usually within one business day.',
+        };
         if ($json) return $this->cors(response()->json(['ok' => true, 'message' => $message]), $request);
         return redirect()->away($this->website() . '/thank-you.html?type=' . $type);
     }

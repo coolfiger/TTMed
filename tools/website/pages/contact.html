@@ -32,7 +32,41 @@ nav: contact
   </div>
 </section>
 
-<section class="section section-alt">
+<section class="section section-alt" id="message">
+  <div class="wrap split form-split">
+    <div>
+      <div class="section-head">
+        <span class="eyebrow">Send us a message</span>
+        <h2>Prefer to write?</h2>
+        <p>Ask about pricing, a feature, or moving your centre onto TTMed. We reply by email, usually within one business day.</p>
+      </div>
+      <form class="signup-form" method="post" action="{{platform}}/signup" data-signup data-config="{{platform}}/signup/config" novalidate>
+        <input type="hidden" name="type" value="contact">
+        <input type="hidden" name="started" value="">
+        <input type="hidden" name="captcha_token" value="">
+        <div class="hp" aria-hidden="true"><label>Company website <input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
+        <div class="form-errors" role="alert" hidden></div>
+        <div class="fields">
+          <label class="field"><span class="lbl">Your name <span class="req">*</span></span><input type="text" name="contact_name" required maxlength="150" autocomplete="name"><span class="field-error" data-error-for="contact_name"></span></label>
+          <label class="field"><span class="lbl">Email <span class="req">*</span></span><input type="email" name="email" required maxlength="150" autocomplete="email"><span class="hint">We reply to this address.</span><span class="field-error" data-error-for="email"></span></label>
+          <label class="field"><span class="lbl">Phone</span><input type="tel" name="phone" maxlength="30" autocomplete="tel" placeholder="868-555-1234"><span class="field-error" data-error-for="phone"></span></label>
+          <label class="field"><span class="lbl">Medical centre</span><input type="text" name="centre_name" maxlength="150" autocomplete="organization"></label>
+          <label class="field wide"><span class="lbl">Message <span class="req">*</span></span><textarea name="message" rows="5" required maxlength="2000"></textarea><span class="field-error" data-error-for="message"></span></label>
+        </div>
+        <div class="btn-row mt"><button class="btn" type="submit">Send message {{icon:arrow}}</button></div>
+        <p class="form-note">This form is protected by reCAPTCHA, and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</p>
+      </form>
+      <div class="form-done" hidden role="status"><h2>Thank you for your interest.</h2><p></p></div>
+    </div>
+    <aside class="aside-panel">
+      <h3>Other ways to reach us</h3>
+      <p class="muted">Call {{phones}}.</p>
+      <p class="muted">Ready to see it? <a href="demo.html">Book a demo</a> or <a href="free-trial.html">start a free trial</a>.</p>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Getting started</span>

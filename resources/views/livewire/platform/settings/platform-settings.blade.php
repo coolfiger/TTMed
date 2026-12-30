@@ -75,14 +75,14 @@
     {{-- Sign-ups --}}
     <form wire:submit="saveSignups" class="{{ $card }}">
         <div>
-            <h2 class="text-base font-semibold text-slate-900">Free trials and demo requests</h2>
-            <p class="{{ $hint }}">Who is told about new sign-ups, and what an approved free trial gets.</p>
+            <h2 class="text-base font-semibold text-slate-900">Website forms</h2>
+            <p class="{{ $hint }}">Where the website's free-trial, book-a-demo and contact forms are sent, and what an approved free trial gets.</p>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="md:col-span-2"><label class="{{ $lbl }}">Send sign-up alerts to</label>
-                <input wire:model="notifyEmails" type="text" placeholder="sales@ttmed.app, you@example.com" class="{{ $in }}">
+            <div class="md:col-span-2"><label class="{{ $lbl }}">Send website enquiries to</label>
+                <input wire:model="notifyEmails" type="text" placeholder="sales@chakraltd.com, another@example.com" class="{{ $in }}" data-notify-emails>
                 @error('notifyEmails')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
-                <p class="{{ $hint }}">Separate several with commas. Left empty, alerts go to every active platform admin: {{ implode(', ', $recipients) ?: 'none yet' }}.</p></div>
+                <p class="{{ $hint }}">Every free-trial sign-up, demo request and contact message is emailed here through SMTP2GO, with the sender as the reply-to address so you can answer directly. Separate several addresses with commas. Left empty, they go to {{ \App\Platform\PlatformMail::DEFAULT_ENQUIRIES }}. Now sending to: {{ implode(', ', $recipients) }}.</p></div>
             <div><label class="{{ $lbl }}">Free trial length (days)</label><input wire:model="trialDays" type="number" min="1" max="365" class="{{ $in }}">@error('trialDays')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
             <div><label class="{{ $lbl }}">Plan for free trials</label>
                 <select wire:model="trialPlanId" class="{{ $in }} bg-white"><option value="">Choose when approving</option>@foreach($plans as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>

@@ -65,7 +65,7 @@ class PlatformSettingsPage extends Component
         $this->recaptchaSiteKey = (string) $s->get('recaptcha.site_key', '');
         $this->hasRecaptchaSecret = $s->has('recaptcha.secret');
         $this->recaptchaMinScore = (string) $s->get('recaptcha.min_score', '0.5');
-        $this->notifyEmails = (string) $s->get('signup.notify_emails', '');
+        $this->notifyEmails = (string) $s->get('signup.notify_emails', PlatformMail::DEFAULT_ENQUIRIES);
         $this->trialDays = (int) $s->get('signup.trial_days', 30);
         $this->trialPlanId = (string) $s->get('signup.plan_id', '');
         $this->websiteUrl = (string) $s->get('website.url', 'https://ttmed.app');

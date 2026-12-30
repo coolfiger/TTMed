@@ -14,7 +14,12 @@ class SignupThanks extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->req->type === 'trial' ? 'Thanks for signing up for a TTMed free trial' : 'Thanks for your interest in TTMed');
+        return new Envelope(subject: match ($this->req->type) {
+            'trial' => 'Thanks for signing up for a TTMed free trial',
+            'contact' => 'Thanks for contacting TTMed',
+            default => 'Thanks for your interest in TTMed',
+        });
+
     }
 
     public function content(): Content

@@ -2,7 +2,7 @@
     $badge = ['new' => 'bg-blue-50 text-blue-700', 'contacted' => 'bg-amber-50 text-amber-800', 'approved' => 'bg-green-50 text-green-700', 'rejected' => 'bg-slate-100 text-slate-600', 'spam' => 'bg-red-50 text-red-700'];
     $in = 'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none';
     $rows = [
-        'Name' => $req->contact_name, 'Role' => $req->job_title, 'Email' => $req->email, 'Phone' => $req->phone,
+        'Name' => $req->contact_name, 'Medical centre' => $req->centre_name, 'Role' => $req->job_title, 'Email' => $req->email, 'Phone' => $req->phone,
         'Type of practice' => \App\Models\Platform\SignupRequest::CENTRE_TYPES[$req->centre_type] ?? $req->centre_type,
         'Web address wanted' => $req->subdomain ? $req->subdomain . '.' . $domain : null,
         'Doctors' => $req->doctors, 'Branches' => $req->branches, 'Area' => $req->city, 'Current system' => $req->current_system,
@@ -13,7 +13,7 @@
     <a href="{{ route('platform.signups.index') }}" class="text-sm text-slate-500 hover:text-slate-800">← All sign-ups</a>
     <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">{{ $req->centre_name }}</h1>
+            <h1 class="text-xl font-semibold text-slate-900">{{ $req->displayName() }}</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $req->typeLabel() }} · received {{ $req->created_at->format('d M Y \a\t H:i') }}
                 · @if($req->captcha_score !== null) reCAPTCHA score {{ number_format($req->captcha_score, 1) }} @else not checked by reCAPTCHA @endif</p>
         </div>
@@ -55,7 +55,7 @@
                     <a href="{{ route('platform.tenants.show', $req->tenant->uuid) }}" class="mt-3 inline-block font-medium text-blue-600 hover:underline">Open the medical centre →</a>
                 </div>
             @else
-                @if($canApprove)
+                @if($canApprove && $req->centre_name)
                 <form wire:submit="approve" class="bg-white rounded-lg shadow-sm ring-1 ring-slate-200 p-5 space-y-3" data-approve>
                     <p class="font-semibold text-slate-900">Approve free trial</p>
                     <p class="text-xs text-slate-500">Creates the medical centre, a login for {{ $req->contact_name }} as centre administrator, and a trial subscription, then emails the login details to {{ $req->email }}.</p>

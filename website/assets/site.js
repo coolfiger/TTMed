@@ -14,9 +14,9 @@
 
   // Thank-you page: show the message for what was sent.
   var params = new URLSearchParams(location.search);
-  if (params.get('type') === 'demo') {
-    var t = document.querySelector('[data-thanks-trial]'); var d = document.querySelector('[data-thanks-demo]');
-    if (t && d) { t.hidden = true; d.hidden = false; }
+  var shown = document.querySelector('[data-thanks-' + (params.get('type') || 'trial') + ']');
+  if (shown) {
+    document.querySelectorAll('[data-thanks-trial],[data-thanks-demo],[data-thanks-contact]').forEach(function (el) { el.hidden = el !== shown; });
   }
 
   var forms = document.querySelectorAll('form[data-signup]');

@@ -44,7 +44,7 @@ class SignupService
      */
     public function submit(array $input, ?string $ip, ?string $userAgent): array
     {
-        $type = ($input['type'] ?? '') === 'demo' ? 'demo' : 'trial';
+        $type = in_array($input['type'] ?? '', ['demo', 'contact'], true) ? $input['type'] : 'trial';
 
         // Bot traps first, before validation tells a bot which fields it got wrong.
         $trap = trim((string) ($input['company_website'] ?? '')) !== '';
@@ -101,6 +101,13 @@ class SignupService
             'heard_from' => 'nullable|string|max:100',
             'message' => 'nullable|string|max:2000',
         ];
+        if ($type === 'contact') {
+            return array_merge($common, [
+                'phone' => 'nullable|string|max:30|regex:/^[0-9+()\-.\s]{7,30}$/',
+                'centre_name' => 'nullable|string|max:150',
+                'message' => 'required|string|min:5|max:2000',
+            ]);
+        }
         return $type === 'trial'
             ? $common + ['subdomain' => ['nullable', 'string', 'min:3', 'max:20', 'regex:/^[a-z0-9]+$/i', function ($a, $v, $fail) {
                 if ($v && $this->addressTaken(strtolower($v))) $fail('That web address is already taken. Try another, or leave it blank and we\'ll choose one with you.');
@@ -116,6 +123,7 @@ class SignupService
             'phone.regex' => 'Please enter a phone number we can reach you on.',
             'subdomain.regex' => 'Use letters and numbers only for the web address, no spaces or dashes.',
             'agree.accepted' => 'Please confirm you agree to be contacted about your trial.',
+            'message.required' => 'Please write your message.',
         ];
     }
 

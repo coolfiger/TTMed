@@ -6,7 +6,7 @@
 <div class="space-y-5">
     <div>
         <h1 class="text-xl font-semibold text-slate-900">Sign-ups</h1>
-        <p class="text-sm text-slate-500 mt-1">Free trials and demo requests from the TTMed website. Approving a free trial creates the medical centre and emails the login details.</p>
+        <p class="text-sm text-slate-500 mt-1">Free trials, demo requests and contact messages from the TTMed website. Approving a free trial creates the medical centre and emails the login details.</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
@@ -34,7 +34,7 @@
                     <tr wire:key="s-{{ $r->id }}" data-signup>
                         <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">{{ $r->created_at->format('d M Y H:i') }}</td>
                         <td class="px-4 py-2.5 text-slate-700">{{ $r->typeLabel() }}</td>
-                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ $r->centre_name }}<span class="block text-xs font-normal text-slate-500">{{ $r->city }}@if($r->doctors) · {{ $r->doctors }} {{ $r->doctors === 1 ? 'doctor' : 'doctors' }}@endif</span></td>
+                        <td class="px-4 py-2.5 font-medium text-slate-900">{{ $r->displayName() }}<span class="block text-xs font-normal text-slate-500">{{ $r->city }}@if($r->doctors) · {{ $r->doctors }} {{ $r->doctors === 1 ? 'doctor' : 'doctors' }}@endif</span></td>
                         <td class="px-4 py-2.5 text-slate-700">{{ $r->contact_name }}<span class="block text-xs text-slate-500">{{ $r->email }} · {{ $r->phone }}</span></td>
                         <td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $badge[$r->status] ?? '' }}">{{ \App\Models\Platform\SignupRequest::STATUSES[$r->status] ?? $r->status }}</span></td>
                         <td class="px-4 py-2.5 text-right"><a href="{{ route('platform.signups.show', $r->uuid) }}" class="font-medium text-blue-600 hover:underline">Open</a></td>

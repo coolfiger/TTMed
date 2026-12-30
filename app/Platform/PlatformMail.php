@@ -19,6 +19,9 @@ class PlatformMail
     public const DEFAULT_PORT = 2525;
     public const DEFAULT_FROM = 'noreply@ttmed.app';
 
+    /** Where website enquiries go until Platform → Settings says otherwise. */
+    public const DEFAULT_ENQUIRIES = 'sales@chakraltd.com';
+
     public function __construct(private PlatformSettings $settings) {}
 
     public function enabled(): bool
@@ -72,12 +75,14 @@ class PlatformMail
         return $message;
     }
 
-    /** Where sign-up alerts go: the addresses set in Platform → Settings, else every active super admin. */
+    /**
+     * Where website enquiries (free trials, demo requests, contact messages) go: the addresses
+     * in Platform → Settings, or sales@chakraltd.com when none are saved.
+     */
     public function adminRecipients(): array
     {
-        $list = collect(preg_split('/[\s,;]+/', (string) $this->settings->get('signup.notify_emails', '')))
+        $list = collect(preg_split('/[\s,;]+/', (string) $this->settings->get('signup.notify_emails', self::DEFAULT_ENQUIRIES)))
             ->filter(fn ($e) => filter_var($e, FILTER_VALIDATE_EMAIL))->values()->all();
-        if ($list) return $list;
-        return \App\Models\Platform\PlatformUser::where('is_active', true)->whereIn('role', ['super_admin', 'admin'])->pluck('email')->all();
+        return $list ?: [self::DEFAULT_ENQUIRIES];
     }
 }

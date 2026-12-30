@@ -18,7 +18,7 @@ class SignupRequest extends Model
         'captcha_score' => 'float',
     ];
 
-    public const TYPES = ['trial' => 'Free trial', 'demo' => 'Demo request'];
+    public const TYPES = ['trial' => 'Free trial', 'demo' => 'Demo request', 'contact' => 'Contact message'];
 
     public const STATUSES = [
         'new' => 'New',
@@ -48,6 +48,12 @@ class SignupRequest extends Model
     public function isOpen(): bool
     {
         return in_array($this->status, ['new', 'contacted'], true);
+    }
+
+    /** The centre's name, or the person's for a contact message that didn't give one. */
+    public function displayName(): string
+    {
+        return $this->centre_name ?: $this->contact_name;
     }
 
     public function typeLabel(): string
