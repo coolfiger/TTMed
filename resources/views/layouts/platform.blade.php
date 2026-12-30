@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TTMed Platform – @yield('title', 'Dashboard')</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -13,7 +15,7 @@
     {{-- Sidebar --}}
     <div class="fixed inset-y-0 z-50 flex w-64 flex-col bg-slate-900">
         <div class="flex h-16 shrink-0 items-center px-6">
-            <span class="text-white font-semibold text-lg">TTMed</span>
+            <img src="{{ asset('images/brand/ttmed-wordmark-dark.svg') }}" alt="TTMed" class="h-8 w-auto">
             <span class="ml-2 text-xs text-slate-400 font-medium uppercase tracking-widest">Platform</span>
         </div>
         <nav class="flex flex-1 flex-col px-4 py-4 overflow-y-auto">

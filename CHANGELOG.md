@@ -4,6 +4,10 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ---
 
+## 30 December 2026
+
+**TTMed logo and working white label.** The TTMed logo (redrawn as SVG from the original artwork, with versions for light and dark backgrounds and a new browser icon) now appears on all sign-in pages, the side menu, the platform admin and new branded error pages. A static TTMed error page was added for nginx to show when PHP can't answer. Settings → Branding was rebuilt around one logo and a "Use our own logo" switch. When it's on, the centre's logo replaces TTMed's on that centre's sign-in pages, menu, browser tab and every printed document, with a small "Powered by TTMed" kept in the corner. **Fixed:** uploaded logos never appeared. They were saved in Laravel's private storage folder while the screens looked elsewhere, and the menu turned any logo into a white silhouette. A logo uploaded before this fix is brought across automatically the first time the centre is used. The unused brand colour setting was removed. Uploading now needs the settings.manage permission; it previously needed none.
+
 ## 17 December 2026
 
 **Phone numbers ready for SMS and WhatsApp.** Patient phones are entered as local numbers with the country code added from the patient's country, stored as E.164 (+18687771234) and displayed as 1-868-777-1234. Country is now a dropdown. Existing patient phones are converted by a migration; any that can't be read are left as they were. Search, the patient list, reception, the follow-ups report, self-registration and Data Import all use the new format.

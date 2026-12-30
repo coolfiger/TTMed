@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ app(\App\Tenancy\TenantContext::class)->get()?->name ?? config('app.name') }} – @yield('title', 'Dashboard')</title>
+    @include('partials.brand-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
@@ -14,7 +15,6 @@
     <div class="fixed inset-y-0 z-50 flex w-64 flex-col bg-white shadow-sm border-r border-slate-200">
         <div class="flex h-16 shrink-0 items-center px-6 border-b border-slate-200">
             @php
-                $sidebarLogo = app(\App\Services\CentreSettingsService::class)->get('branding_sidebar_logo_path');
                 $sidebarTz   = app(\App\Services\CentreSettingsService::class)->get('timezone', 'America/Port_of_Spain');
             @endphp
             <div class="flex-1 min-w-0 flex items-start justify-between gap-2"
@@ -29,8 +29,8 @@
                      },
                      init() { this.tick(); setInterval(() => this.tick(), 10000); }
                  }">
-                @if($sidebarLogo && file_exists(storage_path('app/' . $sidebarLogo)))
-                    <img src="{{ route('tenant.branding.logo', ['type' => 'sidebar']) }}"
+                @if($centreLogo = app(\App\Branding\Branding::class)->centreUrl('logo'))
+                    <img src="{{ $centreLogo }}"
                          alt="{{ app(\App\Tenancy\TenantContext::class)->get()?->name ?? 'TTMed' }}"
                          class="h-8 max-w-36 object-contain" />
                 @else

@@ -49,6 +49,7 @@
 
   <div class="header">
     <div>
+      {!! app(\App\Branding\Branding::class)->documentImg() !!}
       <div class="clinic-name">{{ $order->branch_name ?? 'Shiva Medical Centre' }}</div>
       <div class="clinic-sub">{{ $order->branch_address ?? '' }}@if($order->branch_phone) &nbsp;|&nbsp; Tel: {{ $order->branch_phone }}@endif</div>
       <div class="clinic-sub" style="margin-top:2px;color:#1e3a5f;">Laboratory Services</div>

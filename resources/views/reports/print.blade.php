@@ -43,6 +43,7 @@
 <div class="page">
   <header>
     <div>
+      {!! app(\App\Branding\Branding::class)->documentImg(44, 180) !!}
       <div class="centre">{{ $runner->centreName() }}</div>
       <h1>{{ $report->title() }}</h1>
     </div>

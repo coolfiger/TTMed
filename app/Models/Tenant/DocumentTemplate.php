@@ -37,10 +37,12 @@ class DocumentTemplate extends Model
         'date'            => 'Document date',
         'document_number' => 'Document number',
         'content'         => 'Main content area',
-        'logo_url'        => 'Branch logo URL',
+        'centre_logo'     => 'Centre logo (when "Use our own logo" is on)',
+        'logo_url'        => 'Centre logo image address, for an <img> tag',
     ];
 
     const PURCHASE_ORDER_TOKENS = [
+        'centre_logo'        => 'Centre logo (when "Use our own logo" is on)',
         'branch_name'        => 'Centre or branch name',
         'branch_address'     => 'Branch address',
         'branch_phone'       => 'Branch phone',

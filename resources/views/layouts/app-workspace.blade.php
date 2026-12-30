@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ app(\App\Tenancy\TenantContext::class)->get()?->name ?? config('app.name') }} – @yield('title', 'Dashboard')</title>
+    @include('partials.brand-head')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     @stack('head')
@@ -20,51 +21,7 @@
          class="flex-shrink-0 flex flex-col bg-slate-900 overflow-hidden transition-[width] duration-200 ease-in-out z-40 relative">
 
         {{-- Logo / name --}}
-        @php
-            $sidebarLogo = app(\App\Services\CentreSettingsService::class)->get('branding_sidebar_logo_path');
-            $sidebarTz   = app(\App\Services\CentreSettingsService::class)->get('timezone', 'America/Port_of_Spain');
-        @endphp
-        <div class="flex h-14 shrink-0 items-center border-b border-slate-800 overflow-hidden"
-             :class="collapsed ? 'justify-center px-0' : 'px-4 gap-2'">
-            <div x-show="!collapsed"
-                 x-data="{
-                     time: '',
-                     tz: '{{ $sidebarTz }}',
-                     tick() {
-                         this.time = new Intl.DateTimeFormat('en-US', {
-                             hour: 'numeric', minute: '2-digit', hour12: true,
-                             timeZone: this.tz
-                         }).format(new Date());
-                     },
-                     init() { this.tick(); setInterval(() => this.tick(), 10000); }
-                 }"
-                 class="min-w-0 flex-1 flex items-start justify-between gap-1">
-                @if($sidebarLogo && file_exists(storage_path('app/' . $sidebarLogo)))
-                    <img src="{{ route('tenant.branding.logo', ['type' => 'sidebar']) }}"
-                         alt="{{ app(\App\Tenancy\TenantContext::class)->get()?->name ?? 'TTMed' }}"
-                         class="h-7 max-w-[140px] object-contain brightness-0 invert" />
-                @else
-                    <div class="min-w-0">
-                        <p class="font-semibold text-white text-sm leading-tight truncate">
-                            {{ app(\App\Tenancy\TenantContext::class)->get()?->name ?? 'TTMed' }}
-                        </p>
-                        <p class="text-xs text-slate-500">Medical Practice</p>
-                    </div>
-                @endif
-                <p class="text-xs text-slate-500 tabular-nums flex-shrink-0 mt-0.5" x-text="time"></p>
-            </div>
-            {{-- Toggle button --}}
-            <button @click="toggle()"
-                    class="flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-slate-500 hover:text-white hover:bg-slate-800 transition"
-                    :title="collapsed ? 'Expand menu' : 'Collapse menu'">
-                <svg x-show="!collapsed" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7M18 19l-7-7 7-7"/>
-                </svg>
-                <svg x-show="collapsed" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M6 5l7 7-7 7"/>
-                </svg>
-            </button>
-        </div>
+        @include('partials.brand-menu')
 
         {{-- Nav --}}
         <nav class="flex flex-1 flex-col py-2 overflow-y-auto overflow-x-hidden">
@@ -324,6 +281,9 @@
                     </svg>
                     <span x-show="!collapsed">Sign out</span>
                 </a>
+                @if(app(\App\Branding\Branding::class)->active())
+                    <p x-show="!collapsed" class="px-2.5 pt-1 pb-0.5 text-[10px] text-slate-600" data-powered-by>Powered by TTMed</p>
+                @endif
             </div>
         </nav>
     </div>

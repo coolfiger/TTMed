@@ -182,74 +182,73 @@
 
     {{-- Branding --}}
     @if($activeTab === 'branding')
-    <div class="space-y-6">
-
+    @php
+        $brand = app(\App\Branding\Branding::class);
+        $logoUrl = $hasLogo ? route('tenant.branding.logo', ['type' => 'logo']) . '?v=' . (int) app(\App\Services\CentreSettingsService::class)->get('branding.logo_version', 1) : null;
+    @endphp
+    <div class="space-y-6" data-branding>
         @if(session('branding_saved'))
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 text-sm text-emerald-700">
-                {{ session('branding_saved') }}
-            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 text-sm text-emerald-700">{{ session('branding_saved') }}</div>
         @endif
+        @if($brandingError)<div class="bg-red-50 border border-red-200 rounded-xl px-4 py-2 text-sm text-red-700" data-branding-error>{{ $brandingError }}</div>@endif
+        @error('logoFile')<div class="bg-red-50 border border-red-200 rounded-xl px-4 py-2 text-sm text-red-700">{{ $message }}</div>@enderror
 
-        <div class="bg-white rounded-lg border border-slate-200 p-6">
-            <h3 class="text-sm font-semibold text-slate-800 mb-1">White Label Branding</h3>
-            <p class="text-xs text-slate-400 mb-5">Logos and colours appear on the login screen and sidebar for your subdomain. Changes are live immediately.</p>
+        <div class="bg-white rounded-lg border border-slate-200 p-6 space-y-5">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800">Your logo (white label)</h3>
+                <p class="text-xs text-slate-500 mt-1">Show your centre's logo instead of TTMed's on your sign-in pages, at the top of the menu, on the browser tab and on printed documents. The change is immediate for everyone at your centre. Other centres are not affected.</p>
+            </div>
 
-            <div class="space-y-5">
+            <label class="flex items-start gap-3 {{ $hasLogo ? 'cursor-pointer' : 'opacity-60' }}">
+                <input type="checkbox" wire:model.live="customLogo" @disabled(!$hasLogo) class="mt-0.5 rounded border-slate-300" data-custom-logo>
+                <span class="text-sm text-slate-800">Use our own logo
+                    <span class="block text-xs text-slate-500">{{ $hasLogo ? 'Untick to go back to the TTMed logo. Your logo is kept.' : 'Upload a logo first.' }}</span></span>
+            </label>
 
-                {{-- Primary colour --}}
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Brand Colour</label>
-                    <div class="flex items-center gap-3">
-                        <input type="color" wire:model="brandingPrimaryColor"
-                               class="h-10 w-14 rounded-lg border border-slate-200 cursor-pointer p-0.5" />
-                        <input type="text" wire:model="brandingPrimaryColor" placeholder="#1e40af"
-                               class="w-28 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono focus:border-blue-500 focus:outline-none transition" />
-                        <span class="text-xs text-slate-400">Used on buttons and accents (future documents)</span>
+            <div class="flex flex-wrap items-center gap-4">
+                <label class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    <input type="file" wire:model="logoFile" accept="image/png,image/jpeg,image/webp" class="sr-only" data-logo-file>
+                    <span wire:loading.remove wire:target="logoFile">{{ $hasLogo ? 'Replace logo' : 'Upload logo' }}</span>
+                    <span wire:loading wire:target="logoFile">Preparing your logo…</span>
+                </label>
+                @if($hasLogo)
+                    <button type="button" wire:click="removeLogo" wire:confirm="Remove your logo and go back to TTMed's?" class="text-sm text-red-600 hover:text-red-800">Remove logo</button>
+                @endif
+            </div>
+            <p class="text-xs text-slate-500">PNG, JPG or WebP, up to 4 MB. A wide logo on a transparent or white background works best. TTMed trims empty space around it and makes a copy sized for printed documents and a small one for the browser tab; your original file is not changed.</p>
+
+            {{-- Preview --}}
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">How it will look{{ $customLogo ? '' : ' (TTMed logo shown now)' }}</p>
+                @php $show = $customLogo && $logoUrl; @endphp
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="rounded-lg border border-slate-200 overflow-hidden">
+                        <p class="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-slate-50 border-b border-slate-200">Top of the menu</p>
+                        <div class="bg-slate-900 p-3"><div class="bg-white rounded-md px-3 py-2 flex items-center h-12">
+                            <img src="{{ $show ? $logoUrl : $brand->ttmed('wordmark') }}" alt="" class="max-h-8 max-w-full object-contain" data-preview-menu>
+                        </div></div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 overflow-hidden">
+                        <p class="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-slate-50 border-b border-slate-200">Sign-in page</p>
+                        <div class="bg-slate-50 p-4 flex flex-col items-center gap-2 relative h-[104px] justify-center">
+                            <img src="{{ $show ? $logoUrl : $brand->ttmed('logo') }}" alt="" class="max-h-14 max-w-[80%] object-contain">
+                            @if($show)<span class="absolute bottom-1 right-2 text-[9px] text-slate-400">Powered by TTMed</span>@endif
+                        </div>
+                    </div>
+                    <div class="rounded-lg border border-slate-200 overflow-hidden">
+                        <p class="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-slate-50 border-b border-slate-200">Printed documents</p>
+                        <div class="bg-white p-4 h-[104px]">
+                            @if($show)
+                                <img src="{{ route('tenant.branding.logo', ['type' => 'document']) }}?v={{ (int) app(\App\Services\CentreSettingsService::class)->get('branding.logo_version', 1) }}" alt="" class="max-h-10 max-w-[60%] object-contain">
+                            @endif
+                            <p class="text-xs font-bold text-blue-800 mt-1">{{ $centreName ?: $brand->centreName() }}</p>
+                            <div class="mt-1 border-b-2 border-blue-800"></div>
+                            @unless($show)<p class="text-[10px] text-slate-400 mt-1">No logo on documents while TTMed's logo is in use.</p>@endunless
+                        </div>
                     </div>
                 </div>
-
-                {{-- Login logo --}}
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Login Screen Logo</label>
-                    <p class="text-xs text-slate-400 mb-2">Shown at the top of the sign-in page. Max 2MB, PNG/JPG/SVG. Recommended: transparent background, max height 80px.</p>
-                    <div class="flex items-center gap-4">
-                        <input type="file" wire:model="loginLogoFile" accept="image/*"
-                               class="text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
-                        @if($hasLoginLogo)
-                            <span class="text-xs text-emerald-600 font-semibold">✓ Logo set</span>
-                            <button wire:click="removeLogo('login')" wire:confirm="Remove login logo?"
-                                    class="text-xs text-red-500 hover:text-red-700">Remove</button>
-                        @endif
-                    </div>
-                    @error('loginLogoFile') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Sidebar logo --}}
-                <div>
-                    <label class="block text-sm font-medium text-slate-700 mb-1.5">Sidebar Logo</label>
-                    <p class="text-xs text-slate-400 mb-2">Replaces the practice name text in the left sidebar. Max 2MB. Recommended: landscape, transparent background, max height 32px.</p>
-                    <div class="flex items-center gap-4">
-                        <input type="file" wire:model="sidebarLogoFile" accept="image/*"
-                               class="text-sm text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer" />
-                        @if($hasSidebarLogo)
-                            <span class="text-xs text-emerald-600 font-semibold">✓ Logo set</span>
-                            <button wire:click="removeLogo('sidebar')" wire:confirm="Remove sidebar logo?"
-                                    class="text-xs text-red-500 hover:text-red-700">Remove</button>
-                        @endif
-                    </div>
-                    @error('sidebarLogoFile') <p class="text-xs text-red-500 mt-1">{{ $message }}</p> @enderror
-                </div>
-
-                <div class="pt-2">
-                    <button wire:click="saveBranding"
-                            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-5 py-2 rounded-xl shadow-sm transition">
-                        Save Branding
-                    </button>
-                </div>
-
             </div>
         </div>
-
     </div>
     @endif
 

@@ -21,3 +21,7 @@ Roll back:
 
     sudo cp $D/nginx.conf.bak $D/nginx.conf && sudo cp $D/nginx.ssl.conf.bak $D/nginx.ssl.conf
     sudo nginx -t && sudo systemctl reload nginx
+
+## TTMed error page
+
+`ttmed.app.ssl.conf` sends nginx's own 500, 502, 503 and 504 errors (for example while PHP-FPM restarts) to `public/ttmed-error.html`, a static TTMed-branded page. Laravel's error pages are not affected. If Hestia overwrites the live config, this page stops showing until the config is restored.

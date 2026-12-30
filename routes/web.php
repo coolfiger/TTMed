@@ -134,7 +134,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
 
     // Branding logo — public within tenant (non-sensitive)
     Route::get('/branding/logo/{type}', BrandingLogoController::class)
-        ->where('type', 'login|sidebar')
+        ->where('type', 'logo|document|icon')
         ->name('tenant.branding.logo');
 
     // Guest routes (no tenant auth required, but tenant must be resolved)

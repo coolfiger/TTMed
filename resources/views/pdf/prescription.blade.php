@@ -56,6 +56,7 @@
     <div class="header">
         <div class="header-inner">
             <div>
+                {!! app(\App\Branding\Branding::class)->documentImg() !!}
                 <div class="centre-name">{{ $prescription->doctor->staffProfile->branch->name ?? config('app.name') }}</div>
                 <div class="centre-contact">
                     @if($prescription->doctor->prescription_header)

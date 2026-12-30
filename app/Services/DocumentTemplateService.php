@@ -144,6 +144,17 @@ class DocumentTemplateService
             return '';
         }
 
+        // The centre's logo (white label). A template that doesn't place it gets it above the
+        // centre name, so built-in and edited templates all carry it without being redone.
+        $logo = app(\App\Branding\Branding::class)->documentImg();
+        if ($logo !== '' && !str_contains($body, '{{centre_logo}}') && !str_contains($body, '{{logo_url}}')) {
+            $body = preg_replace('/\{\{branch_name\}\}/', '{{centre_logo}}{{branch_name}}', $body, 1);
+        }
+        $rawTokens += [
+            'centre_logo' => $logo,
+            'logo_url' => preg_match('/src="([^"]+)"/', $logo, $m) ? $m[1] : '',
+        ];
+
         $map = [];
         foreach ($tokens as $key => $value) {
             $map['{{' . $key . '}}'] = e((string) ($value ?? ''));

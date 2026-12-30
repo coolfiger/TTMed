@@ -25,6 +25,7 @@
 </head>
 <body>
     <div class="header">
+        {!! app(\App\Branding\Branding::class)->documentImg() !!}
         <h1>Patient Care Instructions</h1>
         <p class="sub">
             Date: {{ $instruction->created_at->format('d F Y') }}

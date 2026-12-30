@@ -1,10 +1,10 @@
 # TTMed — Implementation Progress
 
-## Current status (17 December 2026)
+## Current status (30 December 2026)
 
-All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems with a guided migration for whole centres. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
+All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems with a guided migration for whole centres, patient phones stored for SMS and WhatsApp, and the TTMed logo with a working white label. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
 
-The test suite has 374 feature tests. 371 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
+The test suite has 381 feature tests. 378 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
 
 **Next up:**
 

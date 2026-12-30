@@ -53,12 +53,11 @@ class CentreSettings extends Component
     public string $queueScreenRssUrl      = '';
     public int    $queueScreenCallSeconds = 15;
 
-    // Branding
-    public        $loginLogoFile   = null;
-    public        $sidebarLogoFile = null;
-    public string $brandingPrimaryColor = '#1e40af';
-    public bool   $hasSidebarLogo  = false;
-    public bool   $hasLoginLogo    = false;
+    // Branding (white label): one logo for login pages, menu, browser tab and printed documents
+    public        $logoFile       = null;
+    public bool   $customLogo     = false;
+    public bool   $hasLogo        = false;
+    public string $brandingError  = '';
 
     public function mount(TenantContext $tenantContext): void
     {
@@ -89,72 +88,54 @@ class CentreSettings extends Component
         $this->smtpFromName    = $settings->get('smtp_from_name', '');
         // smtp_password is encrypted — never load into the component
 
-        $this->brandingPrimaryColor = $settings->get('branding_primary_color', '#1e40af');
-        $this->hasSidebarLogo = (bool) $settings->get('branding_sidebar_logo_path');
-        $this->hasLoginLogo   = (bool) $settings->get('branding_login_logo_path');
+        $branding = app(\App\Branding\Branding::class);
+        $branding->active(); // brings an upload from the earlier Branding tab across, once
+        $this->hasLogo    = $branding->hasUpload();
+        $this->customLogo = (bool) $settings->get('branding.custom_logo', false) && $this->hasLogo;
 
         $this->queueScreenTimezone    = $settings->get('queue_screen_timezone', 'America/Port_of_Spain');
         $this->queueScreenRssUrl      = $settings->get('queue_screen_rss_url', '');
         $this->queueScreenCallSeconds = (int) $settings->get('queue_screen_call_seconds', 15);
     }
 
-    public function saveBranding(): void
+    public function updatedLogoFile(): void
     {
-        $this->validate([
-            'brandingPrimaryColor' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
-            'loginLogoFile'        => 'nullable|image|max:2048',
-            'sidebarLogoFile'      => 'nullable|image|max:2048',
-        ]);
-
-        $settings = app(CentreSettingsService::class);
-
-        if ($this->brandingPrimaryColor) {
-            $settings->set('branding_primary_color', $this->brandingPrimaryColor);
+        $this->checkPermission('settings.manage');
+        $this->brandingError = '';
+        $this->validate(['logoFile' => 'required|file|max:' . \App\Branding\Branding::MAX_UPLOAD_KB . '|mimes:png,jpg,jpeg,webp'],
+            ['logoFile.mimes' => 'Upload the logo as a PNG, JPG or WebP image.', 'logoFile.max' => 'The logo must be 4 MB or less.']);
+        $path = $this->logoFile->getRealPath();
+        try {
+            app(\App\Branding\Branding::class)->store($path);
+            $this->hasLogo = $this->customLogo = true;
+            session()->flash('branding_saved', 'Logo saved and switched on. Your login page, menu, browser tab and printed documents now show it.');
+        } catch (\App\Branding\BrandingException $e) {
+            $this->brandingError = $e->getMessage();
+        } finally {
+            @unlink($path);
+            $this->logoFile = null;
         }
-
-        $tenantCode = app(TenantContext::class)->get()?->code ?? 'default';
-        $disk       = Storage::disk('local');
-        $dir        = "public/tenants/{$tenantCode}/branding";
-        $disk->makeDirectory($dir);
-
-        if ($this->loginLogoFile) {
-            $ext    = strtolower($this->loginLogoFile->getClientOriginalExtension());
-            $stored = $disk->putFileAs($dir, $this->loginLogoFile, "login_logo.{$ext}");
-            if ($stored) {
-                $settings->set('branding_login_logo_path', $stored);
-                $this->hasLoginLogo = true;
-            }
-        }
-
-        if ($this->sidebarLogoFile) {
-            $ext    = strtolower($this->sidebarLogoFile->getClientOriginalExtension());
-            $stored = $disk->putFileAs($dir, $this->sidebarLogoFile, "sidebar_logo.{$ext}");
-            if ($stored) {
-                $settings->set('branding_sidebar_logo_path', $stored);
-                $this->hasSidebarLogo = true;
-            }
-        }
-
-        $this->loginLogoFile   = null;
-        $this->sidebarLogoFile = null;
-
-        session()->flash('branding_saved', 'Branding settings saved.');
     }
 
-    public function removeLogo(string $type): void
+    public function updatedCustomLogo(bool $on): void
     {
-        $settings = app(CentreSettingsService::class);
-        $key = $type === 'login' ? 'branding_login_logo_path' : 'branding_sidebar_logo_path';
-        $path = $settings->get($key);
-        if ($path) {
-            Storage::disk('local')->delete($path);
+        $this->checkPermission('settings.manage');
+        $this->brandingError = '';
+        try {
+            app(\App\Branding\Branding::class)->setEnabled($on);
+            session()->flash('branding_saved', $on ? 'Your logo is switched on.' : 'Switched back to the TTMed logo. Your uploaded logo is kept for later.');
+        } catch (\App\Branding\BrandingException $e) {
+            $this->customLogo = false;
+            $this->brandingError = $e->getMessage();
         }
-        $settings->set($key, '');
-        if ($type === 'login') {
-            $this->hasLoginLogo = false;
-        } else {
-            $this->hasSidebarLogo = false;
-        }
+    }
+
+    public function removeLogo(): void
+    {
+        $this->checkPermission('settings.manage');
+        app(\App\Branding\Branding::class)->remove();
+        $this->hasLogo = $this->customLogo = false;
+        session()->flash('branding_saved', 'Logo removed. TTMed\'s logo is shown again.');
     }
 
     public function saveGeneral(): void

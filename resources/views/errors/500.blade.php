@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', 'Error 500')
+@section('title', 'Something went wrong on our side')
+@section('message', 'TTMed hit an unexpected problem and nothing was saved from this last step. Try again in a moment.')
+@section('foot', 'The problem has been logged. If it keeps happening, contact TTMed support.')

@@ -50,6 +50,7 @@
     <div class="header">
         <div class="header-inner">
             <div>
+                {!! app(\App\Branding\Branding::class)->documentImg() !!}
                 <div class="centre-name">{{ $certificate->doctor->staffProfile->branch->name ?? config('app.name') }}</div>
                 <div style="font-size:9pt;color:#555;margin-top:3px;">Medical Centre</div>
             </div>
