@@ -16,8 +16,15 @@ import pathlib, re
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT.parent.parent / "website"
 
-PHONE_DISPLAY = "(868) 688-8886"
-PHONE_TEL = "+18686888886"
+# Contact numbers: the first is the main line, used on single "Call" buttons.
+PHONES = [("(868) 289-0096", "+18682890096"), ("(868) 610-1347", "+18686101347")]
+PHONE_DISPLAY, PHONE_TEL = PHONES[0]
+
+def phone_links(sep: str = " or ", cls: str = "") -> str:
+    c = f' class="{cls}"' if cls else ""
+    return sep.join(f'<a{c} href="tel:{tel}">{shown}</a>' for shown, tel in PHONES)
+
+PHONES_TEXT = " or ".join(shown for shown, _ in PHONES)
 
 ICONS = {
     "queue": '<path d="M3 6h18M3 12h18M3 18h12"/>',
@@ -91,7 +98,7 @@ FOOTER = f'''<footer class="site-footer">
       <div>
         <a class="logo" href="index.html" aria-label="TTMed home">{LOGO_DARK}</a>
         <p>Practice management and clinical records for medical centres in Trinidad and Tobago.</p>
-        <p><a href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a></p>
+        <p>{phone_links("<br>")}</p>
       </div>
       <div>
         <h4>Product</h4>
@@ -134,7 +141,7 @@ CTA = f'''<section class="section"><div class="wrap">
     </div>
     <div>
       <span class="phone-label">Call for pricing &amp; a demo</span>
-      <a class="phone" href="tel:{PHONE_TEL}">{PHONE_DISPLAY}</a>
+      {phone_links("", "phone")}
       <div class="btn-row mt"><a class="btn btn-light" href="free-trial.html">Start a free trial {icon("arrow")}</a><a class="btn btn-outline-light" href="demo.html">Book a demo</a></div>
     </div>
   </div>
@@ -185,7 +192,8 @@ def render(path: pathlib.Path) -> None:
     body = re.sub(r"\{\{icon:(\w+)\}\}", lambda mm: icon(mm.group(1)), body)
     if "{{specialties}}" in body:
         body = body.replace("{{specialties}}", specialties_html())
-    body = body.replace("{{cta}}", CTA).replace("{{phone}}", PHONE_DISPLAY).replace("{{tel}}", PHONE_TEL).replace("{{platform}}", PLATFORM)
+    body = body.replace("{{cta}}", CTA).replace("{{phones}}", phone_links()).replace("{{phones_big}}", phone_links("", "phone")).replace("{{phones_text}}", PHONES_TEXT).replace("{{phone}}", PHONE_DISPLAY).replace("{{tel}}", PHONE_TEL).replace("{{platform}}", PLATFORM)
+    meta["description"] = meta["description"].replace("{{phones_text}}", PHONES_TEXT)
     title = meta["title"]
     html = f'''<!doctype html>
 <html lang="en">

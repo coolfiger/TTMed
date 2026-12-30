@@ -41,6 +41,7 @@ class PlatformSettingsPage extends Component
     public int $trialDays = 30;
     public string $trialPlanId = '';
     public string $websiteUrl = 'https://ttmed.app';
+    public string $phones = PlatformSettings::DEFAULT_PHONES;
 
     public string $saved = '';
     public string $mailResult = '';
@@ -68,6 +69,7 @@ class PlatformSettingsPage extends Component
         $this->trialDays = (int) $s->get('signup.trial_days', 30);
         $this->trialPlanId = (string) $s->get('signup.plan_id', '');
         $this->websiteUrl = (string) $s->get('website.url', 'https://ttmed.app');
+        $this->phones = $s->phones();
         $this->testTo = (string) Auth::guard('platform')->user()?->email;
     }
 
@@ -154,11 +156,13 @@ class PlatformSettingsPage extends Component
             'trialDays' => 'required|integer|between:1,365',
             'trialPlanId' => 'nullable|exists:platform.subscription_plans,id',
             'websiteUrl' => 'required|url:https|max:150',
-        ], [], ['trialPlanId' => 'trial plan', 'websiteUrl' => 'website address']);
+            'phones' => 'required|string|max:150',
+        ], [], ['trialPlanId' => 'trial plan', 'websiteUrl' => 'website address', 'phones' => 'phone numbers']);
         $s->set('signup.notify_emails', implode(', ', preg_split('/[\s,;]+/', trim($this->notifyEmails), -1, PREG_SPLIT_NO_EMPTY)));
         $s->set('signup.trial_days', $this->trialDays, 'integer');
         $s->set('signup.plan_id', $this->trialPlanId);
         $s->set('website.url', rtrim($this->websiteUrl, '/'));
+        $s->set('contact.phones', trim($this->phones));
         $audit->logPlatform('platform.settings.signups_updated', null, null, null, null, ['trial_days' => $this->trialDays], 'Updated sign-up settings');
         $this->saved = 'Sign-up settings saved.';
     }

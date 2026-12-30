@@ -43,6 +43,14 @@ class PlatformSettings
         };
     }
 
+    /** TTMed's phone numbers, as shown in emails to new centres. */
+    public const DEFAULT_PHONES = '(868) 289-0096 or (868) 610-1347';
+
+    public function phones(): string
+    {
+        return (string) $this->get('contact.phones', self::DEFAULT_PHONES);
+    }
+
     public function has(string $key): bool
     {
         $row = $this->rows()[$key] ?? null;

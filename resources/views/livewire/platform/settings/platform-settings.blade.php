@@ -86,6 +86,9 @@
             <div><label class="{{ $lbl }}">Free trial length (days)</label><input wire:model="trialDays" type="number" min="1" max="365" class="{{ $in }}">@error('trialDays')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror</div>
             <div><label class="{{ $lbl }}">Plan for free trials</label>
                 <select wire:model="trialPlanId" class="{{ $in }} bg-white"><option value="">Choose when approving</option>@foreach($plans as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
+            <div class="md:col-span-2"><label class="{{ $lbl }}">TTMed phone numbers in emails</label><input wire:model="phones" type="text" class="{{ $in }}">
+                @error('phones')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+                <p class="{{ $hint }}">Shown in the thank-you and login-details emails. The website's numbers are set in tools/website/build.py.</p></div>
             <div class="md:col-span-2"><label class="{{ $lbl }}">Website address</label><input wire:model="websiteUrl" type="url" class="{{ $in }}">
                 @error('websiteUrl')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
                 <p class="{{ $hint }}">Only forms on this site are accepted, and visitors are sent back here after submitting.</p></div>

@@ -356,3 +356,4 @@ button.btn[disabled] { opacity: .6; cursor: progress; }
 .lbl { display: block; }
 #site-nav a.btn, #site-nav a.btn[aria-current="page"] { color: #fff; background: var(--brand); padding: 9px 16px; }
 #site-nav a.btn:hover { background: var(--brand-2); color: #fff; }
+.contact-card .phone { display: block; margin: 2px 0; }

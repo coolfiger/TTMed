@@ -10,6 +10,6 @@
 </table>
 <p style="margin:16px 0 12px;">You'll be asked to choose your own password the first time you sign in. Keep it private: your account can see patient records.</p>
 <p style="margin:0 0 20px;"><a href="{{ $loginUrl }}" style="display:inline-block;background:#0f2747;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:8px;font-weight:bold;">Sign in to TTMed</a></p>
-<p style="margin:0 0 12px;">Once you're in, Settings is where you add your branches, staff and services. If you'd like a hand getting started, call us on (868) 688-8886.</p>
+<p style="margin:0 0 12px;">Once you're in, Settings is where you add your branches, staff and services. If you'd like a hand getting started, call us on {{ app(\App\Platform\PlatformSettings::class)->phones() }}.</p>
 <p style="margin:18px 0 0;">The TTMed team</p>
 @endsection
