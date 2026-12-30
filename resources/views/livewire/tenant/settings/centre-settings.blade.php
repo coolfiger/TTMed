@@ -130,6 +130,23 @@
             @elseif(str_starts_with((string) $testEmailStatus, 'error:'))<p class="mt-2 text-sm text-red-700">{{ substr($testEmailStatus, 6) }}</p>@endif
         </div>
     </div>
+
+    <form wire:submit="saveCheckoutEmail" class="mt-6 bg-white rounded-lg border border-slate-200 p-6 space-y-4" data-checkout-email-settings>
+        <div>
+            <h3 class="text-sm font-semibold text-slate-800">Thank-you email after checkout</h3>
+            <p class="text-xs text-slate-500 mt-1">When a patient with an email on file is checked out, they get a thank-you from your centre with their next appointment (or when the doctor wants to see them again), what they paid, and the doctor's recommendations. Patients without an email get nothing. It is sent once per visit.</p>
+        </div>
+        @if(session('checkout_email_saved'))<p class="text-sm text-emerald-700">{{ session('checkout_email_saved') }}</p>@endif
+        <label class="flex items-start gap-2 text-sm text-slate-800"><input type="checkbox" wire:model.live="checkoutThanks" class="mt-0.5 rounded border-slate-300"> Send the thank-you email</label>
+        <div class="pl-6 space-y-2 {{ $checkoutThanks ? '' : 'opacity-50' }}">
+            <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" wire:model="checkoutInvoice" @disabled(!$checkoutThanks) class="mt-0.5 rounded border-slate-300"> Attach the invoice (PDF)</label>
+            <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" wire:model="checkoutPrescription" @disabled(!$checkoutThanks) class="mt-0.5 rounded border-slate-300"> Attach the prescription (PDF) and list the medicines in the email</label>
+            <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" wire:model="checkoutInstructions" @disabled(!$checkoutThanks) class="mt-0.5 rounded border-slate-300"> Include the doctor's care instructions</label>
+            <label class="block text-sm text-slate-700 pt-1">Your own message (optional)
+                <textarea wire:model="checkoutMessage" rows="2" maxlength="1000" @disabled(!$checkoutThanks) placeholder="e.g. Our pharmacy is open until 8 pm on weekdays." class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"></textarea></label>
+        </div>
+        <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+    </form>
     @endif
 
     {{-- Branding --}}

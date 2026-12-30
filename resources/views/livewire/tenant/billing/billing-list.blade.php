@@ -68,6 +68,9 @@
                         <a href="{{ route('tenant.billing.invoice.edit', [$invoice->patient_id, $invoice->id]) }}"
                             class="text-blue-600 hover:text-blue-800 text-xs">View</a>
                         @endif
+                        @unless(in_array($invoice->status, ['draft', 'cancelled', 'void'], true))
+                            <span class="ml-2"><livewire:tenant.email-document type="invoice" :doc-id="$invoice->id" size="sm" align="right" :key="'em-inv-'.$invoice->id" /></span>
+                        @endunless
                     </td>
                 </tr>
                 @empty

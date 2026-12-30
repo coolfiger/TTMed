@@ -30,6 +30,7 @@
                     </svg>
                     Download PDF
                 </a>
+                <livewire:tenant.email-document type="prescription" :doc-id="$prescription->id" :key="'em-rx-'.$prescription->id" />
             @elseif($prescription && $prescription->isDraft())
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>Draft

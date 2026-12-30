@@ -163,6 +163,7 @@
                                     </svg>
                                     PDF
                                 </a>
+                                <livewire:tenant.email-document type="prescription" :doc-id="$rx->id" size="sm" align="right" :key="'em-rx-'.$rx->id" />
                                 @endif
                                 @if($rx->encounter_id && $canCreate)
                                 <a href="{{ route('tenant.prescriptions.encounter', $rx->encounter_id) }}"

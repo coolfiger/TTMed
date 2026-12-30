@@ -38,6 +38,9 @@
                         @endif">
                         {{ $order->status_label }}
                     </span>
+                    @if(in_array($order->status, ['results_received', 'results_reviewed', 'partial_results'], true))
+                        <livewire:tenant.email-document type="lab_report" :doc-id="$order->id" size="sm" :key="'em-lab-'.$order->id" />
+                    @endif
                     <span class="text-xs text-gray-400">{{ $order->ordered_at?->format('M d, Y') }}</span>
                 </div>
                 @if($order->status === 'results_available')

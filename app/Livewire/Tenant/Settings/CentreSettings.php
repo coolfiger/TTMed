@@ -39,6 +39,13 @@ class CentreSettings extends Component
 
     public string  $activeTab       = 'general';
     public string  $testEmailTo     = '';
+
+    // Thank-you email after checkout
+    public bool   $checkoutThanks       = true;
+    public bool   $checkoutInvoice      = true;
+    public bool   $checkoutPrescription = true;
+    public bool   $checkoutInstructions = true;
+    public string $checkoutMessage      = '';
     public ?string $testEmailStatus = null;
     public ?string $backupStatus    = null;
 
@@ -75,6 +82,12 @@ class CentreSettings extends Component
         $this->taxRate       = $settings->get('tax_rate', '12.5');
         $this->taxEnabled    = (bool) $settings->get('tax_enabled', false);
 
+
+        $this->checkoutThanks       = (bool) $settings->get('email.checkout_thanks', true);
+        $this->checkoutInvoice      = (bool) $settings->get('email.checkout_attach_invoice', true);
+        $this->checkoutPrescription = (bool) $settings->get('email.checkout_attach_prescription', true);
+        $this->checkoutInstructions = (bool) $settings->get('email.checkout_include_instructions', true);
+        $this->checkoutMessage      = (string) $settings->get('email.checkout_message', '');
 
         $branding = app(\App\Branding\Branding::class);
         $branding->active(); // brings an upload from the earlier Branding tab across, once
@@ -154,6 +167,21 @@ class CentreSettings extends Component
         app(AuditService::class)->logTenant('settings.general.updated');
 
         session()->flash('message', 'General settings saved.');
+    }
+
+    public function saveCheckoutEmail(): void
+    {
+        $this->checkPermission('settings.manage');
+        $this->validate(['checkoutMessage' => 'nullable|string|max:1000']);
+        $s = app(CentreSettingsService::class);
+        $s->set('email.checkout_thanks', $this->checkoutThanks ? '1' : '0', 'boolean');
+        $s->set('email.checkout_attach_invoice', $this->checkoutInvoice ? '1' : '0', 'boolean');
+        $s->set('email.checkout_attach_prescription', $this->checkoutPrescription ? '1' : '0', 'boolean');
+        $s->set('email.checkout_include_instructions', $this->checkoutInstructions ? '1' : '0', 'boolean');
+        $s->set('email.checkout_message', trim($this->checkoutMessage));
+        app(AuditService::class)->logTenant('settings.checkout_email_updated', null, null, null,
+            ['enabled' => $this->checkoutThanks, 'invoice' => $this->checkoutInvoice, 'prescription' => $this->checkoutPrescription, 'instructions' => $this->checkoutInstructions]);
+        session()->flash('checkout_email_saved', 'Saved.');
     }
 
     /** Send a test message the way patient emails go: platform SMTP2GO, in this centre's name. */

@@ -83,6 +83,6 @@
         <p>These instructions are provided by your doctor. If you have any concerns or your condition worsens, please contact the clinic or visit the nearest emergency facility.</p>
     </div>
 
-    <script>window.onload = function() { window.print(); };</script>
+    @unless($forPdf ?? false)<script>window.onload = function() { window.print(); };</script>@endunless
 </body>
 </html>

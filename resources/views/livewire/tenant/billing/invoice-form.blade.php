@@ -41,6 +41,9 @@
                     bg-{{ $invoice->status_color }}-100 text-{{ $invoice->status_color }}-800">
                     {{ $invoice->status_label }}
                 </span>
+                @unless(in_array($invoice->status, ['draft', 'cancelled', 'void'], true))
+                    <div class="mt-2"><livewire:tenant.email-document type="invoice" :doc-id="$invoice->id" size="sm" :key="'em-inv-'.$invoice->id" /></div>
+                @endunless
             </div>
             <div class="text-right text-sm text-gray-600 space-y-1">
                 <div>Subtotal: <strong>{{ '$' . number_format($invoice->subtotal / 100, 2) }}</strong></div>

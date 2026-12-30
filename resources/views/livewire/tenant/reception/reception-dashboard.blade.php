@@ -632,6 +632,15 @@
             </div>
             <p class="text-lg font-semibold text-slate-800">Payment Complete</p>
             <p class="text-sm text-slate-500 mt-1">{{ $checkoutPatientName }} has been checked out.</p>
+            @if($checkoutEmailedTo)
+                <p class="mt-3 text-sm text-emerald-700" data-checkout-emailed>A thank-you email with the visit summary was sent to {{ $checkoutEmailedTo }}.</p>
+            @endif
+            <div class="mt-4 flex gap-2 flex-wrap justify-center" data-checkout-email-buttons>
+                <span class="text-xs text-slate-400 w-full">Email to the patient:</span>
+                @if($checkoutInvoiceId)<span class="inline-flex items-center gap-1 text-xs text-slate-600">Invoice <livewire:tenant.email-document type="invoice" :doc-id="$checkoutInvoiceId" size="sm" :key="'em-inv-'.$checkoutInvoiceId" /></span>@endif
+                @if($checkoutPrescriptionId)<span class="inline-flex items-center gap-1 text-xs text-slate-600">Prescription <livewire:tenant.email-document type="prescription" :doc-id="$checkoutPrescriptionId" size="sm" :key="'em-rx-'.$checkoutPrescriptionId" /></span>@endif
+                @if($checkoutHasInstructions)<span class="inline-flex items-center gap-1 text-xs text-slate-600">Instructions <livewire:tenant.email-document type="instructions" :doc-id="$checkoutEncounterId" size="sm" :key="'em-ins-'.$checkoutEncounterId" /></span>@endif
+            </div>
             @if($checkoutPrescriptionId || $checkoutHasInstructions)
             <div class="mt-5 flex gap-3 flex-wrap justify-center">
                 @if($checkoutPrescriptionId)

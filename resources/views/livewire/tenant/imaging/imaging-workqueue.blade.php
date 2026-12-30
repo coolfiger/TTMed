@@ -166,6 +166,9 @@
                                             <a href="{{ route('tenant.imaging.report.view', $report->id) }}" target="_blank"
                                                class="text-blue-600 hover:text-blue-800 font-semibold">View PDF →</a>
                                         @endif
+                                        @if($report->report_pdf_path || $report->findings || $report->impression)
+                                            <div class="mt-1"><livewire:tenant.email-document type="imaging_report" :doc-id="$report->id" size="sm" align="right" :key="'em-img-'.$report->id" /></div>
+                                        @endif
                                     </div>
                                 @else
                                     <span class="text-xs text-slate-300">No report yet</span>

@@ -372,6 +372,8 @@ class ReceptionDashboard extends Component
         $this->loadQueue();
     }
 
+    public ?string $checkoutEmailedTo = null;
+
     public function openCheckout(int $entryId): void
     {
         $this->checkPermission('billing.create');
@@ -388,6 +390,7 @@ class ReceptionDashboard extends Component
         $this->checkoutReference            = '';
         $this->checkoutError                = '';
         $this->checkoutPaid                 = false;
+        $this->checkoutEmailedTo            = null;
         $this->checkoutEncounterId          = null;
         $this->checkoutPrescriptionId       = null;
         $this->checkoutHasInstructions      = false;
@@ -498,6 +501,7 @@ class ReceptionDashboard extends Component
 
                 if ($entry) {
                     app(QueueService::class)->transition($entry, QueueEntry::STATUS_COMPLETED, $user->id, 'Checked out');
+                    $this->checkoutEmailedTo = app(\App\Email\PatientMailer::class)->afterCheckout($entry, $user->id);
                 }
 
                 $this->checkoutPaid = true;
@@ -538,6 +542,8 @@ class ReceptionDashboard extends Component
         $userId = auth()->guard('tenant')->id();
 
         app(QueueService::class)->transition($entry, QueueEntry::STATUS_COMPLETED, $userId, 'Checked out by receptionist');
+        $sentTo = app(\App\Email\PatientMailer::class)->afterCheckout($entry, $userId);
+        if ($sentTo) session()->flash('message', "Checked out. A thank-you email was sent to {$sentTo}.");
 
         app(AuditService::class)->logTenant(
             'queue.checkout',
