@@ -1,10 +1,10 @@
 {
   "node_modules/pdfjs-dist/build/pdf.worker.min.mjs": {
-    "file": "assets/pdf.worker.min-yatZIOMy.mjs",
+    "file": "assets/pdf.worker.min-yatZIOMy.js",
     "src": "node_modules/pdfjs-dist/build/pdf.worker.min.mjs"
   },
   "resources/css/app.css": {
-    "file": "assets/app-7SrjbnJc.css",
+    "file": "assets/app-120iKhl4.css",
     "name": "app",
     "names": [
       "app.css"
@@ -19,12 +19,12 @@
     "isEntry": true
   },
   "resources/js/claim-forms.js": {
-    "file": "assets/claim-forms-Boxh9ft2.js",
+    "file": "assets/claim-forms-CEduVJX4.js",
     "name": "claim-forms",
     "src": "resources/js/claim-forms.js",
     "isEntry": true,
     "assets": [
-      "assets/pdf.worker.min-yatZIOMy.mjs"
+      "assets/pdf.worker.min-yatZIOMy.js"
     ]
   }
 }
