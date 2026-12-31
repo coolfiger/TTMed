@@ -109,6 +109,8 @@ class TenantDefaultRolesSeeder extends Seeder
             ['slug' => 'lab.orders.create',         'module' => 'laboratory',    'name' => 'Create lab orders'],
             ['slug' => 'lab.results.enter',         'module' => 'laboratory',    'name' => 'Enter lab results'],
             ['slug' => 'lab.results.acknowledge',   'module' => 'laboratory',    'name' => 'Acknowledge lab results'],
+            ['slug' => 'imaging.view',              'module' => 'imaging',       'name' => 'View imaging orders and reports'],
+            ['slug' => 'imaging.review',            'module' => 'imaging',       'name' => 'Review imaging reports'],
             ['slug' => 'lab.specimens.collect',     'module' => 'laboratory',    'name' => 'Collect specimens and send to the lab'],
             ['slug' => 'lab.catalogue.manage',      'module' => 'laboratory',    'name' => 'Manage lab tests, prices and outside labs'],
             // Appointments
@@ -185,6 +187,7 @@ class TenantDefaultRolesSeeder extends Seeder
             'documents.view', 'documents.upload', 'documents.download',
             'referrals.create', 'certificates.create',
             'lab.orders.create', 'lab.results.acknowledge', 'lab.specimens.collect', 'lab.results.enter',
+            'imaging.view', 'imaging.review',
             'appointments.view', 'appointments.create', 'appointments.edit', 'appointments.cancel', 'appointments.manage',
             'billing.view', 'reports.clinical',
             'ai_scribe.use', 'inventory.view',

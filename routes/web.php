@@ -338,6 +338,7 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::get('/labs/orders/{id}/request-form', [\App\Http\Controllers\Tenant\LabPrintController::class, 'form'])->name('tenant.labs.print.form')->whereNumber('id');
         Route::get('/labs/orders/{id}/labels', [\App\Http\Controllers\Tenant\LabPrintController::class, 'labels'])->name('tenant.labs.print.labels')->whereNumber('id');
         Route::get('/settings/lab-tests', \App\Livewire\Tenant\Labs\LabCatalogueSettings::class)->name('tenant.settings.labs');
+        Route::get('/results', \App\Livewire\Tenant\Results\ResultsInboxPage::class)->name('tenant.results.inbox');
         Route::get('/settings/api', \App\Livewire\Tenant\Settings\ApiAccessSettings::class)->middleware('permission:api.manage')->name('tenant.settings.api');
 
         // Lab

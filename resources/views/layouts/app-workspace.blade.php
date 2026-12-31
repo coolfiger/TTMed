@@ -36,6 +36,7 @@
                 ['route' => 'tenant.queue.manage',           'label' => 'Queue',            'perm' => 'queue.view',           'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>'],
                 ['route' => 'tenant.nursing.dashboard',      'label' => 'Nursing',          'perm' => 'nursing.assess',       'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>'],
                 ['route' => 'tenant.consultations.dashboard','label' => 'Consultations',    'perm' => 'encounters.view',      'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>'],
+                ['route' => 'tenant.results.inbox',          'label' => 'Results',          'perm' => ['lab.results.acknowledge', 'imaging.review'], 'any' => true, 'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v14l-4-2-3 2-3-2-4 2V6a2 2 0 012-2z"/>'],
                 ['route' => 'tenant.appointments.calendar',  'label' => 'Appointments',     'perm' => 'appointments.view',    'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>'],
                 ['route' => 'tenant.prescriptions.index',    'label' => 'Prescriptions',    'perm' => 'prescriptions.view',   'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>'],
                 ['route' => 'tenant.imaging.index',          'label' => 'Imaging',          'perm' => 'imaging.view',         'icon' => '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>'],
@@ -76,9 +77,9 @@
                            :title="collapsed ? '{{ $item['label'] }}' : ''">
                             <svg class="w-4 h-4 flex-shrink-0 {{ $active ? 'text-sky-400' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $item['icon'] !!}</svg>
                             <span x-show="!collapsed" class="truncate">{{ $item['label'] }}</span>
-                            @if($item['route'] === 'tenant.labs.index')
-                                @php $labReview = \App\Labs\LabResults::awaitingReview($user); @endphp
-                                @if($labReview['count'])<span x-show="!collapsed" class="ml-auto rounded-full px-1.5 text-[10px] font-bold text-white {{ $labReview['critical'] ? 'bg-red-600' : 'bg-sky-600' }}" title="Lab results waiting for your review" data-lab-badge>{{ $labReview['count'] }}</span>@endif
+                            @if($item['route'] === 'tenant.results.inbox')
+                                @php $inboxCount = app(\App\Results\ResultsInbox::class)->counts($user); @endphp
+                                @if($inboxCount['count'])<span x-show="!collapsed" class="ml-auto rounded-full px-1.5 text-[10px] font-bold text-white {{ $inboxCount['critical'] ? 'bg-red-600' : 'bg-sky-600' }}" title="Results waiting for your review" data-results-badge>{{ $inboxCount['count'] }}</span>@endif
                             @endif
                         </a>
                     </li>

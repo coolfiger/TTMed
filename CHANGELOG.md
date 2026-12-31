@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 31 December 2026
 
+**Results inbox.** One list of lab results and imaging reports waiting for each doctor's review, critical first, with one-click review of normal results and a menu count. Imaging permissions created for doctors and administrators (they had never existed, so the Imaging screen couldn't be opened).
+
 **Doc Tracker moved.** It only ever listed imaging reports received from outside imaging systems, which are reviewed in the Imaging work queue, so it's no longer a main menu item. It is now "Incoming reports log", linked from the Imaging page.
 
 **Read-only API.** OAuth 2.0 client-credentials API on each centre's own address, with per-credential areas, patient identity level, branches, IP allowlist, expiry and rate limit; secret rotation, pause and revoke; brute-force lockout; full request log including which patients' records went out; patient opt-out; platform-wide stop switch; public developer guide and OpenAPI file; admin manual. Also fixed: centre settings were cached across centres within one process (affected jobs that loop over centres).

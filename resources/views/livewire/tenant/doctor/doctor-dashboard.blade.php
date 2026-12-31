@@ -1,8 +1,8 @@
 <div class="flex h-full min-h-0 overflow-hidden bg-slate-100">
-@php $labReview = \App\Labs\LabResults::awaitingReview(auth()->guard('tenant')->user()); @endphp
+@php $labReview = app(\App\Results\ResultsInbox::class)->counts(auth()->guard('tenant')->user()); @endphp
 @if($labReview['critical'])
-    <a href="{{ route('tenant.labs.index', ['stage' => 'results_in']) }}" class="fixed bottom-4 right-4 z-40 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-red-700" data-critical-lab-alert>
-        {{ $labReview['critical'] }} lab {{ $labReview['critical'] === 1 ? 'order has' : 'orders have' }} a critical result waiting for your review →</a>
+    <a href="{{ route('tenant.results.inbox') }}" class="fixed bottom-4 right-4 z-40 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white shadow-lg hover:bg-red-700" data-critical-lab-alert>
+        {{ $labReview['critical'] }} critical {{ $labReview['critical'] === 1 ? 'result is' : 'results are' }} waiting for your review →</a>
 @endif
 
     {{-- ══════════════════════════════════════════════════════

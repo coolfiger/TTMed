@@ -16,7 +16,7 @@ class ImagingWorkqueue extends Component
 {
     use WithPagination;
 
-    public string $search        = '';
+    #[\Livewire\Attributes\Url] public string $search = '';
     public string $statusFilter  = '';
     public string $modalityFilter = '';
     public string $branchFilter  = '';
@@ -42,37 +42,7 @@ class ImagingWorkqueue extends Component
         $this->checkPermission('imaging.review');
 
         $order = ImagingOrder::on('tenant')->findOrFail($orderId);
-        $order->update([
-            'status'      => 'report_reviewed',
-            'reviewed_by' => Auth::guard('tenant')->id(),
-            'reviewed_at' => now(),
-        ]);
-
-        if ($order->report) {
-            $order->report->update([
-                'reviewed_by' => Auth::guard('tenant')->id(),
-                'reviewed_at' => now(),
-            ]);
-        }
-
-        // Update inbound log entry if one exists
-        \App\Models\Tenant\DocumentInboundLog::on('tenant')
-            ->where('reference_type', ImagingReport::class)
-            ->where('reference_id', $order->report?->id)
-            ->whereNotIn('status', ['reviewed'])
-            ->update([
-                'status'      => 'reviewed',
-                'reviewed_by' => Auth::guard('tenant')->id(),
-                'reviewed_at' => now(),
-            ]);
-
-        app(AuditService::class)->logTenant(
-            action:       'imaging.report.reviewed',
-            resourceType: 'imaging_order',
-            resourceId:   $order->id,
-            newValues:    ['patient_id' => $order->patient_id],
-            description:  "Imaging order #{$order->order_number} marked reviewed",
-        );
+        app(\App\Imaging\ImagingReview::class)->markReviewed(Auth::guard('tenant')->user(), $order);
 
         $this->reviewingOrderId = null;
         $this->reviewNotes = '';
