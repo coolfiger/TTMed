@@ -85,6 +85,10 @@
                             @if($o->cancel_reason)<p class="text-[11px] text-slate-500">{{ $o->cancel_reason }}</p>@endif
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
+                            @if($o->status !== 'cancelled' && in_array($st, ['to_collect', 'to_send'], true))
+                                <a href="{{ route('tenant.labs.print.labels', $o->id) }}" target="_blank" class="mr-1 text-xs text-slate-500 hover:text-slate-800" title="Specimen labels">Labels</a>
+                                <a href="{{ route('tenant.labs.print.form', $o->id) }}" target="_blank" class="mr-2 text-xs text-slate-500 hover:text-slate-800" title="Lab request form">Form</a>
+                            @endif
                             @if($canCollect && $o->status === 'pending')
                                 <button type="button" wire:click="collect({{ $o->id }})" wire:confirm="Specimen taken for {{ $o->patient?->first_name }}? The tests are charged now." class="btn btn-primary btn-sm" data-collect>Specimen taken</button>
                             @endif

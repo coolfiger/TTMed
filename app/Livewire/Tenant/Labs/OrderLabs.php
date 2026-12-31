@@ -30,6 +30,10 @@ class OrderLabs extends Component
     public string $priority = 'routine';
     public string $clinicalNotes = '';
     public string $instructions = '';
+    public bool $repeat = false;
+    public int $repeatEvery = 3;
+    public string $repeatUnit = 'month';
+    public ?int $repeatTimes = null;
     public string $error = '';
     public ?string $placed = null;
     public ?int $placedOrderId = null;
@@ -65,7 +69,10 @@ class OrderLabs extends Component
             'scheduledFor' => 'required_if:when,date|nullable|date',
             'clinicalNotes' => 'nullable|string|max:2000',
             'instructions' => 'nullable|string|max:2000',
-        ], [], ['scheduledFor' => 'collection date']);
+            'repeatEvery' => 'required_if:repeat,true|integer|min:1|max:52',
+            'repeatUnit' => 'in:week,month',
+            'repeatTimes' => 'nullable|integer|min:1|max:99',
+        ], [], ['scheduledFor' => 'collection date', 'repeatEvery' => 'how often', 'repeatTimes' => 'number of times']);
         try {
             $order = $labs->order($user, Patient::on('tenant')->findOrFail($this->patientId), $this->testIds, $this->panelIds,
                 $this->encounterId, $this->when === 'date' ? $this->scheduledFor : null, $this->priority, $this->clinicalNotes, $this->instructions);
@@ -74,8 +81,20 @@ class OrderLabs extends Component
             return;
         }
         $this->placed = $order->order_number . ($order->scheduled_for ? ' scheduled for ' . $order->scheduled_for->format('l j M') : ' placed');
+        if ($this->repeat) {
+            try {
+                $standing = app(\App\Labs\StandingOrders::class)->create($user, Patient::on('tenant')->findOrFail($this->patientId), $this->testIds, $this->panelIds,
+                    $this->repeatEvery, $this->repeatUnit, \App\Labs\StandingOrders::next($order->scheduled_for ?? today(), $this->repeatEvery, $this->repeatUnit),
+                    $this->repeatTimes ? $this->repeatTimes - 1 : null, $this->clinicalNotes, $this->instructions);
+                $order->update(['standing_order_id' => $standing->id]);
+                $this->placed .= '. Repeats every ' . ($this->repeatEvery === 1 ? $this->repeatUnit : "{$this->repeatEvery} {$this->repeatUnit}s")
+                    . ', next due ' . $standing->next_due->format('j M Y');
+            } catch (LabException $e) {
+                $this->error = 'The order was placed, but the repeat could not be set up: ' . $e->getMessage();
+            }
+        }
         $this->placedOrderId = $order->id;
-        $this->reset('testIds', 'panelIds', 'search', 'clinicalNotes', 'instructions', 'priority', 'when');
+        $this->reset('testIds', 'panelIds', 'search', 'clinicalNotes', 'instructions', 'priority', 'when', 'repeat', 'repeatTimes');
         $this->dispatch('lab-ordered', orderId: $order->id);
     }
 

@@ -47,6 +47,12 @@ class LabCentre extends Component
     {
         $u = $this->user();
         abort_unless($u && (LabWorkflow::canOrder($u) || LabWorkflow::canCollect($u) || $u->hasPermission('lab.results.acknowledge')), 403);
+        // Standing orders coming due show up even if the nightly job hasn't run yet.
+        try {
+            app(\App\Labs\StandingOrders::class)->generate();
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function updatingStage(): void { $this->resetPage(); }

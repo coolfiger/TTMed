@@ -44,6 +44,27 @@
             </table>
             @endif
         </section>
+        @if($standing->isNotEmpty())
+            <section class="bg-white rounded-xl border border-slate-200" data-standing>
+                <h2 class="px-5 py-3 border-b border-slate-100 text-sm font-bold text-slate-900">Repeating tests</h2>
+                @error('standing')<p class="px-5 pt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+                <ul class="divide-y divide-slate-100">
+                    @foreach($standing as $s)
+                        <li class="px-5 py-2 flex flex-wrap items-center justify-between gap-3 text-sm" wire:key="so-{{ $s->id }}">
+                            <span>{{ $s->describe() }} <span class="text-xs text-slate-500">· next due {{ $s->next_due->format('j M Y') }}@if($s->remaining !== null) · {{ $s->remaining }} more @endif · set up by {{ $s->orderedBy?->name }}</span>
+                                @if($s->status === 'paused')<span class="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Paused</span>@endif</span>
+                            @if($canOrder)
+                                <span class="flex gap-3 text-xs">
+                                    <button type="button" wire:click="setStanding({{ $s->id }}, '{{ $s->status === 'paused' ? 'active' : 'paused' }}')" class="text-blue-600 hover:underline">{{ $s->status === 'paused' ? 'Resume' : 'Pause' }}</button>
+                                    <button type="button" wire:click="setStanding({{ $s->id }}, 'ended')" wire:confirm="Stop repeating these tests?" class="text-red-600 hover:underline">Stop</button>
+                                </span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         <section class="bg-white rounded-xl border border-slate-200">
             <h2 class="px-5 py-3 border-b border-slate-100 text-sm font-bold text-slate-900">Orders</h2>
             <ul class="divide-y divide-slate-100">

@@ -26,6 +26,16 @@ class PatientLabResults extends Component
         $this->patientId = Patient::on('tenant')->findOrFail($id)->id;
     }
 
+    public function setStanding(int $id, string $status): void
+    {
+        $s = \App\Models\Tenant\LabStandingOrder::on('tenant')->where('patient_id', $this->patientId)->findOrFail($id);
+        try {
+            app(\App\Labs\StandingOrders::class)->setStatus(Auth::guard('tenant')->user(), $s, $status);
+        } catch (\App\Labs\LabException $e) {
+            $this->addError('standing', $e->getMessage());
+        }
+    }
+
     public function render()
     {
         $results = LabResult::on('tenant')->where('patient_id', $this->patientId)->orderByDesc('result_datetime')->get();
@@ -38,6 +48,8 @@ class PatientLabResults extends Component
             'patient' => Patient::on('tenant')->find($this->patientId),
             'tests' => $tests,
             'orders' => LabOrder::on('tenant')->with('items')->where('patient_id', $this->patientId)->latest('id')->limit(30)->get(),
+            'standing' => \App\Models\Tenant\LabStandingOrder::on('tenant')->with('orderedBy:id,name')->where('patient_id', $this->patientId)->where('status', '!=', 'ended')->get(),
+            'canOrder' => LabWorkflow::canOrder(Auth::guard('tenant')->user()),
         ]);
     }
 }

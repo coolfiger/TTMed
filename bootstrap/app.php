@@ -60,9 +60,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Encrypt session cookies
         $middleware->encryptCookies();
 
+        // Signed machine-to-machine feeds (labs, imaging, SMTP2GO) check their own HMAC signatures.
         // The website's free-trial and demo forms post here from ttmed.app, a static site with
         // no session. They are protected by reCAPTCHA, a hidden trap field and rate limits instead.
-        $middleware->validateCsrfTokens(except: ['signup']);
+        $middleware->validateCsrfTokens(except: ['signup', 'api/lab/*', 'api/imaging/*', 'api/smtp2go/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

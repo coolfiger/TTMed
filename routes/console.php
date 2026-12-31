@@ -19,3 +19,8 @@ Schedule::command(\App\Console\Commands\SyncExternalRecordsCommand::class)
 Schedule::command(\App\Console\Commands\PurgeIntegrationDataCommand::class)
     ->dailyAt('03:41')
     ->withoutOverlapping();
+
+// Standing lab orders: create the scheduled orders coming due (05:23, before centres open).
+Schedule::command(\App\Console\Commands\LabStandingOrdersCommand::class)
+    ->dailyAt('05:23')
+    ->withoutOverlapping();

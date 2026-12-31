@@ -45,6 +45,7 @@ class LabCatalogueSettings extends Component
     public function mount(): void
     {
         $this->guard();
+        $this->labelSize = (string) app(\App\Services\CentreSettingsService::class)->get('lab.label_size', '50x25');
     }
 
     private function model(string $kind, int $id): LabTest|LabPanel
@@ -142,6 +143,58 @@ class LabCatalogueSettings extends Component
         $this->adding = false;
     }
 
+    public ?string $newSecret = null;
+    public ?int $secretFor = null;
+    public array $matchOrder = [];
+    public string $labelSize = '50x25';
+
+    public function setFeed(int $id, bool $on, string $format = 'hl7_v2'): void
+    {
+        $this->guard();
+        $p = LabPartner::on('tenant')->findOrFail($id);
+        $p->update(['feed_enabled' => $on, 'feed_format' => in_array($format, ['hl7_v2', 'fhir_r4'], true) ? $format : 'hl7_v2']);
+        if ($on && !$p->feed_secret) $this->newSecret($id);
+        app(AuditService::class)->logTenant('lab.feed_' . ($on ? 'enabled' : 'disabled'), 'LabPartner', $p->id, null, ['format' => $p->feed_format], "Results feed for {$p->name}");
+    }
+
+    /** A new signing secret, shown once. Giving it to the lab replaces the old one. */
+    public function newSecret(int $id): void
+    {
+        $this->guard();
+        $p = LabPartner::on('tenant')->findOrFail($id);
+        $secret = bin2hex(random_bytes(24));
+        $p->update(['feed_secret' => $secret]);
+        $this->newSecret = $secret;
+        $this->secretFor = $p->id;
+        app(AuditService::class)->logTenant('lab.feed_secret_changed', 'LabPartner', $p->id, null, null, "New feed secret for {$p->name}");
+    }
+
+    public function matchMessage(int $messageId): void
+    {
+        $this->guard();
+        $this->reset('message', 'error');
+        $num = trim((string) ($this->matchOrder[$messageId] ?? ''));
+        $order = \App\Models\Tenant\LabOrder::on('tenant')->where('order_number', $num)->first();
+        if (!$order) {
+            $this->error = "There's no order {$num}.";
+            return;
+        }
+        try {
+            $r = app(\App\Labs\LabFeed::class)->matchManually($messageId, $order, Auth::guard('tenant')->id());
+            $this->message = "Matched to {$order->order_number}: {$r['count']} results added.";
+        } catch (\App\Labs\LabException $e) {
+            $this->error = $e->getMessage();
+        }
+    }
+
+    public function saveLabelSize(): void
+    {
+        $this->guard();
+        abort_unless(array_key_exists($this->labelSize, \App\Labs\LabPrint::LABEL_SIZES), 400);
+        app(\App\Services\CentreSettingsService::class)->set('lab.label_size', $this->labelSize);
+        $this->message = 'Label size saved.';
+    }
+
     public function togglePartner(int $id): void
     {
         $this->guard();
@@ -173,6 +226,8 @@ class LabCatalogueSettings extends Component
             'tests' => $tests, 'panels' => $panels, 'unpriced' => $unpriced,
             'categories' => LabTestCategory::on('tenant')->orderBy('sort_order')->get(['id', 'name']),
             'partners' => LabPartner::on('tenant')->orderBy('name')->get(),
+            'messages' => $this->tab === 'partners' ? DB::connection('tenant')->table('lab_inbound_messages')->orderByDesc('id')->limit(25)
+                ->get(['id', 'partner_id', 'format', 'status', 'lab_order_id', 'order_reference', 'results_count', 'error', 'created_at']) : collect(),
         ]);
     }
 }

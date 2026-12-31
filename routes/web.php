@@ -329,6 +329,8 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
         Route::get('/labs', \App\Livewire\Tenant\Labs\LabCentre::class)->name('tenant.labs.index');
         Route::get('/labs/orders/{id}', \App\Livewire\Tenant\Labs\LabOrderShow::class)->name('tenant.labs.order')->whereNumber('id');
         Route::get('/labs/patients/{id}', \App\Livewire\Tenant\Labs\PatientLabResults::class)->name('tenant.labs.patient')->whereNumber('id');
+        Route::get('/labs/orders/{id}/request-form', [\App\Http\Controllers\Tenant\LabPrintController::class, 'form'])->name('tenant.labs.print.form')->whereNumber('id');
+        Route::get('/labs/orders/{id}/labels', [\App\Http\Controllers\Tenant\LabPrintController::class, 'labels'])->name('tenant.labs.print.labels')->whereNumber('id');
         Route::get('/settings/lab-tests', \App\Livewire\Tenant\Labs\LabCatalogueSettings::class)->name('tenant.settings.labs');
 
         // Lab
@@ -424,6 +426,8 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
     Route::prefix('api')->group(function () {
         Route::post('/lab/inbound/hl7',      [LabInboundController::class,     'receiveHl7'])->name('tenant.lab.inbound.hl7');
         Route::post('/lab/inbound/fhir',     [LabInboundController::class,     'receiveFhir'])->name('tenant.lab.inbound.fhir');
+        Route::post('/lab/partners/{partner}/results', \App\Http\Controllers\Tenant\LabPartnerFeedController::class)
+            ->whereNumber('partner')->middleware('throttle:120,1')->name('tenant.lab.partner.feed');
         Route::post('/imaging/inbound/hl7',  [ImagingInboundController::class, 'receiveHl7'])->name('tenant.imaging.inbound.hl7');
         Route::post('/imaging/inbound/vepro',[ImagingInboundController::class, 'receiveVepro'])->name('tenant.imaging.inbound.vepro');
         Route::post('/smtp2go/webhook', Smtp2goWebhookController::class)->name('tenant.smtp2go.webhook');

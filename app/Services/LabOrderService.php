@@ -374,6 +374,13 @@ class LabOrderService
     // FHIR helpers
     // -------------------------------------------------------------------------
 
+    /** For the per-lab feeds: the order reference and results in a FHIR DiagnosticReport. */
+    public function parseFhir(array $fhir): array
+    {
+        return ['order' => ['placer_order_number' => $this->extractFhirPlacerRef($fhir), 'filler_order_number' => $fhir['id'] ?? null],
+            'results' => $this->extractFhirResults($fhir), 'performer' => $fhir['performer'][0]['display'] ?? null];
+    }
+
     private function extractFhirPlacerRef(array $fhir): ?string
     {
         foreach ($fhir['basedOn'] ?? [] as $ref) {

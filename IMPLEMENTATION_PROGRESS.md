@@ -4,11 +4,11 @@
 
 All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems with a guided migration for whole centres, patient phones stored for SMS and WhatsApp, the TTMed logo with a working white label, and website free-trial sign-ups approved from the platform, with all mail sent through SMTP2GO, plus emailing documents to patients and a thank-you email after checkout. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
 
-The test suite has 414 feature tests. 411 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
+The test suite has 420 feature tests. 417 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
 
 **Next up:**
 
-- **Labs stage 3:** outside-lab partners in more depth: printed lab request forms and specimen labels, standing orders (for example HbA1c every 3 months), and connecting each partner lab's electronic result feed.
+- **Labs, later:** sending orders to outside labs electronically (today the request form is printed or emailed), and a results-to-patient portal view.
 
 - **Migration from other medical software.** The guided migration screen, saved column matches per previous system and the reconciliation report are built and tested. Still to do: a ready-made profile for a specific system's export, and the import types Data Import does not cover yet (future appointments, outstanding balances, past bills, prescription history, corporate accounts). Waiting on a sample backup or export from a switching clinic, received with that clinic's written authorisation and handled as patient data.
 - **Inventory phases 2 and 3** (on hold), which include deducting stock when items are charged on a visit.

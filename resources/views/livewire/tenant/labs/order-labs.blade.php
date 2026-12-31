@@ -72,6 +72,19 @@
                 <label class="flex items-center gap-2 text-sm mt-1"><input type="radio" wire:model="priority" value="stat"> Urgent</label>
             </div>
         </div>
+        <div class="rounded-lg border border-slate-200 px-3 py-2">
+            <label class="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" wire:model.live="repeat" class="rounded border-slate-300" data-lab-repeat> Repeat these tests</label>
+            @if($repeat)
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-700">
+                    every <input type="number" wire:model="repeatEvery" min="1" max="52" class="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm" data-lab-repeat-every>
+                    <select wire:model="repeatUnit" class="rounded border border-slate-300 bg-white px-2 py-0.5 text-sm"><option value="month">months</option><option value="week">weeks</option></select>
+                    , <input type="number" wire:model="repeatTimes" min="1" max="99" placeholder="—" class="w-16 rounded border border-slate-300 px-2 py-0.5 text-sm"> times in all
+                    <span class="text-xs text-slate-500">(leave blank to keep going until stopped)</span>
+                </div>
+                @error('repeatEvery')<p class="text-xs text-red-600">{{ $message }}</p>@enderror
+                <p class="mt-1 text-xs text-slate-500">Each repeat appears in the Labs worklist as scheduled two weeks before it's due. Nothing is charged until the specimen is taken.</p>
+            @endif
+        </div>
         <label class="block text-xs font-medium text-slate-600">Clinical notes for the lab (optional)
             <textarea wire:model="clinicalNotes" rows="2" class="mt-1 w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm" placeholder="e.g. Fever 3 days, ?dengue"></textarea></label>
         <label class="block text-xs font-medium text-slate-600">Instructions for the patient (optional)

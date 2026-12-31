@@ -60,17 +60,64 @@
                     <div class="md:col-span-3 flex gap-2"><button type="submit" class="btn btn-primary btn-sm">Save</button><button type="button" wire:click="$set('adding', false)" class="btn btn-secondary btn-sm">Cancel</button></div>
                 </form>
             @endif
+            @if($newSecret)
+                <div class="max-w-4xl rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" data-feed-secret>
+                    <p class="font-semibold">Give this secret to the lab now. It won't be shown again.</p>
+                    <p class="mt-1 font-mono text-xs break-all">{{ $newSecret }}</p>
+                    <p class="mt-1 text-xs">The lab signs each message with HMAC-SHA256 of the message body using this secret, and sends the signature in the X-TTMed-Signature header.</p>
+                    <button type="button" wire:click="$set('newSecret', null)" class="mt-2 text-xs font-semibold underline">I've copied it</button>
+                </div>
+            @endif
             <section class="bg-white rounded-xl border border-slate-200 overflow-hidden max-w-4xl">
                 @forelse($partners as $p)
-                    <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 text-sm {{ $p->is_active ? '' : 'opacity-50' }}">
-                        <span><span class="font-medium text-slate-900">{{ $p->name }}</span> <span class="text-slate-500">{{ $p->phone }} {{ $p->email }}</span></span>
-                        <span class="flex gap-3 text-xs"><button type="button" wire:click="editPartner({{ $p->id }})" class="text-blue-600 hover:underline">Edit</button>
-                            <button type="button" wire:click="togglePartner({{ $p->id }})" class="text-slate-500 hover:underline">{{ $p->is_active ? 'Switch off' : 'Switch on' }}</button></span>
+                    <div class="px-4 py-3 border-b border-slate-100 text-sm {{ $p->is_active ? '' : 'opacity-50' }}" data-partner="{{ $p->id }}">
+                        <div class="flex items-center justify-between gap-3">
+                            <span><span class="font-medium text-slate-900">{{ $p->name }}</span> <span class="text-slate-500">{{ \App\Support\PhoneNumber::display($p->phone) }} {{ $p->email }}</span>@if($p->account_number) <span class="text-xs text-slate-400">· account {{ $p->account_number }}</span>@endif</span>
+                            <span class="flex gap-3 text-xs"><button type="button" wire:click="editPartner({{ $p->id }})" class="text-blue-600 hover:underline">Edit</button>
+                                <button type="button" wire:click="togglePartner({{ $p->id }})" class="text-slate-500 hover:underline">{{ $p->is_active ? 'Switch off' : 'Switch on' }}</button></span>
+                        </div>
+                        <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-slate-600">
+                            <label class="flex items-center gap-1.5"><input type="checkbox" @checked($p->feed_enabled) wire:change="setFeed({{ $p->id }}, $event.target.checked, '{{ $p->feed_format }}')" class="rounded border-slate-300" data-feed-toggle> Results come in electronically</label>
+                            @if($p->feed_enabled)
+                                <select wire:change="setFeed({{ $p->id }}, true, $event.target.value)" class="{{ $sel }}"><option value="hl7_v2" @selected($p->feed_format === 'hl7_v2')>HL7 v2 (ORU^R01)</option><option value="fhir_r4" @selected($p->feed_format === 'fhir_r4')>FHIR R4 DiagnosticReport</option></select>
+                                <span class="font-mono text-[11px] text-slate-500">POST {{ route('tenant.lab.partner.feed', $p->id) }}</span>
+                                <button type="button" wire:click="newSecret({{ $p->id }})" wire:confirm="Make a new secret? The lab must switch to it, and the old one stops working." class="text-blue-600 hover:underline">New secret</button>
+                                <span class="text-slate-400">@if($p->last_received_at)Last message {{ $p->last_received_at->diffForHumans() }}@else No messages yet @endif @if($p->last_feed_error)<span class="text-red-600">· {{ $p->last_feed_error }}</span>@endif</span>
+                            @endif
+                        </div>
                     </div>
                 @empty
                     <p class="px-4 py-8 text-center text-sm text-slate-500">No outside labs yet. Add the labs you send specimens to, then choose each test's usual lab.</p>
                 @endforelse
             </section>
+
+            @if($messages->isNotEmpty())
+                <section class="bg-white rounded-xl border border-slate-200 overflow-hidden max-w-4xl" data-feed-messages>
+                    <h3 class="px-4 py-2 border-b border-slate-100 text-sm font-semibold text-slate-800">Recent messages from labs</h3>
+                    <ul class="divide-y divide-slate-100">
+                        @foreach($messages as $m)
+                            <li class="px-4 py-2 text-xs flex flex-wrap items-center gap-x-3 gap-y-1" wire:key="msg-{{ $m->id }}">
+                                <span class="text-slate-500">{{ \Illuminate\Support\Carbon::parse($m->created_at)->format('d M H:i') }}</span>
+                                <span class="font-medium">{{ $partners->firstWhere('id', $m->partner_id)?->name }}</span>
+                                <span class="rounded px-1.5 py-0.5 font-semibold {{ ['matched' => 'bg-emerald-50 text-emerald-700', 'unmatched' => 'bg-amber-50 text-amber-800'][$m->status] ?? 'bg-red-50 text-red-700' }}">{{ ucfirst($m->status) }}</span>
+                                <span>{{ $m->order_reference }}@if($m->results_count) · {{ $m->results_count }} results @endif</span>
+                                @if($m->error)<span class="text-slate-500">{{ $m->error }}</span>@endif
+                                @if(in_array($m->status, ['unmatched', 'rejected'], true))
+                                    <span class="ml-auto flex items-center gap-1"><input wire:model="matchOrder.{{ $m->id }}" placeholder="LAB-…" class="w-36 rounded border border-slate-300 px-2 py-0.5 text-xs">
+                                        <button type="button" wire:click="matchMessage({{ $m->id }})" class="rounded bg-slate-900 px-2 py-0.5 text-white">Match</button></span>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
+            <form wire:submit="saveLabelSize" class="bg-white rounded-xl border border-slate-200 px-4 py-3 max-w-4xl flex flex-wrap items-center gap-3 text-sm">
+                <span class="font-semibold text-slate-800">Specimen label size</span>
+                <select wire:model="labelSize" class="{{ $sel }} py-1.5">@foreach(\App\Labs\LabPrint::LABEL_SIZES as $k => $l)<option value="{{ $k }}">{{ $l[0] }}</option>@endforeach</select>
+                <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+                <span class="text-xs text-slate-500">Match the labels in your label printer.</span>
+            </form>
         @else
             <section class="bg-white rounded-xl border border-slate-200 overflow-x-auto">
                 <table class="w-full text-sm">

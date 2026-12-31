@@ -17,7 +17,7 @@ class LabOrder extends Model
         'ordered_at', 'collected_at', 'collected_by',
         'sent_to_lab_at', 'results_received_at', 'reviewed_at', 'reviewed_by',
         'scheduled_for', 'fasting', 'patient_instructions', 'partner_id', 'sent_by', 'invoice_id',
-        'cancelled_at', 'cancelled_by', 'cancel_reason', 'review_note',
+        'cancelled_at', 'cancelled_by', 'cancel_reason', 'review_note', 'standing_order_id',
     ];
 
     public function reviewedBy(): BelongsTo

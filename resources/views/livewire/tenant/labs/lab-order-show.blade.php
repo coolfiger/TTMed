@@ -17,6 +17,10 @@
             <p class="text-xs mt-0.5 opacity-50">{{ $order->patient?->patient_number }} · {{ \App\Labs\LabWorkflow::STAGES[$stage] ?? $order->status_label }}@if($order->order_type === 'stat') · urgent @endif @if($order->fasting) · fasting @endif</p>
         </div>
         <div class="flex items-center gap-3">
+            @if($order->status !== 'cancelled')
+                <a href="{{ route('tenant.labs.print.form', $order->id) }}" target="_blank" class="text-sm font-medium opacity-80 hover:opacity-100" data-print-form>Request form</a>
+                <a href="{{ route('tenant.labs.print.labels', $order->id) }}" target="_blank" class="text-sm font-medium opacity-80 hover:opacity-100" data-print-labels>Labels</a>
+            @endif
             <a href="{{ route('tenant.labs.patient', $order->patient_id) }}" class="text-sm font-medium opacity-80 hover:opacity-100">All results for this patient →</a>
             <a href="{{ route('tenant.labs.index') }}" class="text-sm font-medium opacity-80 hover:opacity-100">Labs →</a>
         </div>
