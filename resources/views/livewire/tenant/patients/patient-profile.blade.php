@@ -138,6 +138,11 @@
                     Compare files
                 </button>
                 @endif
+                <a href="{{ route('tenant.labs.patient', $patient->id) }}" data-open-lab-results
+                   class="flex-1 text-xs font-semibold bg-white/20 hover:bg-white/30 text-white py-1.5 rounded-lg transition text-center"
+                   title="This patient's lab results and trends">
+                    Lab results
+                </a>
             </div>
             @if(\App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
                 <livewire:tenant.documents.file-compare :patient-id="$patient->id" wire:key="fc-profile-{{ $patient->id }}" />

@@ -38,7 +38,7 @@
         @endif
 
         <div class="flex flex-wrap items-center gap-2">
-            @foreach(\App\Labs\LabWorkflow::STAGES as $k => $label)
+            @foreach(\App\Labs\LabWorkflow::STAGES + ['overdue' => 'Overdue results'] as $k => $label)
                 <button type="button" wire:click="$set('stage', '{{ $k }}')" data-stage="{{ $k }}"
                         class="rounded-full px-3 py-1 text-xs font-medium {{ $stage === $k ? 'bg-slate-900 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50' }}">
                     {{ $label }}@if(!empty($counts[$k])) <span class="ml-0.5 opacity-70">{{ $counts[$k] }}</span>@endif</button>
@@ -60,8 +60,9 @@
                     @php $st = \App\Labs\LabWorkflow::stage($o); @endphp
                     <tr wire:key="o-{{ $o->id }}" class="align-top" data-lab-order="{{ $o->order_number }}">
                         <td class="px-4 py-3">
-                            <p class="font-medium text-slate-900">{{ $o->patient?->first_name }} {{ $o->patient?->last_name }}</p>
+                            <a href="{{ route('tenant.labs.order', $o->id) }}" class="font-medium text-slate-900 hover:text-blue-700 hover:underline" data-open-order>{{ $o->patient?->first_name }} {{ $o->patient?->last_name }}</a>
                             <p class="text-xs text-slate-500">{{ $o->patient?->patient_number }} · {{ $o->order_number }}</p>
+                            @if($o->results->contains('is_critical', true) && $o->status !== 'results_reviewed')<span class="mt-1 inline-block rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">CRITICAL</span>@endif
                             @if($o->order_type === 'stat')<span class="mt-1 inline-block rounded bg-red-50 px-1.5 py-0.5 text-[10px] font-bold text-red-700">URGENT</span>@endif
                             @if($o->fasting)<span class="mt-1 inline-block rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">Fasting</span>@endif
                         </td>
@@ -89,6 +90,9 @@
                             @endif
                             @if($canCollect && $st === 'to_send')
                                 <button type="button" wire:click="startSend({{ $o->id }})" class="btn btn-primary btn-sm" data-send>Send to lab</button>
+                            @endif
+                            @if(in_array($st, ['in_house', 'at_lab', 'results_in'], true))
+                                <a href="{{ route('tenant.labs.order', $o->id) }}" class="btn {{ $st === 'results_in' ? 'btn-primary' : 'btn-secondary' }} btn-sm">{{ $st === 'results_in' ? 'Review results' : 'Enter results' }}</a>
                             @endif
                             @if($o->status === 'pending' && ($canOrder || $canCollect))
                                 <button type="button" wire:click="startCancel({{ $o->id }})" class="ml-1 text-xs text-slate-500 hover:text-red-700">Cancel</button>

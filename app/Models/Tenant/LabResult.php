@@ -15,11 +15,13 @@ class LabResult extends Model
         'value', 'value_unit', 'reference_range', 'flag', 'is_critical',
         'interpretation_notes', 'performing_lab', 'result_datetime',
         'source', 'raw_message',
+        'entered_by', 'previous_value', 'amended_at', 'amended_by', 'amend_reason',
     ];
 
     protected $casts = [
         'is_critical'      => 'boolean',
         'result_datetime'  => 'datetime',
+        'amended_at'       => 'datetime',
     ];
 
     public function getFlagLabelAttribute(): string

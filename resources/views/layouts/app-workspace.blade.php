@@ -77,6 +77,10 @@
                            :title="collapsed ? '{{ $item['label'] }}' : ''">
                             <svg class="w-4 h-4 flex-shrink-0 {{ $active ? 'text-sky-400' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24">{!! $item['icon'] !!}</svg>
                             <span x-show="!collapsed" class="truncate">{{ $item['label'] }}</span>
+                            @if($item['route'] === 'tenant.labs.index')
+                                @php $labReview = \App\Labs\LabResults::awaitingReview($user); @endphp
+                                @if($labReview['count'])<span x-show="!collapsed" class="ml-auto rounded-full px-1.5 text-[10px] font-bold text-white {{ $labReview['critical'] ? 'bg-red-600' : 'bg-sky-600' }}" title="Lab results waiting for your review" data-lab-badge>{{ $labReview['count'] }}</span>@endif
+                            @endif
                         </a>
                     </li>
                     @endif

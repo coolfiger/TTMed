@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 31 December 2026
 
+**Labs, stage 2: results.** Order page with results entry (panels expanded into their tests), automatic flags from reference ranges and new per-test critical limits, the lab's report attached as a file, doctor review with a note, and amendments after review that keep the earlier value and a reason. Critical results are flagged on the order, the worklist, the Labs menu and the ordering doctor's screen. Overdue results view, emailing results to the patient, and a per-patient results page with trends, linked from the patient file. Doctors and nurses can enter results (`lab.results.enter`).
+
 **Labs, stage 1.** New Labs menu and worklist; Order labs on the doctor's and nurse's screens and the Labs page, with panels, prices, fasting warnings and scheduling for a date; collection charges each test to the visit (or a lab bill when there is no visit), editable at checkout; outside-lab tests are then sent to a chosen outside lab while in-house tests stay with the centre. Settings → Lab Tests & Prices with each test's price, in-house or outside-lab setting, usual lab, fasting and turnaround, plus the centre's outside labs. Loads 102 tests and 15 panels for T&T with no prices, each on the price list; the existing Full Blood Count and Comprehensive Metabolic Panel prices are kept. New permissions `lab.specimens.collect` and `lab.catalogue.manage`; nurses can now order labs. Results entry, doctor review and trends follow in stage 2.
 
 ---

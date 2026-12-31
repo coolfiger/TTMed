@@ -16,6 +16,7 @@ class LabTest extends Model
         'reference_range_low', 'reference_range_high', 'reference_range_text',
         'is_active', 'is_system',
         'service_id', 'performed_by', 'partner_id', 'fasting', 'turnaround_hours', 'patient_prep',
+        'critical_low', 'critical_high',
     ];
 
     public const PERFORMED_BY = ['in_house' => 'In-house', 'external' => 'Outside lab'];

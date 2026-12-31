@@ -183,6 +183,14 @@ class DefaultLabCatalogue
         'P-COAG' => ['Coagulation screen', ['PTINR', 'APTT'], false],
     ];
 
+    /** Values that need a doctor straight away: code => [critical low, critical high]. Set by the stage 2 migration. */
+    public const CRITICAL = [
+        'FBS' => ['2.8', '22.2'], 'RBS' => ['2.8', '22.2'], 'PPBS' => ['2.8', '22.2'], 'CBG' => ['2.8', '22.2'], 'OGTT' => ['2.8', '22.2'],
+        'HB' => ['7.0', '20.0'], 'POCHB' => ['7.0', '20.0'],
+        'PTINR' => [null, '5.0'], 'CA' => ['1.75', '3.25'], 'MG' => ['0.4', null], 'PHOS' => ['0.3', null],
+        'TROP' => [null, '52'], 'CREAT' => [null, '600'], 'HBA1C' => [null, '14.0'], 'POCA1C' => [null, '14.0'],
+    ];
+
     /** Tests already on the default price list under these codes keep their price. */
     public const EXISTING_SERVICES = ['FBC' => 'LAB_FBC', 'P-CMP' => 'LAB_CMP'];
 }

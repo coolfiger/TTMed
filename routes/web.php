@@ -327,6 +327,8 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
 
         // Labs (menu) and the lab test list; each screen checks its own permissions
         Route::get('/labs', \App\Livewire\Tenant\Labs\LabCentre::class)->name('tenant.labs.index');
+        Route::get('/labs/orders/{id}', \App\Livewire\Tenant\Labs\LabOrderShow::class)->name('tenant.labs.order')->whereNumber('id');
+        Route::get('/labs/patients/{id}', \App\Livewire\Tenant\Labs\PatientLabResults::class)->name('tenant.labs.patient')->whereNumber('id');
         Route::get('/settings/lab-tests', \App\Livewire\Tenant\Labs\LabCatalogueSettings::class)->name('tenant.settings.labs');
 
         // Lab

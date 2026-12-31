@@ -139,6 +139,7 @@ class LabCentre extends Component
             'results_in' => $q->whereIn('status', ['partial_results', 'results_received']),
             'reviewed' => $q->where('status', 'results_reviewed'),
             'cancelled' => $q->where('status', 'cancelled'),
+            'overdue' => $q->whereIn('status', ['specimen_collected', 'sent_to_lab', 'processing'])->where('collected_at', '<=', now()->subHours(12)),
             default => $q,
         };
     }
@@ -149,7 +150,12 @@ class LabCentre extends Component
         foreach (array_keys(LabWorkflow::STAGES) as $s) {
             if (!in_array($s, ['reviewed', 'cancelled'], true)) $counts[$s] = $this->stageQuery($s)->count();
         }
-        $q = $this->stageQuery(array_key_exists($this->stage, LabWorkflow::STAGES) ? $this->stage : 'all');
+        $overdueIds = $this->stageQuery('overdue')->with('items.test')->get()->filter(fn ($o) => \App\Labs\LabResults::isOverdue($o))->pluck('id');
+        $counts['overdue'] = $overdueIds->count();
+        $q = $this->stage === 'overdue'
+            ? $this->stageQuery('all')->whereIn('id', $overdueIds)
+            : $this->stageQuery(array_key_exists($this->stage, LabWorkflow::STAGES) ? $this->stage : 'all');
+        $q->with('results:id,lab_order_id,is_critical');
         if ($this->mine) $q->where('ordered_by', $this->user()->id);
         if (($t = trim($this->search)) !== '') {
             $q->where(fn ($w) => $w->where('order_number', 'like', "%{$t}%")
