@@ -4,7 +4,7 @@
 
 All twelve planned phases are complete and in production. Since go-live the system has added the clinical workflow wizard, the waiting-room screens, specialty modules for 35 specialties, pediatrics and vaccines, observation, 30 reports, AI scribe and record imports, inventory phase 1 and purchasing, roles with individual permissions, patient IDs and photos, phone capture, the shared medical background panel, the full ICD-10 list with typeahead, visit charges with add-ons and follow-up bills, side-by-side file comparison, and spreadsheet data import from previous systems with a guided migration for whole centres, patient phones stored for SMS and WhatsApp, the TTMed logo with a working white label, and website free-trial sign-ups approved from the platform, with all mail sent through SMTP2GO, plus emailing documents to patients and a thank-you email after checkout. See [CHANGELOG.md](CHANGELOG.md) for the dated history and [FEATURES.md](FEATURES.md) for what each module does.
 
-The test suite has 420 feature tests. 417 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
+The test suite has 427 feature tests. 424 pass; the 3 failures are older queue tests (Phase 4) that predate the one-visit-per-day rule and the awaiting-checkout status, and they need updating.
 
 **Next up:**
 

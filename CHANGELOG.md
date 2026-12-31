@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 31 December 2026
 
+**Insurance claim forms.** A shared library of insurers' claim forms with full version history (insurer's date, upload date, live and replaced dates, change notes, check-for-newer reminders), a visual box editor with test prints and layout import/export, and printing filled forms from an invoice with every print kept. Beacon's health claim form layout included. Claim summary sheet for insurers without a form. New libraries: setasign/fpdi and fpdf (server), pdf-lib and pdfjs-dist (browser, platform pages only).
+
 **Labs, stage 3: outside labs, printing, repeat tests.** Per-lab signed result feeds (HL7 v2 or FHIR R4) with a message log and match-by-hand for unmatched messages; printed lab request forms and barcoded specimen labels with a label-size setting; standing orders that repeat tests on a schedule, created ahead by a daily job (`labs:standing-orders`, 05:23).
 
 **Labs, stage 2: results.** Order page with results entry (panels expanded into their tests), automatic flags from reference ranges and new per-test critical limits, the lab's report attached as a file, doctor review with a note, and amendments after review that keep the earlier value and a reason. Critical results are flagged on the order, the worklist, the Labs menu and the ordering doctor's screen. Overdue results view, emailing results to the patient, and a per-patient results page with trends, linked from the patient file. Doctors and nurses can enter results (`lab.results.enter`).

@@ -44,6 +44,9 @@
                 @unless(in_array($invoice->status, ['draft', 'cancelled', 'void'], true))
                     <div class="mt-2"><livewire:tenant.email-document type="invoice" :doc-id="$invoice->id" size="sm" :key="'em-inv-'.$invoice->id" /></div>
                 @endunless
+                @if($invoice->status !== 'cancelled' && ($invoice->insurance_provider_id || $invoice->patient?->insurance_provider_id))
+                    <a href="{{ route('tenant.claim-forms.fill', $invoice->id) }}" class="mt-2 inline-flex items-center rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50" data-claim-form>Insurance claim form</a>
+                @endif
             </div>
             <div class="text-right text-sm text-gray-600 space-y-1">
                 <div>Subtotal: <strong>{{ '$' . number_format($invoice->subtotal / 100, 2) }}</strong></div>

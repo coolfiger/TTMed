@@ -73,6 +73,14 @@ Route::prefix('platform')->name('platform.')->group(function () {
         Route::get('/signups',            \App\Livewire\Platform\Signups\SignupList::class)->name('signups.index');
         Route::get('/signups/{uuid}',     \App\Livewire\Platform\Signups\SignupShow::class)->name('signups.show');
 
+        // Insurance claim form library (shared with every centre)
+        Route::get('/claim-forms',                         \App\Livewire\Platform\ClaimForms\ClaimFormList::class)->name('claim-forms.index');
+        Route::get('/claim-forms/{id}',                    \App\Livewire\Platform\ClaimForms\ClaimFormShow::class)->name('claim-forms.show')->whereNumber('id');
+        Route::post('/claim-forms/{form}/versions',        [\App\Http\Controllers\Platform\ClaimFormFileController::class, 'upload'])->name('claim-forms.upload')->whereNumber('form');
+        Route::get('/claim-forms/versions/{id}/boxes',     \App\Livewire\Platform\ClaimForms\ClaimFormMapper::class)->name('claim-forms.map')->whereNumber('id');
+        Route::get('/claim-forms/versions/{revision}/file/{which?}', [\App\Http\Controllers\Platform\ClaimFormFileController::class, 'file'])->name('claim-forms.file')->whereNumber('revision')->whereIn('which', ['original', 'fill']);
+        Route::get('/claim-forms/versions/{revision}/test-print', [\App\Http\Controllers\Platform\ClaimFormFileController::class, 'testPrint'])->name('claim-forms.test')->whereNumber('revision');
+
         // Platform settings (super admins)
         Route::get('/settings',           \App\Livewire\Platform\Settings\PlatformSettingsPage::class)->name('settings');
 

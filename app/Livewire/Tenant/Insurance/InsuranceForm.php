@@ -20,6 +20,7 @@ class InsuranceForm extends Component
     public string $address = '';
     public string $notes = '';
     public bool $isActive = true;
+    public ?int $claimFormId = null;
 
     public function mount(?int $id = null): void
     {
@@ -34,6 +35,7 @@ class InsuranceForm extends Component
                 'address'     => $this->provider->address ?? '',
                 'notes'       => $this->provider->notes ?? '',
                 'isActive'    => $this->provider->is_active,
+                'claimFormId' => $this->provider->claim_form_id,
             ]);
         }
     }
@@ -44,7 +46,12 @@ class InsuranceForm extends Component
             'name'  => 'required|string|max:150',
             'code'  => 'required|string|max:50|alpha_dash',
             'email' => 'nullable|email|max:150',
+            'claimFormId' => 'nullable|integer',
         ]);
+        if ($this->claimFormId && !\App\ClaimForms\CentreClaimForms::libraryForms()->contains('id', $this->claimFormId)) {
+            $this->addError('claimFormId', 'Choose a form from the list.');
+            return;
+        }
 
         $data = [
             'name'         => $this->name,
@@ -55,6 +62,7 @@ class InsuranceForm extends Component
             'address'      => $this->address ?: null,
             'notes'        => $this->notes ?: null,
             'is_active'    => $this->isActive,
+            'claim_form_id' => $this->claimFormId ?: null,
         ];
 
         if ($this->provider) {
@@ -76,6 +84,10 @@ class InsuranceForm extends Component
 
     public function render(): \Illuminate\View\View
     {
-        return view('livewire.tenant.insurance.insurance-form');
+        $forms = \App\ClaimForms\CentreClaimForms::libraryForms();
+        return view('livewire.tenant.insurance.insurance-form', [
+            'claimForms' => $forms,
+            'suggested' => $this->claimFormId ? null : \App\ClaimForms\CentreClaimForms::suggest($this->name, $forms),
+        ]);
     }
 }

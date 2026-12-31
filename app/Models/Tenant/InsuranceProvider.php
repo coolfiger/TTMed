@@ -17,6 +17,7 @@ class InsuranceProvider extends Model
         'address',
         'notes',
         'is_active',
+        'claim_form_id',
     ];
 
     protected $casts = ['is_active' => 'boolean'];

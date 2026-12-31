@@ -317,6 +317,12 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
                 ->name('tenant.billing.invoice.edit');
             Route::get('/billing/invoice/{invoiceId}/payment', PaymentCollection::class)
                 ->name('tenant.billing.payment');
+            Route::get('/billing/claim-forms/invoice/{invoiceId}', \App\Livewire\Tenant\Billing\ClaimFormFill::class)
+                ->name('tenant.claim-forms.fill')->whereNumber('invoiceId');
+            Route::get('/billing/claim-forms/invoice/{invoice}/summary', [\App\Http\Controllers\Tenant\ClaimFormPrintController::class, 'summary'])
+                ->name('tenant.claim-forms.summary')->whereNumber('invoice');
+            Route::get('/billing/claim-forms/{print}', [\App\Http\Controllers\Tenant\ClaimFormPrintController::class, 'view'])
+                ->name('tenant.claim-forms.view')->whereNumber('print');
         });
 
         // Cash management

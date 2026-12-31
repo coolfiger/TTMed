@@ -3,7 +3,7 @@
         <div class="grid grid-cols-2 gap-5">
             <div class="col-span-2">
                 <label class="block text-sm font-medium text-slate-700">Provider Name</label>
-                <input wire:model="name" type="text"
+                <input wire:model.live.blur="name" type="text"
                     class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none @error('name') border-red-500 @enderror">
                 @error('name') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
@@ -38,6 +38,16 @@
                 <label class="block text-sm font-medium text-slate-700">Notes</label>
                 <textarea wire:model="notes" rows="2"
                     class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none"></textarea>
+            </div>
+            <div class="col-span-2" data-claim-form-link>
+                <label class="block text-sm font-medium text-slate-700">Claim form</label>
+                <select wire:model="claimFormId" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm">
+                    <option value="">None: print a claim summary to attach to the insurer's own form</option>
+                    @foreach($claimForms as $f)<option value="{{ $f->id }}">{{ $f->insurer }}: {{ $f->title }} ({{ $f->current->revision_label }})</option>@endforeach
+                </select>
+                @if($suggested)<p class="mt-1 text-xs text-slate-600">Looks like <button type="button" wire:click="$set('claimFormId', {{ $suggested->id }})" class="font-semibold text-blue-600 hover:underline">{{ $suggested->insurer }}: {{ $suggested->title }}</button>. Use it?</p>@endif
+                <p class="mt-1 text-xs text-slate-500">Forms come from TTMed's library and are kept up to date when insurers release new versions. Ask TTMed to add one that's missing.</p>
+                @error('claimFormId')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
             </div>
             <div class="flex items-center gap-2">
                 <input wire:model="isActive" id="isActive" type="checkbox" class="rounded border-slate-300 text-blue-600">

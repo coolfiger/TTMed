@@ -38,6 +38,11 @@
                     </a>
                 </li>
                 <li>
+                    <a href="{{ route('platform.claim-forms.index') }}" class="group flex gap-x-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white {{ request()->routeIs('platform.claim-forms.*') ? 'bg-slate-800 text-white' : '' }}">
+                        Claim Forms
+                    </a>
+                </li>
+                <li>
                     <a href="{{ route('platform.plans.index') }}" class="group flex gap-x-3 rounded-md px-3 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white {{ request()->routeIs('platform.plans.*') ? 'bg-slate-800 text-white' : '' }}">
                         Subscription Plans
                     </a>
