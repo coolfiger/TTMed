@@ -237,6 +237,12 @@
                         </div>
                     @elseif($noteIsFinalized)
                         <span class="text-xs px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Finalized</span>
+                        @if($activePatientId && \App\Labs\LabWorkflow::canOrder(auth()->guard('tenant')->user()))
+                        <button type="button" x-data @click="$dispatch('open-order-labs')" data-doctor-order-labs
+                                class="text-indigo-600 hover:text-indigo-800 border border-indigo-300 hover:border-indigo-500 text-sm font-semibold px-3 py-1.5 rounded-lg transition">
+                            Order labs
+                        </button>
+                        @endif
                         <button wire:click="openObservationModal"
                                 class="text-teal-600 hover:text-teal-800 border border-teal-300 hover:border-teal-500 text-sm font-semibold px-3 py-1.5 rounded-lg transition">
                             → Observation
@@ -246,6 +252,12 @@
                             Complete &amp; Send
                         </button>
                     @else
+                        @if($activePatientId && \App\Labs\LabWorkflow::canOrder(auth()->guard('tenant')->user()))
+                        <button type="button" x-data @click="$dispatch('open-order-labs')" data-doctor-order-labs
+                                class="text-indigo-600 hover:text-indigo-800 border border-indigo-300 hover:border-indigo-500 text-sm font-semibold px-3 py-1.5 rounded-lg transition">
+                            Order labs
+                        </button>
+                        @endif
                         <button wire:click="openObservationModal"
                                 class="text-teal-600 hover:text-teal-800 border border-teal-300 hover:border-teal-500 text-sm font-semibold px-3 py-1.5 rounded-lg transition">
                             → Observation
@@ -2266,6 +2278,7 @@
 {{-- Imaging comparison now opens the shared file-compare viewer (zoom, pan, any two files). --}}
 
 
+@include('partials.order-labs-drawer', ['patientId' => $activePatientId, 'encounterId' => $activeEncounterId])
 </div>{{-- end root Livewire div --}}
 
 <script>

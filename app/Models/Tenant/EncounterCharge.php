@@ -21,7 +21,7 @@ class EncounterCharge extends Model
 
     public const SOURCES = [
         'doctor' => 'Doctor', 'nurse' => 'Nurse', 'procedure' => 'Procedure recorded', 'observation' => 'Observation',
-        'billing' => 'Billing', 'manual' => 'Added',
+        'billing' => 'Billing', 'manual' => 'Added', 'lab' => 'Lab test collected',
     ];
 
     public function service(): BelongsTo { return $this->belongsTo(Service::class); }

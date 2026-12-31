@@ -16,9 +16,30 @@ class LabOrder extends Model
         'lis_placer_order_number', 'lis_filler_order_number', 'integration_type',
         'ordered_at', 'collected_at', 'collected_by',
         'sent_to_lab_at', 'results_received_at', 'reviewed_at', 'reviewed_by',
+        'scheduled_for', 'fasting', 'patient_instructions', 'partner_id', 'sent_by', 'invoice_id',
+        'cancelled_at', 'cancelled_by', 'cancel_reason',
     ];
 
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(LabPartner::class, 'partner_id');
+    }
+
+    /** Has any test on this order that goes to an outside lab. */
+    public function hasExternal(): bool
+    {
+        return $this->items->contains(fn ($i) => $i->performed_by !== 'in_house');
+    }
+
+    public function isScheduled(): bool
+    {
+        return $this->status === self::STATUS_PENDING && $this->scheduled_for && $this->scheduled_for->isAfter(today());
+    }
+
     protected $casts = [
+        'scheduled_for' => 'date',
+        'fasting' => 'boolean',
+        'cancelled_at' => 'datetime',
         'ordered_at'          => 'datetime',
         'collected_at'        => 'datetime',
         'sent_to_lab_at'      => 'datetime',

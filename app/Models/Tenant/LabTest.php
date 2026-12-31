@@ -15,9 +15,28 @@ class LabTest extends Model
         'specimen_type', 'container', 'unit',
         'reference_range_low', 'reference_range_high', 'reference_range_text',
         'is_active', 'is_system',
+        'service_id', 'performed_by', 'partner_id', 'fasting', 'turnaround_hours', 'patient_prep',
     ];
 
+    public const PERFORMED_BY = ['in_house' => 'In-house', 'external' => 'Outside lab'];
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function partner(): BelongsTo
+    {
+        return $this->belongsTo(LabPartner::class, 'partner_id');
+    }
+
+    public function isInHouse(): bool
+    {
+        return $this->performed_by === 'in_house';
+    }
+
     protected $casts = [
+        'fasting' => 'boolean',
         'is_active' => 'boolean',
         'is_system' => 'boolean',
     ];

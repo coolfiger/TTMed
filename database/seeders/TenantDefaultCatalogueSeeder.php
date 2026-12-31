@@ -12,6 +12,8 @@ class TenantDefaultCatalogueSeeder extends Seeder
         $this->seedDocumentCategories();
         $this->seedServiceCategories();
         $this->seedDefaultServices();
+        // Lab tests and panels, each with its own price-list item (no price until the centre sets one).
+        \App\Labs\LabCatalogueInstaller::install();
     }
 
     private function seedDocumentCategories(): void
@@ -90,24 +92,6 @@ class TenantDefaultCatalogueSeeder extends Seeder
                 'taxable'     => false,
                 'is_default'  => true,
                 'sort_order'  => 3,
-            ],
-            [
-                'category_id' => $labCategoryId,
-                'code'        => 'LAB_FBC',
-                'name'        => 'Full Blood Count',
-                'price'       => 15000, // $150.00 TTD
-                'taxable'     => false,
-                'is_default'  => true,
-                'sort_order'  => 10,
-            ],
-            [
-                'category_id' => $labCategoryId,
-                'code'        => 'LAB_CMP',
-                'name'        => 'Comprehensive Metabolic Panel',
-                'price'       => 25000,
-                'taxable'     => false,
-                'is_default'  => true,
-                'sort_order'  => 11,
             ],
         ];
 

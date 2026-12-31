@@ -13,7 +13,13 @@ class LabOrderItem extends Model
     protected $fillable = [
         'lab_order_id', 'lab_test_id', 'lab_panel_id',
         'test_name', 'test_code', 'loinc_code',
+        'service_id', 'performed_by', 'partner_id', 'charge_id', 'invoice_item_id',
     ];
+
+    public function panel(): BelongsTo
+    {
+        return $this->belongsTo(LabPanel::class, 'lab_panel_id');
+    }
 
     public function order(): BelongsTo
     {

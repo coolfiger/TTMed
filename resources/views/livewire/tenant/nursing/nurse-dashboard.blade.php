@@ -553,6 +553,14 @@
                                 </label>
                             </div>
 
+                            {{-- ── LABS ── --}}
+                            @if($activePatientId && \App\Labs\LabWorkflow::canOrder(auth()->guard('tenant')->user()))
+                                <div class="flex items-center justify-between rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2">
+                                    <span class="text-sm text-indigo-900">Tests the doctor asked for, or a finger-prick glucose or urine test?</span>
+                                    <button type="button" x-data @click="$dispatch('open-order-labs')" class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700" data-nurse-order-labs>Order labs</button>
+                                </div>
+                            @endif
+
                             {{-- ── CONDITIONS, PAST SURGERIES, HISTORY ── --}}
                             @if($activePatientId)
                                 <div>
@@ -717,4 +725,5 @@
             @endif
         </div>
     </div>
+    @include('partials.order-labs-drawer', ['patientId' => $activePatientId, 'encounterId' => $activeEncounterId])
 </div>

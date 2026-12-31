@@ -325,6 +325,10 @@ Route::middleware(['resolve.tenant', 'tenant.active'])->group(function () {
                 ->name('tenant.billing.shifts');
         });
 
+        // Labs (menu) and the lab test list; each screen checks its own permissions
+        Route::get('/labs', \App\Livewire\Tenant\Labs\LabCentre::class)->name('tenant.labs.index');
+        Route::get('/settings/lab-tests', \App\Livewire\Tenant\Labs\LabCatalogueSettings::class)->name('tenant.settings.labs');
+
         // Lab
         Route::middleware('permission:lab.orders.create')->group(function () {
             Route::get('/lab/order/{encounterId}/{patientId}', LabOrderForm::class)

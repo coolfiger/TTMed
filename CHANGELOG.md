@@ -4,6 +4,12 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ---
 
+## 31 December 2026
+
+**Labs, stage 1.** New Labs menu and worklist; Order labs on the doctor's and nurse's screens and the Labs page, with panels, prices, fasting warnings and scheduling for a date; collection charges each test to the visit (or a lab bill when there is no visit), editable at checkout; outside-lab tests are then sent to a chosen outside lab while in-house tests stay with the centre. Settings → Lab Tests & Prices with each test's price, in-house or outside-lab setting, usual lab, fasting and turnaround, plus the centre's outside labs. Loads 102 tests and 15 panels for T&T with no prices, each on the price list; the existing Full Blood Count and Comprehensive Metabolic Panel prices are kept. New permissions `lab.specimens.collect` and `lab.catalogue.manage`; nurses can now order labs. Results entry, doctor review and trends follow in stage 2.
+
+---
+
 ## 30 December 2026
 
 **Sign-in lockout and reCAPTCHA on centre sign-in.** Accounts lock after a set number of failed sign-ins (5 by default) for a set time (5 minutes by default), configurable in the new Settings → Sign-in security tab, which also lists and unlocks locked accounts. Two-step code failures count too. The sign-in and forgot-password pages use invisible reCAPTCHA v3. **Fixed:** the old lockout lasted 15 minutes, never told staff they were locked, relocked after a single wrong password once it expired, and shared its counter between centres. The forgot-password page had no rate limit.
