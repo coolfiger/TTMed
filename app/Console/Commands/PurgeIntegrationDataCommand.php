@@ -33,6 +33,12 @@ class PurgeIntegrationDataCommand extends Command
             try {
                 $context->set($tenant);
                 $db->connect($tenant);
+                // API: expired tokens, and request log entries older than the centre keeps them.
+                if (Schema::connection('tenant')->hasTable('api_request_logs')) {
+                    $keep = max(30, (int) app(\App\Services\CentreSettingsService::class)->get('api.log_days', 365));
+                    \Illuminate\Support\Facades\DB::connection('tenant')->table('api_request_logs')->where('created_at', '<', now()->subDays($keep))->delete();
+                    \Illuminate\Support\Facades\DB::connection('tenant')->table('api_tokens')->where('expires_at', '<', now()->subDay())->delete();
+                }
                 if (!Schema::connection('tenant')->hasTable('scribe_sessions')) continue;
 
                 $days = (int) (IntegrationConfig::on('tenant')->where('type', 'ai_scribe')->first()?->setting('retention_days', 30) ?? 30);

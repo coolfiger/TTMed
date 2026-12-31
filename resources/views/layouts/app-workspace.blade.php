@@ -241,6 +241,14 @@
                             </a>
                         </li>
                         @endif
+                        @if($user?->hasPermission('api.manage'))
+                        <li>
+                            <a href="{{ route('tenant.settings.api') }}"
+                               class="flex rounded-md px-2.5 py-1 text-sm transition-colors focus:outline-none {{ request()->routeIs('tenant.settings.api') ? 'text-sky-400 font-medium' : 'text-slate-500 hover:text-slate-200' }}">
+                                API Access
+                            </a>
+                        </li>
+                        @endif
                         @if($user?->hasPermission('lab.catalogue.manage') || $user?->hasPermission('settings.manage'))
                         <li>
                             <a href="{{ route('tenant.settings.labs') }}"

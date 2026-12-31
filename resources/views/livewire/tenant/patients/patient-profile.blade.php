@@ -144,6 +144,11 @@
                     Lab results
                 </a>
             </div>
+            @if(auth()->guard('tenant')->user()?->hasPermission('patients.edit'))
+                <label class="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-white/80" title="Untick if the patient asked that other software (accounting, insurers, apps) never receives their records">
+                    <input type="checkbox" @checked(!$patient->api_opt_out) wire:click="toggleApiShare" class="rounded border-white/40 bg-white/10" data-api-share> Share with other software
+                </label>
+            @endif
             @if(\App\Documents\PatientFiles::canCompare(auth()->guard('tenant')->user()))
                 <livewire:tenant.documents.file-compare :patient-id="$patient->id" wire:key="fc-profile-{{ $patient->id }}" />
             @endif

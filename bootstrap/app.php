@@ -22,12 +22,19 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
+        then: function () {
+            // The read-only API for other software: stateless, no session or cookies (routes/api.php).
+            \Illuminate\Support\Facades\Route::prefix('api/v1')
+                ->middleware([\App\Http\Middleware\Api\ApiRequest::class, \Illuminate\Routing\Middleware\SubstituteBindings::class])
+                ->group(base_path('routes/api.php'));
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'resolve.tenant'  => ResolveTenant::class,
             'tenant.active'   => EnsureTenantActive::class,
             'permission'      => CheckPermission::class,
+            'api.auth'        => \App\Http\Middleware\Api\ApiAuth::class,
         ]);
 
         // Ensure tenant resolution runs before auth guards check the user.

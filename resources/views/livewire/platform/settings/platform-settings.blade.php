@@ -73,6 +73,13 @@
     </form>
 
     {{-- Sign-ups --}}
+    <form wire:submit="saveApi" class="{{ $card }}" data-api-settings>
+        <h2 class="text-base font-semibold text-slate-900">Centre API</h2>
+        <p class="mt-1 text-sm text-slate-500">Each centre switches its read-only API on or off, and issues its own credentials. Untick this to stop the API at every centre at once, for example during a security incident. TTMed staff get no access to centres' data through the API.</p>
+        <label class="mt-3 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" wire:model="apiEnabled" class="rounded border-slate-300"> Allow centres to use the API</label>
+        <button type="submit" class="mt-3 rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">Save</button>
+    </form>
+
     <form wire:submit="saveSignups" class="{{ $card }}">
         <div>
             <h2 class="text-base font-semibold text-slate-900">Website forms</h2>

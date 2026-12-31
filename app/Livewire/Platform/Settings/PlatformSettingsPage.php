@@ -43,6 +43,7 @@ class PlatformSettingsPage extends Component
     public string $websiteUrl = 'https://ttmed.app';
     public string $phones = PlatformSettings::DEFAULT_PHONES;
 
+    public bool $apiEnabled = true;
     public string $saved = '';
     public string $mailResult = '';
 
@@ -55,6 +56,7 @@ class PlatformSettingsPage extends Component
     {
         $this->guard();
         $this->mailEnabled = (bool) $s->get('mail.enabled', false);
+        $this->apiEnabled = (string) $s->get('api.enabled', '1') !== '0';
         $this->mailHost = (string) $s->get('mail.host', PlatformMail::DEFAULT_HOST);
         $this->mailPort = (int) $s->get('mail.port', PlatformMail::DEFAULT_PORT);
         $this->mailEncryption = (string) $s->get('mail.encryption', 'tls');
@@ -141,6 +143,16 @@ class PlatformSettingsPage extends Component
         }
         $audit->logPlatform('platform.settings.recaptcha_updated', null, null, null, null, ['site_key_set' => $this->recaptchaSiteKey !== ''], 'Updated reCAPTCHA settings');
         $this->saved = 'reCAPTCHA settings saved.';
+    }
+
+    /** Emergency stop: the API refuses every request at every centre while this is off. */
+    public function saveApi(PlatformSettings $s, AuditService $audit): void
+    {
+        $this->guard();
+        $s->set('api.enabled', $this->apiEnabled ? '1' : '0');
+        $audit->logPlatform('platform.api_' . ($this->apiEnabled ? 'enabled' : 'disabled'), 'PlatformSettings', null, null, null, null,
+            'API ' . ($this->apiEnabled ? 'allowed' : 'stopped') . ' for all centres');
+        $this->saved = $this->apiEnabled ? 'Centres can use the API (each centre still switches it on itself).' : 'The API is stopped for every centre.';
     }
 
     public function saveSignups(PlatformSettings $s, AuditService $audit): void

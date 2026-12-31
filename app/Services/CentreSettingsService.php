@@ -8,9 +8,18 @@ class CentreSettingsService
 {
     private array $cache = [];
 
+    /**
+     * Cached values are kept per centre database. This service is a singleton, and jobs that work
+     * through every centre in one process must never see one centre's setting at another.
+     */
+    private function scope(): string
+    {
+        return (string) config('database.connections.tenant.database');
+    }
+
     public function get(string $key, mixed $default = null, ?int $branchId = null): mixed
     {
-        $cacheKey = ($branchId ?? 'global') . '.' . $key;
+        $cacheKey = $this->scope() . '|' . ($branchId ?? 'global') . '.' . $key;
 
         if (!array_key_exists($cacheKey, $this->cache)) {
             $row = DB::connection('tenant')
@@ -42,7 +51,7 @@ class CentreSettingsService
                 ['value' => $stored, 'type' => $type]
             );
 
-        $cacheKey = ($branchId ?? 'global') . '.' . $key;
+        $cacheKey = $this->scope() . '|' . ($branchId ?? 'global') . '.' . $key;
         $this->cache[$cacheKey] = $value;
     }
 

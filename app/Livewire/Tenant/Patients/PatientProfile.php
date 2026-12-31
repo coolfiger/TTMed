@@ -322,6 +322,19 @@ class PatientProfile extends Component
         $this->successMessage = "Checked in as Queue #{$entry->queue_number}.";
     }
 
+    // ── Sharing through the API ───────────────────────────────────────
+
+    /** The patient asked not to (or agreed again to) have their records read by other software. */
+    public function toggleApiShare(): void
+    {
+        $this->checkPermission('patients.edit');
+        $optOut = !$this->patient->api_opt_out;
+        $this->patient->forceFill(['api_opt_out' => $optOut])->save();
+        app(\App\Services\AuditService::class)->logTenant('patient.api_' . ($optOut ? 'opted_out' : 'opted_in'), 'Patient', $this->patient->id, null, null,
+            $optOut ? 'Patient asked not to be shared with other software' : 'Patient agreed to be shared with other software again');
+        $this->successMessage = $optOut ? 'This patient is no longer shared with other software.' : 'This patient can be shared with other software again.';
+    }
+
     // ── QR intake token ───────────────────────────────────────────────
 
     public function generateIntakeQr(): void

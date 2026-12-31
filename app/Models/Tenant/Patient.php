@@ -57,10 +57,24 @@ class Patient extends Model
         'is_deceased'    => 'boolean',
         'photo_updated_at' => 'datetime',
         'id_foreign'     => 'boolean',
+        'api_opt_out'    => 'boolean',
     ];
+
+    /** Whether this centre's database has the API id column yet (checked once per database). */
+    private static function hasPublicId(): bool
+    {
+        static $known = [];
+        $db = (string) config('database.connections.tenant.database');
+        if ($db === ':memory:') return \Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('patients', 'public_id');
+        return $known[$db] ??= \Illuminate\Support\Facades\Schema::connection('tenant')->hasColumn('patients', 'public_id');
+    }
 
     protected static function booted(): void
     {
+        static::creating(function (Patient $p) {
+            // The id other software sees through the API: random, so it reveals nothing and can't be guessed.
+            if (blank($p->public_id) && self::hasPublicId()) $p->public_id = 'pat_' . strtolower((string) \Illuminate\Support\Str::ulid());
+        });
         static::saving(function (Patient $p) {
             // Phones are stored as +18687771234 so SMS and WhatsApp can use them directly.
             // Something unreadable is kept as typed; the screens and the importer reject it before this.
