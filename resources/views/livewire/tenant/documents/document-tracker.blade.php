@@ -3,9 +3,12 @@
     {{-- Header --}}
     <div class="page-topbar">
         <div>
-            <h1 class="text-lg font-bold">Document Tracker</h1>
-            <p class="text-xs mt-0.5 opacity-50">Inbound imaging reports, lab results, and uploaded documents</p>
+            <h1 class="text-lg font-bold">Incoming reports log</h1>
+            <p class="text-xs mt-0.5 opacity-50">Imaging reports received electronically from outside imaging systems. Review them in the Imaging work queue.</p>
         </div>
+        @if(auth()->guard('tenant')->user()?->hasPermission('imaging.view'))
+            <a href="{{ route('tenant.imaging.index') }}" class="text-sm font-medium opacity-80 hover:opacity-100">Imaging →</a>
+        @endif
     </div>
 
     {{-- Stats row --}}

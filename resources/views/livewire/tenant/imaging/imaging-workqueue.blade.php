@@ -7,6 +7,9 @@
             <p class="text-xs mt-0.5 opacity-50">All imaging orders and reports across the practice</p>
         </div>
         <div class="flex items-center gap-3">
+            @if(auth()->guard('tenant')->user()?->hasPermission('documents.view'))
+                <a href="{{ route('tenant.document.tracker') }}" class="text-sm font-medium opacity-80 hover:opacity-100" data-incoming-log>Incoming reports log →</a>
+            @endif
             @if($criticalCount > 0)
                 <span class="inline-flex items-center gap-1.5 bg-red-500/20 text-red-300 text-xs font-bold px-3 py-1.5 rounded-full ring-1 ring-red-500/40 animate-pulse">
                     ⚠ {{ $criticalCount }} Critical

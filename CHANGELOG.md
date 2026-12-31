@@ -6,6 +6,8 @@ What was built and fixed, newest first. Dates are commit dates. The full detail 
 
 ## 31 December 2026
 
+**Doc Tracker moved.** It only ever listed imaging reports received from outside imaging systems, which are reviewed in the Imaging work queue, so it's no longer a main menu item. It is now "Incoming reports log", linked from the Imaging page.
+
 **Read-only API.** OAuth 2.0 client-credentials API on each centre's own address, with per-credential areas, patient identity level, branches, IP allowlist, expiry and rate limit; secret rotation, pause and revoke; brute-force lockout; full request log including which patients' records went out; patient opt-out; platform-wide stop switch; public developer guide and OpenAPI file; admin manual. Also fixed: centre settings were cached across centres within one process (affected jobs that loop over centres).
 
 **Insurance claim forms.** A shared library of insurers' claim forms with full version history (insurer's date, upload date, live and replaced dates, change notes, check-for-newer reminders), a visual box editor with test prints and layout import/export, and printing filled forms from an invoice with every print kept. Beacon's health claim form layout included. Claim summary sheet for insurers without a form. New libraries: setasign/fpdi and fpdf (server), pdf-lib and pdfjs-dist (browser, platform pages only).
